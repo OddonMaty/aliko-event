@@ -5,6 +5,9 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { CircleHelp, FileText, Home, LayoutGrid, LogOut, Menu, ShieldCheck, Tag, Ticket } from "lucide-react";
 
+import { LangSwitch } from "@/components/lang-switch";
+import { useT } from "@/components/lang-provider";
+import { InstallApp } from "@/components/pwa";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
@@ -36,6 +39,7 @@ function MenuRow({ href, icon: Icon, children }: { href: string; icon: typeof Ta
 
 export function MobileTabBar({ user }: Props) {
   const pathname = usePathname();
+  const t = useT();
   const [open, setOpen] = useState(false);
 
   const isActive = (href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href));
@@ -90,9 +94,14 @@ export function MobileTabBar({ user }: Props) {
         </nav>
 
         <div className="flex items-center justify-between border-t pt-3">
-          <span className="text-base">Apparence</span>
+          <span className="text-base">{t("Apparence", "Appearance")}</span>
           <ThemeToggle />
         </div>
+        <div className="flex items-center justify-between">
+          <span className="text-base">{t("Langue", "Language")}</span>
+          <LangSwitch labelled />
+        </div>
+        <InstallApp variant="outline" />
 
         {user ? (
           <Button

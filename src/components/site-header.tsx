@@ -2,6 +2,8 @@ import Link from "next/link";
 
 import { Brand } from "@/components/brand";
 import { MobileTabBar } from "@/components/mobile-nav";
+import { LangSwitch } from "@/components/lang-switch";
+import { InstallApp } from "@/components/pwa";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { UserMenu } from "@/components/user-menu";
 import { Bell } from "lucide-react";
@@ -23,7 +25,9 @@ export async function SiteHeader() {
           <Link href="/#faq" className="hover:text-foreground transition-colors">Questions fréquentes</Link>
         </nav>
         <div className="flex items-center gap-1.5">
-          <div className="hidden md:block">
+          <div className="hidden items-center gap-1 md:flex">
+            <InstallApp />
+            <LangSwitch />
             <ThemeToggle />
           </div>
           {user && (

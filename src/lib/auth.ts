@@ -18,6 +18,7 @@ export interface SessionUser {
   email: string;
   name: string;
   role: "customer" | "admin";
+  lang: "fr" | "en";
 }
 
 export async function createSession(userId: string) {
@@ -49,7 +50,7 @@ export async function getCurrentUser(): Promise<SessionUser | null> {
   try {
     const { payload } = await jwtVerify(token, secretKey(), { algorithms: ["HS256"] });
     if (!payload.sub) return null;
-    const rows = await q<SessionUser>`SELECT id, email, name, role FROM users WHERE id = ${payload.sub} AND disabled_at IS NULL`;
+    const rows = await q<SessionUser>`SELECT id, email, name, role, lang FROM users WHERE id = ${payload.sub} AND disabled_at IS NULL`;
     return rows[0] ?? null;
   } catch {
     return null;

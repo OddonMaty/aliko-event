@@ -7,6 +7,7 @@ CREATE TABLE users (
   name text NOT NULL,
   phone text,
   role text NOT NULL DEFAULT 'customer' CHECK (role IN ('customer','admin')),
+  lang text NOT NULL DEFAULT 'fr' CHECK (lang IN ('fr','en')),
   created_at timestamptz NOT NULL DEFAULT now()
 );
 CREATE UNIQUE INDEX users_email_key ON users (lower(email));

@@ -20,12 +20,12 @@ export function flexpayAmount(minor: number, currency: Currency): number {
   return currency === "USD" ? Number((minor / 100).toFixed(2)) : minor;
 }
 
-export function formatMoney(minor: number, currency: Currency): string {
+export function formatMoney(minor: number, currency: Currency, lang: "fr" | "en" = "fr"): string {
   if (currency === "USD") {
     const dollars = minor / 100;
     return `$${Number.isInteger(dollars) ? dollars : dollars.toFixed(2)}`;
   }
-  return `${new Intl.NumberFormat("fr-FR").format(minor)} FC`;
+  return `${new Intl.NumberFormat(lang === "en" ? "en-US" : "fr-FR").format(minor)} FC`;
 }
 
 export function formatUsdCents(cents: number): string {

@@ -5,6 +5,9 @@ import "./globals.css";
 import { ThemeProvider } from "@/components/theme-provider";
 import { CookieNotice } from "@/components/cookie-notice";
 import { Toaster } from "@/components/ui/sonner";
+import { LangProvider } from "@/components/lang-provider";
+import { PwaRegister } from "@/components/pwa";
+import { getLang } from "@/lib/i18n-server";
 import { isTestPayments } from "@/lib/testmode";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
@@ -18,15 +21,23 @@ const cormorant = Cormorant_Garamond({
 });
 const montserrat = Montserrat({ subsets: ["latin"], variable: "--font-montserrat", display: "swap" });
 
-export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000"),
-  title: { default: "Aliko Event — Invitations numériques élégantes", template: "%s — Aliko Event" },
-  description:
-    "Choisissez un design, personnalisez votre invitation numérique, recevez votre lien et votre QR code. Mariage, anniversaire, baby shower, conférence et plus.",
-  openGraph: { type: "website", siteName: "Aliko Event", locale: "fr_FR" },
-  icons: { icon: [{ url: "/icon.svg", type: "image/svg+xml" }, { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" }], apple: "/icons/apple-icon.png" },
-  appleWebApp: { capable: true, title: "Aliko", statusBarStyle: "default" },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const lang = await getLang();
+  const en = lang === "en";
+  return {
+    metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000"),
+    title: {
+      default: en ? "Aliko Event — Elegant digital invitations" : "Aliko Event — Invitations numériques élégantes",
+      template: "%s — Aliko Event",
+    },
+    description: en
+      ? "Pick a design, personalize your digital invitation, get your link and QR code. Weddings, birthdays, baby showers, conferences and more."
+      : "Choisissez un design, personnalisez votre invitation numérique, recevez votre lien et votre QR code. Mariage, anniversaire, baby shower, conférence et plus.",
+    openGraph: { type: "website", siteName: "Aliko Event", locale: en ? "en_US" : "fr_FR" },
+    icons: { icon: [{ url: "/icon.svg", type: "image/svg+xml" }, { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" }], apple: "/icons/apple-icon.png" },
+    appleWebApp: { capable: true, title: "Aliko", statusBarStyle: "default" },
+  };
+}
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -38,10 +49,11 @@ export const viewport: Viewport = {
   ],
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const lang = await getLang();
   return (
     <html
-      lang="fr"
+      lang={lang}
       suppressHydrationWarning
       className={`${inter.variable} ${playfair.variable} ${cormorant.variable} ${montserrat.variable}`}
     >
@@ -49,11 +61,14 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <ThemeProvider attribute="class" defaultTheme="dark" enableSystem={false} disableTransitionOnChange>
           {isTestPayments() && (
             <div className="bg-primary text-primary-foreground px-4 py-1 text-center text-xs font-medium tracking-wide">
-              MODE TEST · les paiements sont simulés, aucun argent réel
+              {lang === "en" ? "TEST MODE · payments are simulated, no real money" : "MODE TEST · les paiements sont simulés, aucun argent réel"}
             </div>
           )}
-          {children}
-          <CookieNotice />
+          <LangProvider lang={lang}>
+            {children}
+            <CookieNotice />
+          </LangProvider>
+          <PwaRegister />
           <Toaster richColors position="top-center" />
         </ThemeProvider>
       </body>

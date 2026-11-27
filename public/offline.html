@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aliko Event</title>
+<style>
+  body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0b0b0a;color:#f3e9cf;font-family:Georgia,serif;text-align:center;padding:24px}
+  .seal{width:72px;height:72px;margin:0 auto 20px}
+  h1{font-size:22px;margin:0 0 8px;font-weight:600}
+  p{margin:0 0 20px;color:#bdb394;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.5}
+  button{background:#d4af37;color:#0b0b0a;border:0;border-radius:8px;padding:12px 22px;font-size:15px;font-weight:600;cursor:pointer}
+</style>
+</head>
+<body>
+<main>
+  <svg class="seal" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" fill="#d4af37"/><circle cx="50" cy="50" r="40" fill="none" stroke="#0b0b0a" stroke-width="1.5"/><g fill="none" stroke="#0b0b0a" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 72 L35 28 L49 72"/><path d="M27 58 H43"/><path d="M60 28 V72 M60 28 H79 M60 50 H75 M60 72 H79"/></g></svg>
+  <h1 id="t"></h1>
+  <p id="p"></p>
+  <button id="b" type="button"></button>
+</main>
+<script>
+  var en = /^en/i.test(navigator.language || "");
+  document.documentElement.lang = en ? "en" : "fr";
+  document.getElementById("t").textContent = en ? "You are offline" : "Vous êtes hors ligne";
+  document.getElementById("p").textContent = en ? "Check your connection, then try again." : "Vérifiez votre connexion, puis réessayez.";
+  var b = document.getElementById("b");
+  b.textContent = en ? "Try again" : "Réessayer";
+  b.onclick = function () { location.reload(); };
+</script>
+</body>
+</html>
