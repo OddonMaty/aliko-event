@@ -15,13 +15,15 @@ import { q } from "@/lib/db";
 import { findGuest } from "@/lib/guests";
 import { parseStoredContent } from "@/lib/invitations";
 import { LangProvider } from "@/components/lang-provider";
-import { makeT } from "@/lib/i18n";
+import Link from "next/link";
+
+import { isLang, makeT } from "@/lib/i18n";
 import { getLang } from "@/lib/i18n-server";
 import { getTemplate } from "@/lib/templates";
 import { appUrl, formatDateFr } from "@/lib/utils";
 
 // Page publique d'une invitation : jamais indexée par les moteurs de recherche.
-type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ g?: string }> };
+type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ g?: string; l?: string }> };
 
 const load = cache(async (slug: string) => {
   if (!/^[a-z0-9-]{3,60}$/.test(slug)) return null;
@@ -64,11 +66,12 @@ function Notice({ title, text }: { title: string; text: string }) {
 
 export default async function InvitationPage({ params, searchParams }: Props) {
   const { slug } = await params;
-  const { g } = await searchParams;
+  const { g, l } = await searchParams;
   const visitorLang = await getLang();
   const inv = await load(slug);
   // Langue de l'invitation choisie par l'organisateur, sinon celle du visiteur.
-  const lang = (inv ? parseStoredContent(inv.content).lang : undefined) ?? visitorLang;
+  // ?l=en / ?l=fr : l'invité change lui-même la langue de l'interface avec le bouton en haut à droite.
+  const lang = (isLang(l) ? l : undefined) ?? (inv ? parseStoredContent(inv.content).lang : undefined) ?? visitorLang;
   const t = Object.assign(makeT(lang), { lang });
 
   if (!inv) return <Notice title={t("Invitation introuvable", "Invitation not found")} text={t("Ce lien n'est pas valide. Vérifiez-le auprès de la personne qui vous a invité(e).", "This link is not valid. Please check it with the person who invited you.")} />;
@@ -107,7 +110,17 @@ export default async function InvitationPage({ params, searchParams }: Props) {
 
   return (
     <LangProvider lang={t.lang}>
-    <main className="min-h-dvh pb-24" style={{ background: template.palette.bg }}>
+    <main className="relative min-h-dvh pb-24" style={{ background: template.palette.bg }}>
+      <Link
+        href={`?${new URLSearchParams({ ...(g ? { g } : {}), l: t.lang === "fr" ? "en" : "fr" }).toString()}`}
+        replace
+        scroll={false}
+        aria-label={t("Voir l'invitation en anglais", "View the invitation in French")}
+        className="absolute top-3 right-3 z-20 rounded-full px-3 py-1.5 text-xs font-medium backdrop-blur"
+        style={{ background: "rgba(0,0,0,.45)", color: "#fff" }}
+      >
+        {t.lang === "fr" ? "EN" : "FR"}
+      </Link>
       <div className="mx-auto max-w-xl">
         <InvitationView content={content} template={template} brand={!TIER_INFO[inv.tier].brandingFree} guestName={guest?.name} guestParty={guest?.partyType} lang={t.lang}>
           {content.rsvpEnabled && (
