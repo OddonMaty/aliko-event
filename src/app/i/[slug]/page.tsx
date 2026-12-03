@@ -14,7 +14,9 @@ import { applySections, isAllowedImageUrl } from "@/lib/content";
 import { q } from "@/lib/db";
 import { findGuest } from "@/lib/guests";
 import { parseStoredContent } from "@/lib/invitations";
-import { getT } from "@/lib/i18n-server";
+import { LangProvider } from "@/components/lang-provider";
+import { makeT } from "@/lib/i18n";
+import { getLang } from "@/lib/i18n-server";
 import { getTemplate } from "@/lib/templates";
 import { appUrl, formatDateFr } from "@/lib/utils";
 
@@ -32,11 +34,12 @@ const load = cache(async (slug: string) => {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
-  const t = await getT();
   const base: Metadata = { robots: { index: false, follow: false, nocache: true } };
   const inv = await load(slug).catch(() => null);
-  if (!inv || inv.status !== "published") return { ...base, title: t("Invitation", "Invitation") };
+  if (!inv || inv.status !== "published") return { ...base, title: "Invitation" };
   const c = parseStoredContent(inv.content);
+  // Langue de l'invitation choisie par l'organisateur, sinon celle du visiteur.
+  const t = makeT(c.lang ?? (await getLang()));
   const found = c.photos.find(isAllowedImageUrl);
   const shown = found ? sampleUrl(found) : undefined;
   const image = shown?.startsWith("/") ? `${appUrl()}${shown}` : shown;
@@ -62,8 +65,11 @@ function Notice({ title, text }: { title: string; text: string }) {
 export default async function InvitationPage({ params, searchParams }: Props) {
   const { slug } = await params;
   const { g } = await searchParams;
-  const t = await getT();
+  const visitorLang = await getLang();
   const inv = await load(slug);
+  // Langue de l'invitation choisie par l'organisateur, sinon celle du visiteur.
+  const lang = (inv ? parseStoredContent(inv.content).lang : undefined) ?? visitorLang;
+  const t = Object.assign(makeT(lang), { lang });
 
   if (!inv) return <Notice title={t("Invitation introuvable", "Invitation not found")} text={t("Ce lien n'est pas valide. Vérifiez-le auprès de la personne qui vous a invité(e).", "This link is not valid. Please check it with the person who invited you.")} />;
   if (inv.status === "suspended") {
@@ -100,6 +106,7 @@ export default async function InvitationPage({ params, searchParams }: Props) {
     content.rsvpEnabled && !answered ? { id: "rsvp", label: t("Répondre à l'invitation", "Reply to the invitation") } : guest ? { id: "pass", label: t("Mon pass d'entrée", "My entry pass") } : null;
 
   return (
+    <LangProvider lang={t.lang}>
     <main className="min-h-dvh pb-24" style={{ background: template.palette.bg }}>
       <div className="mx-auto max-w-xl">
         <InvitationView content={content} template={template} brand={!TIER_INFO[inv.tier].brandingFree} guestName={guest?.name} guestParty={guest?.partyType} lang={t.lang}>
@@ -111,7 +118,7 @@ export default async function InvitationPage({ params, searchParams }: Props) {
           {content.guestbookEnabled && <Guestbook slug={inv.slug} template={template} guest={guest} initial={notes} />}
           {guest && (
             <div id="pass" className="scroll-mt-4">
-              <GuestPass token={guest.token} name={guest.name} date={formatDateFr(content.date, "full", t.lang)} template={template} />
+              <GuestPass lang={t.lang} token={guest.token} name={guest.name} date={formatDateFr(content.date, "full", t.lang)} template={template} />
             </div>
           )}
         </InvitationView>
@@ -119,5 +126,6 @@ export default async function InvitationPage({ params, searchParams }: Props) {
         {shortcut && <InviteShortcut targetId={shortcut.id} label={shortcut.label} accent={template.palette.accent} bg={template.palette.bg} />}
       </div>
     </main>
+    </LangProvider>
   );
 }

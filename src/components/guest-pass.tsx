@@ -1,11 +1,12 @@
 import { Download } from "lucide-react";
 
+import { makeT, type Lang } from "@/lib/i18n";
 import { getT } from "@/lib/i18n-server";
 import type { Template } from "@/lib/templates";
 
 /** Pass personnel de l'invité : son QR code, son nom, la date de l'événement. */
-export async function GuestPass({ token, name, date, template }: { token: string; name: string; date: string; template: Template }) {
-  const t = await getT();
+export async function GuestPass({ token, name, date, template, lang }: { token: string; name: string; date: string; template: Template; lang?: Lang }) {
+  const t = lang ? makeT(lang) : await getT();
   const p = template.palette;
   return (
     <section className="px-6 py-10" style={{ background: p.bg }}>

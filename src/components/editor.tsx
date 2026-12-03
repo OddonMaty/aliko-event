@@ -180,7 +180,7 @@ export function Editor({ initialTab, invitation, template, initialContent, rsvps
     setCustomDrink("");
   };
 
-  const preview = <InvitationView content={content} template={template} brand={!info.brandingFree} embedded lang={lang} />;
+  const preview = <InvitationView content={content} template={template} brand={!info.brandingFree} embedded lang={content.lang ?? lang} />;
   const whatsapp = `https://wa.me/?text=${encodeURIComponent(`${t("Vous êtes invité(e)", "You are invited")}: ${content.title}\n${link}`)}`;
 
   return (
@@ -234,6 +234,19 @@ export function Editor({ initialTab, invitation, template, initialContent, rsvps
                   <CardDescription>{t("Ces informations s'affichent en haut de votre invitation.", "This information appears at the top of your invitation.")}</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
+                  <Field
+                    id="invlang"
+                    label={t("Langue de l'invitation", "Invitation language")}
+                    hint={t("Les mots de l'invitation (Programme, Lieu, Confirmer…) s'affichent dans cette langue pour vos invités. Vos propres textes ne sont pas traduits.", "The words on the invitation (Program, Venue, Confirm…) appear in this language for your guests. Your own texts are not translated.")}
+                  >
+                    <div className="flex gap-2" role="group" aria-label={t("Langue de l'invitation", "Invitation language")}>
+                      {(["fr", "en"] as const).map((l) => (
+                        <Button key={l} type="button" size="sm" variant={(content.lang ?? lang) === l ? "default" : "outline"} onClick={() => set("lang", l)}>
+                          {l === "fr" ? "Français" : "English"}
+                        </Button>
+                      ))}
+                    </div>
+                  </Field>
                   <Field id="eyebrow" label={t("Phrase d'accroche", "Tagline")}>
                     <Input id="eyebrow" value={content.eyebrow} maxLength={80} onChange={(e) => set("eyebrow", e.target.value)} />
                   </Field>

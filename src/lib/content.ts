@@ -84,6 +84,8 @@ export const contentSchema = z.object({
   showMap: z.boolean().default(true),
   drinksEnabled: z.boolean().default(false),
   drinks: z.array(z.string().trim().min(1).max(30)).max(20).default([]),
+  /** Langue de l'invitation (textes de l'interface vus par les invités). Absente : langue du visiteur. */
+  lang: z.enum(["fr", "en"]).optional(),
 });
 
 export type InvitationContent = z.infer<typeof contentSchema>;
@@ -111,6 +113,7 @@ export function sampleContent(categoryId: CategoryId, drinkDefaults: readonly st
     showMap: true,
     drinksEnabled: DRINK_CATEGORIES.includes(c.id),
     drinks: DRINK_CATEGORIES.includes(c.id) ? drinkDefaults.map((d) => td(lang, d)) : [],
+    lang,
   };
 }
 
