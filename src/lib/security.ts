@@ -1,5 +1,14 @@
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { q } from "./db";
+import { getT } from "./i18n-server";
+import { isLang, LANG_COOKIE, makeT } from "./i18n";
+
+/** Langue d'une requête, lue sans async (cookie choisi, sinon langue du navigateur). */
+function reqT(req: Request) {
+  const c = /(?:^|;\s*)aliko_lang=(\w+)/.exec(req.headers.get("cookie") ?? "")?.[1];
+  const al = req.headers.get("accept-language") ?? "";
+  return makeT(isLang(c) ? c : /^\s*en\b/i.test(al) ? "en" : "fr");
+}
 
 export class HttpError extends Error {
   constructor(
@@ -38,27 +47,29 @@ export async function rateLimit(key: string, limit: number, windowSec: number): 
                           THEN now() ELSE rate_limits.window_start END
     RETURNING count`;
   if ((rows[0]?.count ?? 0) > limit) {
-    throw new HttpError(429, "Trop de tentatives. Patientez un moment avant de réessayer.");
+    const t = await getT();
+    throw new HttpError(429, t("Trop de tentatives. Patientez un moment avant de réessayer.", "Too many attempts. Please wait a moment before trying again."));
   }
 }
 
 /** Protection CSRF : refuse les requêtes dont l'origine ne correspond pas à notre site. */
 export function assertSameOrigin(req: Request): void {
+  const t = reqT(req);
   const origin = req.headers.get("origin");
   const host = req.headers.get("host");
   if (!origin) {
     // Les navigateurs envoient toujours Origin sur un POST/PUT/DELETE de même origine.
     const site = req.headers.get("sec-fetch-site");
-    if (site && site !== "same-origin" && site !== "none") throw new HttpError(403, "Origine refusée");
+    if (site && site !== "same-origin" && site !== "none") throw new HttpError(403, t("Origine refusée", "Origin refused"));
     return;
   }
   let originHost = "";
   try {
     originHost = new URL(origin).host;
   } catch {
-    throw new HttpError(403, "Origine refusée");
+    throw new HttpError(403, t("Origine refusée", "Origin refused"));
   }
-  if (originHost !== host) throw new HttpError(403, "Origine refusée");
+  if (originHost !== host) throw new HttpError(403, t("Origine refusée", "Origin refused"));
 }
 
 /** Vérifie le jeton Cloudflare Turnstile (ignoré si non configuré, ex. en développement). */
@@ -66,7 +77,8 @@ export async function verifyTurnstile(token: unknown, ip: string): Promise<void>
   const secret = process.env.TURNSTILE_SECRET_KEY;
   if (!secret) return;
   if (typeof token !== "string" || token.length < 10) {
-    throw new HttpError(400, "Vérification anti-robot requise");
+    const t = await getT();
+    throw new HttpError(400, t("Vérification anti-robot requise", "Anti-bot verification required"));
   }
   const res = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
     method: "POST",
@@ -75,7 +87,10 @@ export async function verifyTurnstile(token: unknown, ip: string): Promise<void>
     signal: AbortSignal.timeout(8000),
   });
   const data = (await res.json().catch(() => ({}))) as { success?: boolean };
-  if (!data.success) throw new HttpError(400, "Vérification anti-robot échouée");
+  if (!data.success) {
+    const t = await getT();
+    throw new HttpError(400, t("Vérification anti-robot échouée", "Anti-bot verification failed"));
+  }
 }
 
 const SLUG_ALPHABET = "abcdefghjkmnpqrstuvwxyz23456789";

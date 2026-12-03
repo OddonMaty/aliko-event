@@ -8,6 +8,8 @@ import { loadCatalog } from "@/lib/settings";
 import { getSql, q } from "@/lib/db";
 import { FlexpayError, normalizeDrcPhone, requestCardPayment, requestMobilePayment } from "@/lib/flexpay";
 import { handle, json, readJson } from "@/lib/http";
+import { td } from "@/lib/i18n";
+import { getT } from "@/lib/i18n-server";
 import { flexpayAmount, toMinorAmount } from "@/lib/money";
 import { assertSameOrigin, audit, HttpError, rateLimit, randomSlug } from "@/lib/security";
 import { isTestPayments } from "@/lib/testmode";
@@ -25,15 +27,16 @@ const schema = z.object({
 });
 
 export const POST = handle(async (req) => {
+  const t = await getT();
   assertSameOrigin(req);
   const user = await requireApiUser();
   await rateLimit(`checkout:${user.id}`, 8, 3600);
 
   const settings = await loadCatalog();
   const body = schema.parse(await readJson(req));
-  if (body.method === "test" && !isTestPayments()) throw new HttpError(403, "Le mode test est désactivé");
+  if (body.method === "test" && !isTestPayments()) throw new HttpError(403, t("Le mode test est désactivé", "Test mode is disabled"));
   const template = getTemplate(body.templateId);
-  if (!template || !template.categories.includes(body.category)) throw new HttpError(400, "Design indisponible pour cette catégorie");
+  if (!template || !template.categories.includes(body.category)) throw new HttpError(400, t("Design indisponible pour cette catégorie", "Design unavailable for this category"));
   const category = getCategory(body.category)!;
 
   // Le prix est TOUJOURS calculé côté serveur (jamais envoyé par le navigateur).
@@ -43,14 +46,14 @@ export const POST = handle(async (req) => {
   let phone: string | null = null;
   if (body.method === "mobile") {
     phone = normalizeDrcPhone(body.phone);
-    if (!phone) throw new HttpError(400, "Numéro Mobile Money invalide (ex. 0990000000)");
+    if (!phone) throw new HttpError(400, t("Numéro Mobile Money invalide (ex. 0990000000)", "Invalid Mobile Money number (e.g. 0990000000)"));
   }
 
   const orderId = randomUUID();
   const invitationId = randomUUID();
   const reference = `AE-${Date.now().toString(36)}-${randomBytes(4).toString("hex")}`.toUpperCase();
   const slug = randomSlug();
-  const content = JSON.stringify(applySections(sampleContent(body.category, settings.drinks.defaults), settings.sections, settings.drinks.max));
+  const content = JSON.stringify(applySections(sampleContent(body.category, settings.drinks.defaults, t.lang), settings.sections, settings.drinks.max));
 
   const sql = getSql();
   await sql.transaction([
@@ -80,7 +83,10 @@ export const POST = handle(async (req) => {
       reference,
       amount: flexAmount,
       currency: body.currency,
-      description: `Invitation ${category.label} (${TIER_INFO[body.tier].label}, ${body.guests} invités) - Aliko Event`,
+      description: t(
+        `Invitation ${category.label} (${TIER_INFO[body.tier].label}, ${body.guests} invités) - Aliko Event`,
+        `${td(t.lang, category.label)} invitation (${td(t.lang, TIER_INFO[body.tier].label)}, ${body.guests} guests) - Aliko Event`,
+      ),
       callbackUrl,
       approveUrl: returnUrl,
       cancelUrl: `${returnUrl}&r=cancel`,
@@ -92,6 +98,6 @@ export const POST = handle(async (req) => {
     await q`UPDATE orders SET status = 'failed' WHERE id = ${orderId} AND status = 'pending'`;
     await audit(user.id, "order.provider_error", "order", orderId, { message: e instanceof Error ? e.message : String(e) });
     if (e instanceof FlexpayError) throw new HttpError(502, e.message);
-    throw new HttpError(502, "Le service de paiement est momentanément indisponible. Réessayez.");
+    throw new HttpError(502, t("Le service de paiement est momentanément indisponible. Réessayez.", "The payment service is temporarily unavailable. Please try again."));
   }
 });

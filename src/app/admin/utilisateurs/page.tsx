@@ -2,6 +2,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { fmtDate, likeOf, PAGE_SIZE, pageOf, requireAdmin } from "@/lib/admin";
 import { q } from "@/lib/db";
+import { getT } from "@/lib/i18n-server";
 import { formatUsdCents } from "@/lib/money";
 import { updateUser } from "../actions";
 import { ConfirmButton } from "../confirm-button";
@@ -11,6 +12,7 @@ type SP = { q?: string; status?: string; page?: string };
 
 export default async function UsersPage({ searchParams }: { searchParams: Promise<SP> }) {
   const me = await requireAdmin();
+  const t = await getT();
   const sp = await searchParams;
   const like = likeOf(sp.q);
   const filter = ["admin", "disabled"].includes(sp.status ?? "") ? sp.status! : "";
@@ -36,8 +38,8 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
 
   return (
     <>
-      <PageTitle title="Utilisateurs" hint="Comptes, rôles et accès." />
-      <Filters q={sp.q} status={filter} placeholder="Nom, e-mail ou téléphone" options={[{ value: "admin", label: "Administrateurs" }, { value: "disabled", label: "Comptes bloqués" }]} />
+      <PageTitle title={t("Utilisateurs", "Users")} hint={t("Comptes, rôles et accès.", "Accounts, roles and access.")} />
+      <Filters q={sp.q} status={filter} placeholder={t("Nom, e-mail ou téléphone", "Name, email or phone")} options={[{ value: "admin", label: t("Administrateurs", "Administrators") }, { value: "disabled", label: t("Comptes bloqués", "Blocked accounts") }]} />
       <ul className="space-y-2">
         {rows.map((u) => (
           <li key={u.id} className="bg-card rounded-xl border p-4">
@@ -45,35 +47,35 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
               <div className="min-w-0">
                 <p className="flex flex-wrap items-center gap-2 font-medium">
                   {u.name}
-                  {u.role === "admin" && <Badge>Admin</Badge>}
-                  {u.disabled_at && <Badge variant="destructive">Bloqué</Badge>}
+                  {u.role === "admin" && <Badge>{t("Admin", "Admin")}</Badge>}
+                  {u.disabled_at && <Badge variant="destructive">{t("Bloqué", "Blocked")}</Badge>}
                 </p>
                 <p className="text-muted-foreground text-sm break-all">{u.email}{u.phone ? ` · ${u.phone}` : ""}</p>
-                <p className="text-muted-foreground mt-0.5 text-xs">Inscrit le {fmtDate(u.created_at)}</p>
+                <p className="text-muted-foreground mt-0.5 text-xs">{t("Inscrit le", "Joined")} {fmtDate(u.created_at, t.lang)}</p>
               </div>
               <div className="text-right text-sm">
                 <p className="font-semibold tabular-nums">{formatUsdCents(u.spent)}</p>
-                <p className="text-muted-foreground text-xs">{u.invitations} invitation(s)</p>
+                <p className="text-muted-foreground text-xs">{u.invitations} {t("invitation(s)", "invitation(s)")}</p>
               </div>
             </div>
             {u.id !== me.id && (
               <form action={updateUser} className="mt-3 flex flex-wrap gap-2 border-t pt-3">
                 <input type="hidden" name="userId" value={u.id} />
                 {u.role === "admin" ? (
-                  <Button type="submit" name="action" value="remove_admin" variant="outline" size="sm">Retirer l&apos;accès admin</Button>
+                  <Button type="submit" name="action" value="remove_admin" variant="outline" size="sm">{t("Retirer l'accès admin", "Remove admin access")}</Button>
                 ) : (
-                  <ConfirmButton message="Donner un accès administrateur complet à cette personne ?" name="action" value="make_admin" variant="outline" size="sm">Nommer administrateur</ConfirmButton>
+                  <ConfirmButton message={t("Donner un accès administrateur complet à cette personne ?", "Give this person full administrator access?")} name="action" value="make_admin" variant="outline" size="sm">{t("Nommer administrateur", "Make administrator")}</ConfirmButton>
                 )}
                 {u.role !== "admin" && (u.disabled_at ? (
-                  <Button type="submit" name="action" value="enable" variant="outline" size="sm">Débloquer</Button>
+                  <Button type="submit" name="action" value="enable" variant="outline" size="sm">{t("Débloquer", "Unblock")}</Button>
                 ) : (
-                  <ConfirmButton message="Bloquer ce compte ? La personne ne pourra plus se connecter." name="action" value="disable" variant="destructive" size="sm">Bloquer le compte</ConfirmButton>
+                  <ConfirmButton message={t("Bloquer ce compte ? La personne ne pourra plus se connecter.", "Block this account? The person will no longer be able to sign in.")} name="action" value="disable" variant="destructive" size="sm">{t("Bloquer le compte", "Block account")}</ConfirmButton>
                 ))}
               </form>
             )}
           </li>
         ))}
-        {rows.length === 0 && <p className="text-muted-foreground rounded-lg border border-dashed p-8 text-center text-sm">Aucun utilisateur ne correspond.</p>}
+        {rows.length === 0 && <p className="text-muted-foreground rounded-lg border border-dashed p-8 text-center text-sm">{t("Aucun utilisateur ne correspond.", "No matching users.")}</p>}
       </ul>
       <Pager base="/admin/utilisateurs" params={{ q: sp.q, status: filter }} page={page} total={count[0]?.n ?? 0} />
     </>

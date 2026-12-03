@@ -4,10 +4,12 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { fmtDateTime } from "@/lib/admin";
 import { q } from "@/lib/db";
+import { getT } from "@/lib/i18n-server";
 import { moderateInvitation } from "../actions";
 import { PageTitle, Panel } from "../ui";
 
 export default async function ModerationPage() {
+  const t = await getT();
   const [reports, suspended] = await Promise.all([
     q<{ id: string; slug: string; status: string; title: string | null; reports: number; reasons: string[]; details: string[]; last_at: string }>`
       SELECT i.id, i.slug, i.status, i.content->>'title' AS title, count(*)::int AS reports,
@@ -23,42 +25,42 @@ export default async function ModerationPage() {
 
   return (
     <>
-      <PageTitle title="Modération" hint="Signalements des invités : examinez, puis suspendez ou ignorez." />
+      <PageTitle title={t("Modération", "Moderation")} hint={t("Signalements des invités : examinez, puis suspendez ou ignorez.", "Guest reports: review, then suspend or dismiss.")} />
       <div className="space-y-4">
-        <Panel title={`Signalements ouverts (${reports.length})`}>
-          {reports.length === 0 && <p className="text-muted-foreground text-sm">Aucun signalement à traiter.</p>}
+        <Panel title={t(`Signalements ouverts (${reports.length})`, `Open reports (${reports.length})`)}>
+          {reports.length === 0 && <p className="text-muted-foreground text-sm">{t("Aucun signalement à traiter.", "No reports to handle.")}</p>}
           <ul className="divide-y">
             {reports.map((r) => (
               <li key={r.id} className="flex flex-wrap items-start justify-between gap-3 py-4 first:pt-0 last:pb-0">
                 <div className="min-w-0 space-y-1.5">
-                  <p className="font-medium">{r.title ?? "(sans titre)"}</p>
-                  <p className="text-muted-foreground text-xs">/i/{r.slug} · dernier signalement {fmtDateTime(r.last_at)}</p>
+                  <p className="font-medium">{r.title ?? t("(sans titre)", "(untitled)")}</p>
+                  <p className="text-muted-foreground text-xs">/i/{r.slug} · {t("dernier signalement", "last report")} {fmtDateTime(r.last_at, t.lang)}</p>
                   <div className="flex flex-wrap gap-1.5">
-                    <Badge variant="destructive">{r.reports} signalement(s)</Badge>
+                    <Badge variant="destructive">{t(`${r.reports} signalement(s)`, `${r.reports} report(s)`)}</Badge>
                     {r.reasons.map((x) => <Badge key={x} variant="outline">{x}</Badge>)}
                   </div>
                   {r.details.map((d) => <p key={d} className="bg-accent/40 rounded-md px-3 py-2 text-sm break-words">{d}</p>)}
                 </div>
                 <form action={moderateInvitation} className="flex flex-wrap gap-2">
                   <input type="hidden" name="invitationId" value={r.id} />
-                  <Button asChild variant="outline" size="sm"><a href={`/i/${r.slug}`} target="_blank" rel="noreferrer"><ExternalLink className="size-4" />Voir</a></Button>
-                  <Button type="submit" name="action" value="dismiss" variant="outline" size="sm">Ignorer</Button>
-                  <Button type="submit" name="action" value="suspend" variant="destructive" size="sm">Suspendre</Button>
+                  <Button asChild variant="outline" size="sm"><a href={`/i/${r.slug}`} target="_blank" rel="noreferrer"><ExternalLink className="size-4" />{t("Voir", "View")}</a></Button>
+                  <Button type="submit" name="action" value="dismiss" variant="outline" size="sm">{t("Ignorer", "Dismiss")}</Button>
+                  <Button type="submit" name="action" value="suspend" variant="destructive" size="sm">{t("Suspendre", "Suspend")}</Button>
                 </form>
               </li>
             ))}
           </ul>
         </Panel>
 
-        <Panel title={`Invitations suspendues (${suspended.length})`}>
-          {suspended.length === 0 && <p className="text-muted-foreground text-sm">Aucune.</p>}
+        <Panel title={t(`Invitations suspendues (${suspended.length})`, `Suspended invitations (${suspended.length})`)}>
+          {suspended.length === 0 && <p className="text-muted-foreground text-sm">{t("Aucune.", "None.")}</p>}
           <ul className="divide-y text-sm">
             {suspended.map((s) => (
               <li key={s.id} className="flex items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0">
-                <span className="min-w-0 truncate">{s.title ?? "(sans titre)"} <span className="text-muted-foreground">· /i/{s.slug}</span></span>
+                <span className="min-w-0 truncate">{s.title ?? t("(sans titre)", "(untitled)")} <span className="text-muted-foreground">· /i/{s.slug}</span></span>
                 <form action={moderateInvitation}>
                   <input type="hidden" name="invitationId" value={s.id} />
-                  <Button type="submit" name="action" value="restore" variant="outline" size="sm">Rétablir</Button>
+                  <Button type="submit" name="action" value="restore" variant="outline" size="sm">{t("Rétablir", "Restore")}</Button>
                 </form>
               </li>
             ))}

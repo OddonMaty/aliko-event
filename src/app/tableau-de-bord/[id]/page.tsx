@@ -11,13 +11,18 @@ import { TIER_INFO } from "@/lib/catalog";
 import { applySections } from "@/lib/content";
 import { loadCatalog } from "@/lib/settings";
 import { q } from "@/lib/db";
+import { getT } from "@/lib/i18n-server";
 import { getOwnedInvitation, lastOnlineDay, parseStoredContent } from "@/lib/invitations";
 import { getTemplate } from "@/lib/templates";
 import { appUrl, formatDateFr } from "@/lib/utils";
 
-export const metadata: Metadata = { title: "Personnaliser", robots: { index: false } };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT();
+  return { title: t("Personnaliser", "Customize"), robots: { index: false } };
+}
 
 export default async function EditorPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ tab?: string }> }) {
+  const t = await getT();
   const settings = await loadCatalog();
   const { id } = await params;
   const user = await requireUser(`/tableau-de-bord/${id}`);
@@ -58,14 +63,14 @@ export default async function EditorPage({ params, searchParams }: { params: Pro
       <SiteHeader />
       <main className="mx-auto max-w-6xl px-4 py-8">
         <Link href="/tableau-de-bord" className="text-muted-foreground hover:text-foreground mb-6 inline-flex items-center gap-1 text-sm">
-          <ArrowLeft className="size-4" /> Mes invitations
+          <ArrowLeft className="size-4" /> {t("Mes invitations", "My invitations")}
         </Link>
         {lastDay && (
           <div className="bg-accent/40 mb-6 flex items-start gap-3 rounded-lg border p-3.5 text-sm">
             <Hourglass className="text-primary mt-0.5 size-4 shrink-0" />
             <p>
-              Votre invitation reste en ligne jusqu&apos;au <strong>{formatDateFr(lastDay, "long")}</strong> à minuit. Elle est ensuite supprimée
-              automatiquement, avec la liste des invités et leurs réponses. Téléchargez-les avant si besoin.
+              {t("Votre invitation reste en ligne jusqu'au", "Your invitation stays online until")} <strong>{formatDateFr(lastDay, "long", t.lang)}</strong>{" "}
+              {t("à minuit. Elle est ensuite supprimée automatiquement, avec la liste des invités et leurs réponses. Téléchargez-les avant si besoin.", "at midnight. It is then deleted automatically, along with the guest list and their RSVPs. Download them beforehand if needed.")}
             </p>
           </div>
         )}

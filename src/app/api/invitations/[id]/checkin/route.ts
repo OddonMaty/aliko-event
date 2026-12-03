@@ -4,6 +4,7 @@ import { requireApiUser } from "@/lib/auth";
 import { q } from "@/lib/db";
 import { isGuestToken } from "@/lib/guests";
 import { handle, json, readJson } from "@/lib/http";
+import { getT } from "@/lib/i18n-server";
 import { getOwnedInvitation, isUuid } from "@/lib/invitations";
 import { assertSameOrigin, HttpError, rateLimit } from "@/lib/security";
 
@@ -27,6 +28,7 @@ async function partyOf(guestId: string): Promise<number | null> {
 // Scan d'un pass QR à l'entrée : marque l'invité comme entré (une seule fois).
 export const POST = handle(async (req, ctx) => {
   assertSameOrigin(req);
+  const t = await getT();
   const user = await requireApiUser();
   await rateLimit(`checkin:${user.id}`, 1200, 3600);
   const { id } = (await ctx.params) as { id: string };
@@ -34,7 +36,7 @@ export const POST = handle(async (req, ctx) => {
 
   const { code } = z.object({ code: z.string().max(500) }).parse(await readJson(req));
   const token = extractToken(code);
-  if (!token) throw new HttpError(400, "Ce QR code n'est pas un pass Aliko Event");
+  if (!token) throw new HttpError(400, t("Ce QR code n'est pas un pass Aliko Event", "This QR code is not an Aliko Event pass"));
 
   const entered = await q<{ id: string; name: string }>`
     UPDATE guests SET checked_in_at = now()
@@ -44,7 +46,7 @@ export const POST = handle(async (req, ctx) => {
 
   const known = await q<{ id: string; name: string; checked_in_at: Date }>`
     SELECT id, name, checked_in_at FROM guests WHERE invitation_id = ${inv.id} AND token = ${token}`;
-  if (!known[0]) throw new HttpError(404, "Pass inconnu pour cet événement");
+  if (!known[0]) throw new HttpError(404, t("Pass inconnu pour cet événement", "Unknown pass for this event"));
   return json({
     status: "already",
     guestId: known[0].id,
@@ -57,16 +59,17 @@ export const POST = handle(async (req, ctx) => {
 // Liste de secours : marquer / annuler l'entrée d'un invité à la main.
 export const PATCH = handle(async (req, ctx) => {
   assertSameOrigin(req);
+  const t = await getT();
   const user = await requireApiUser();
   await rateLimit(`checkin:${user.id}`, 1200, 3600);
   const { id } = (await ctx.params) as { id: string };
   const inv = await getOwnedInvitation(id, user.id);
 
   const body = z.object({ guestId: z.string(), checkedIn: z.boolean() }).parse(await readJson(req));
-  if (!isUuid(body.guestId)) throw new HttpError(400, "Invité invalide");
+  if (!isUuid(body.guestId)) throw new HttpError(400, t("Invité invalide", "Invalid guest"));
   const rows = await q<{ id: string }>`
     UPDATE guests SET checked_in_at = ${body.checkedIn ? new Date().toISOString() : null}
     WHERE id = ${body.guestId} AND invitation_id = ${inv.id} RETURNING id`;
-  if (!rows[0]) throw new HttpError(404, "Invité introuvable");
+  if (!rows[0]) throw new HttpError(404, t("Invité introuvable", "Guest not found"));
   return json({ ok: true });
 });

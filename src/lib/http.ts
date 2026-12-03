@@ -1,5 +1,6 @@
 import { ZodError } from "zod";
 import { audit, HttpError } from "./security";
+import { td } from "./i18n";
 import { getT } from "./i18n-server";
 
 export function json(data: unknown, status = 200, headers?: HeadersInit) {
@@ -21,7 +22,8 @@ export function handle(fn: Handler): Handler {
       if (e instanceof HttpError) return json({ error: e.message }, e.status);
       if (e instanceof ZodError) {
         const t = await getT();
-        return json({ error: e.issues[0]?.message ?? t("Données invalides", "Invalid data") }, 400);
+        const msg = e.issues[0]?.message;
+        return json({ error: msg ? td(t.lang, msg) : t("Données invalides", "Invalid data") }, 400);
       }
       console.error("[api]", e);
       let path = "";
@@ -37,6 +39,7 @@ export async function readJson(req: Request): Promise<unknown> {
   try {
     return await req.json();
   } catch {
-    throw new HttpError(400, "Requête invalide");
+    const t = await getT();
+    throw new HttpError(400, t("Requête invalide", "Invalid request"));
   }
 }

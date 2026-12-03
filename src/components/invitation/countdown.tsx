@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 
+import { useT } from "@/components/lang-provider";
+
 interface Props {
   /** Date et heure locales : YYYY-MM-DDTHH:mm:00 */
   target: string;
@@ -25,6 +27,7 @@ const pad = (n: number) => String(n).padStart(2, "0");
 
 export function Countdown({ target, label, background, color, fontFamily }: Props) {
   // Évite tout décalage serveur/navigateur : le décompte démarre une fois la page affichée.
+  const t = useT();
   const [now, setNow] = useState<number | null>(null);
 
   useEffect(() => {
@@ -35,12 +38,12 @@ export function Countdown({ target, label, background, color, fontFamily }: Prop
 
   const end = new Date(target).getTime();
   if (now === null || Number.isNaN(end) || end <= now) return null;
-  const t = parts(end - now);
+  const tp = parts(end - now);
   const cells: Array<[string, string]> = [
-    [t.days > 99 ? String(t.days) : pad(t.days), "jours"],
-    [pad(t.hours), "heures"],
-    [pad(t.minutes), "minutes"],
-    [pad(t.seconds), "secondes"],
+    [tp.days > 99 ? String(tp.days) : pad(tp.days), t("jours", "days")],
+    [pad(tp.hours), t("heures", "hours")],
+    [pad(tp.minutes), t("minutes", "minutes")],
+    [pad(tp.seconds), t("secondes", "seconds")],
   ];
 
   return (

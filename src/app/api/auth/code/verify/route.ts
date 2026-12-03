@@ -3,20 +3,20 @@ import { z } from "zod";
 import { createSession, safeNext } from "@/lib/auth";
 import { q } from "@/lib/db";
 import { handle, json, readJson } from "@/lib/http";
+import { getT } from "@/lib/i18n-server";
 import { assertSameOrigin, audit, clientIp, HttpError, rateLimit, safeEqual } from "@/lib/security";
 import { codeHash } from "@/lib/tokens";
-
-const schema = z.object({
-  email: z.string().trim().toLowerCase().email("Email invalide").max(160),
-  code: z.string().trim().regex(/^\d{6}$/, "Le code a 6 chiffres"),
-  next: z.string().optional(),
-});
-
-const BAD = "Code incorrect ou expiré. Demandez-en un nouveau.";
 
 export const POST = handle(async (req) => {
   assertSameOrigin(req);
   const ip = clientIp(req);
+  const t = await getT();
+  const schema = z.object({
+    email: z.string().trim().toLowerCase().email(t("Email invalide", "Invalid email")).max(160),
+    code: z.string().trim().regex(/^\d{6}$/, t("Le code a 6 chiffres", "The code has 6 digits")),
+    next: z.string().optional(),
+  });
+  const BAD = t("Code incorrect ou expiré. Demandez-en un nouveau.", "Incorrect or expired code. Please request a new one.");
   const body = schema.parse(await readJson(req));
   await rateLimit(`codev-ip:${ip}`, 30, 900);
   await rateLimit(`codev-email:${body.email}`, 10, 900);

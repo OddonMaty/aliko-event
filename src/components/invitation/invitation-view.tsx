@@ -7,6 +7,7 @@ import type { Template } from "@/lib/templates";
 import { Countdown } from "./countdown";
 import { MapEmbed } from "./map-embed";
 import { formatDateFr } from "@/lib/utils";
+import { makeT, type Lang } from "@/lib/i18n";
 
 type Palette = Template["palette"];
 
@@ -21,6 +22,8 @@ interface ViewProps {
   guestParty?: "single" | "couple";
   /** Aperçu intégré (éditeur, galerie) : la couverture ne prend pas tout l'écran. */
   embedded?: boolean;
+  /** Langue de l'interface de l'invitation (le contenu de l'organisateur n'est jamais traduit). */
+  lang?: Lang;
   children?: ReactNode;
 }
 
@@ -39,17 +42,17 @@ function Photo({ src, className, style }: { src: string; className?: string; sty
   return <SafeImg src={src} className={className} style={style} />;
 }
 
-function dateTime(c: InvitationContent) {
-  const date = formatDateFr(c.date, "full");
-  const time = c.time ? c.time.replace(":", "h") : "";
+function dateTime(c: InvitationContent, lang: Lang) {
+  const date = formatDateFr(c.date, "full", lang);
+  const time = c.time ? (lang === "en" ? c.time : c.time.replace(":", "h")) : "";
   return { date, time };
 }
 
 /* ───────────── COVERS (une par mise en page) ───────────── */
 
-function CoverClassic({ c, t }: { c: InvitationContent; t: Template }) {
+function CoverClassic({ c, t, lang }: { c: InvitationContent; t: Template; lang: Lang }) {
   const p = t.palette;
-  const { date, time } = dateTime(c);
+  const { date, time } = dateTime(c, lang);
   return (
     <section className="px-5 py-12 text-center sm:px-6 sm:py-16" style={{ background: p.bg }}>
       {c.photos[0] && (
@@ -90,9 +93,9 @@ function CoverClassic({ c, t }: { c: InvitationContent; t: Template }) {
   );
 }
 
-function CoverFrame({ c, t }: { c: InvitationContent; t: Template }) {
+function CoverFrame({ c, t, lang }: { c: InvitationContent; t: Template; lang: Lang }) {
   const p = t.palette;
-  const { date, time } = dateTime(c);
+  const { date, time } = dateTime(c, lang);
   return (
     <section className="p-4" style={{ background: p.bg }}>
       <div className="p-1.5" style={{ border: `1px solid ${p.accent}` }}>
@@ -132,9 +135,9 @@ function CoverFrame({ c, t }: { c: InvitationContent; t: Template }) {
   );
 }
 
-function CoverArch({ c, t }: { c: InvitationContent; t: Template }) {
+function CoverArch({ c, t, lang }: { c: InvitationContent; t: Template; lang: Lang }) {
   const p = t.palette;
-  const { date, time } = dateTime(c);
+  const { date, time } = dateTime(c, lang);
   return (
     <section className="px-5 pt-10 pb-12 text-center sm:px-6 sm:pt-12 sm:pb-14" style={{ background: p.bg }}>
       <div
@@ -176,9 +179,9 @@ function CoverArch({ c, t }: { c: InvitationContent; t: Template }) {
   );
 }
 
-function CoverMinimal({ c, t }: { c: InvitationContent; t: Template }) {
+function CoverMinimal({ c, t, lang }: { c: InvitationContent; t: Template; lang: Lang }) {
   const p = t.palette;
-  const { date, time } = dateTime(c);
+  const { date, time } = dateTime(c, lang);
   return (
     <section style={{ background: p.bg }}>
       <div className="px-5 pt-10 pb-8 sm:px-8 sm:pt-14 sm:pb-10">
@@ -201,11 +204,11 @@ function CoverMinimal({ c, t }: { c: InvitationContent; t: Template }) {
         <div className="my-8 h-px w-full" style={{ background: p.accent, opacity: 0.5 }} />
         <div className="grid grid-cols-2 gap-4 text-sm sm:gap-6">
           <div>
-            <p className="mb-1 text-[10px] tracking-[0.25em] uppercase" style={{ color: p.muted }}>Date</p>
+            <p className="mb-1 text-[10px] tracking-[0.25em] uppercase" style={{ color: p.muted }}>{makeT(lang)("Date", "Date")}</p>
             <p style={{ color: p.fg }}>{date || "—"}</p>
           </div>
           <div>
-            <p className="mb-1 text-[10px] tracking-[0.25em] uppercase" style={{ color: p.muted }}>Heure</p>
+            <p className="mb-1 text-[10px] tracking-[0.25em] uppercase" style={{ color: p.muted }}>{makeT(lang)("Heure", "Time")}</p>
             <p style={{ color: p.fg }}>{time || "—"}</p>
           </div>
         </div>
@@ -215,9 +218,9 @@ function CoverMinimal({ c, t }: { c: InvitationContent; t: Template }) {
   );
 }
 
-function CoverSplit({ c, t }: { c: InvitationContent; t: Template }) {
+function CoverSplit({ c, t, lang }: { c: InvitationContent; t: Template; lang: Lang }) {
   const p = t.palette;
-  const { date, time } = dateTime(c);
+  const { date, time } = dateTime(c, lang);
   return (
     <section style={{ background: p.bg }}>
       <div className="flex" style={{ background: p.surface }}>
@@ -252,7 +255,7 @@ function CoverSplit({ c, t }: { c: InvitationContent; t: Template }) {
 }
 
 /** Couverture « Récit » : photo plein écran, titre en grand, fondu vers le contenu. */
-function CoverStory({ c, t, compact }: { c: InvitationContent; t: Template; compact?: boolean }) {
+function CoverStory({ c, t, compact, lang }: { c: InvitationContent; t: Template; compact?: boolean; lang: Lang }) {
   const p = t.palette;
   const photo = c.photos[0] && isAllowedImageUrl(c.photos[0]) ? c.photos[0] : null;
   return (
@@ -282,7 +285,7 @@ function CoverStory({ c, t, compact }: { c: InvitationContent; t: Template; comp
           Invitation
         </h1>
         <p className="mt-8 text-[10px] tracking-[0.2em] sm:tracking-[0.3em] uppercase" style={{ color: p.muted }}>
-          Faire défiler
+          {makeT(lang)("Faire défiler", "Scroll down")}
         </p>
         <span className="mx-auto mt-2 block h-6 w-px" style={{ background: p.accent }} aria-hidden />
       </div>
@@ -290,30 +293,31 @@ function CoverStory({ c, t, compact }: { c: InvitationContent; t: Template; comp
   );
 }
 
-function Cover({ c, t, compact }: { c: InvitationContent; t: Template; compact?: boolean }) {
+function Cover({ c, t, compact, lang }: { c: InvitationContent; t: Template; compact?: boolean; lang: Lang }) {
   switch (t.layout) {
     case "story":
-      return <CoverStory c={c} t={t} compact={compact} />;
+      return <CoverStory c={c} t={t} compact={compact} lang={lang} />;
     case "frame":
-      return <CoverFrame c={c} t={t} />;
+      return <CoverFrame c={c} t={t} lang={lang} />;
     case "arch":
-      return <CoverArch c={c} t={t} />;
+      return <CoverArch c={c} t={t} lang={lang} />;
     case "minimal":
-      return <CoverMinimal c={c} t={t} />;
+      return <CoverMinimal c={c} t={t} lang={lang} />;
     case "split":
-      return <CoverSplit c={c} t={t} />;
+      return <CoverSplit c={c} t={t} lang={lang} />;
     default:
-      return <CoverClassic c={c} t={t} />;
+      return <CoverClassic c={c} t={t} lang={lang} />;
   }
 }
 
 /* ───────────── CORPS (commun) ───────────── */
 
-function Body({ c, t, guestName, guestParty }: { c: InvitationContent; t: Template; guestName?: string; guestParty?: "single" | "couple" }) {
+function Body({ c, t, guestName, guestParty, lang }: { c: InvitationContent; t: Template; guestName?: string; guestParty?: "single" | "couple"; lang: Lang }) {
   const p = t.palette;
+  const tr = makeT(lang);
   const left = t.layout === "minimal" || t.layout === "split";
   const align = left ? "text-left" : "text-center";
-  const { date, time } = dateTime(c);
+  const { date, time } = dateTime(c, lang);
   const gallery = c.photos.slice(1).filter(isAllowedImageUrl);
   const phoneDigits = c.contactPhone.replace(/[^\d+]/g, "");
   const story = t.layout === "story";
@@ -326,7 +330,7 @@ function Body({ c, t, guestName, guestParty }: { c: InvitationContent; t: Templa
         {story && (
           <>
             <p className="mb-6 text-[10px] tracking-[0.22em] sm:tracking-[0.35em] uppercase" style={{ color: p.muted }}>
-              Bienvenue à notre célébration
+              {tr("Bienvenue à notre célébration", "Welcome to our celebration")}
             </p>
             {names.length === 2 ? (
               <h2 className="text-[clamp(2rem,10vw,3rem)] leading-[1.1] break-words" style={{ fontFamily: t.fonts.display, color: p.fg, fontWeight: 500 }}>
@@ -349,18 +353,18 @@ function Body({ c, t, guestName, guestParty }: { c: InvitationContent; t: Templa
           </>
         )}
         <p className={`${story ? "mt-12" : ""} text-2xl italic`} style={{ fontFamily: t.fonts.display, color: p.fg }}>
-          Cher(e) {guestName ? guestName : "invité(e)"}
+          {tr("Cher(e)", "Dear")} {guestName ? guestName : tr("invité(e)", "guest")}
         </p>
         {guestName && guestParty && (
           <p className="mt-2 text-sm" style={{ color: p.muted }}>
-            {guestParty === "couple" ? "Invitation valable pour deux personnes" : "Invitation personnelle"}
+            {guestParty === "couple" ? tr("Invitation valable pour deux personnes", "Invitation valid for two people") : tr("Invitation personnelle", "Personal invitation")}
           </p>
         )}
       </div>
 
       {c.message && (
         <p className={`${align} mx-auto max-w-md text-base leading-relaxed italic`} style={{ color: p.fg, fontFamily: t.fonts.display }}>
-          « {c.message} »
+          {tr("« ", "“")}{c.message}{tr(" »", "”")}
         </p>
       )}
 
@@ -381,26 +385,26 @@ function Body({ c, t, guestName, guestParty }: { c: InvitationContent; t: Templa
           {c.dressCode && (
             <div className="flex items-start gap-3">
               <Shirt className="mt-0.5 size-4 shrink-0" style={{ color: p.accent }} />
-              <span>Tenue : {c.dressCode}</span>
+              <span>{tr("Tenue :", "Dress code:")} {c.dressCode}</span>
             </div>
           )}
         </div>
       )}
 
       {target && (
-        <Countdown target={target} label="Rendez-vous dans" background={p.accent} color={p.bg} fontFamily={t.fonts.display} />
+        <Countdown target={target} label={tr("Rendez-vous dans", "Time until the event")} background={p.accent} color={p.bg} fontFamily={t.fonts.display} />
       )}
 
       {c.program.length > 0 && (
         <div>
           <h2 className={`${align} mb-5 text-xl font-semibold`} style={{ fontFamily: t.fonts.display, color: p.fg }}>
-            Programme
+            {tr("Programme", "Program")}
           </h2>
           <ol className="space-y-3">
             {c.program.map((s, i) => (
               <li key={i} className="flex gap-4 text-sm" style={{ color: p.fg }}>
                 <span className="w-14 shrink-0 tabular-nums" style={{ color: p.accent }}>
-                  {s.time ? s.time.replace(":", "h") : ""}
+                  {s.time ? (lang === "en" ? s.time : s.time.replace(":", "h")) : ""}
                 </span>
                 <span>{s.label}</span>
               </li>
@@ -420,15 +424,16 @@ function Body({ c, t, guestName, guestParty }: { c: InvitationContent; t: Templa
       {phoneDigits && (
         <p className={`${align} text-sm`} style={{ color: p.muted }}>
           <Phone className="mr-2 inline size-4" style={{ color: p.accent }} />
-          Contact : <a href={`tel:${phoneDigits}`} style={{ color: p.fg }}>{c.contactPhone}</a>
+          {tr("Contact :", "Contact:")} <a href={`tel:${phoneDigits}`} style={{ color: p.fg }}>{c.contactPhone}</a>
         </p>
       )}
     </div>
   );
 }
 
-function Location({ c, t }: { c: InvitationContent; t: Template }) {
+function Location({ c, t, lang }: { c: InvitationContent; t: Template; lang: Lang }) {
   const p = t.palette;
+  const tr = makeT(lang);
   const mapOk = c.mapUrl && isAllowedMapUrl(c.mapUrl);
   if (!c.venueName && !c.address && !mapOk) return null;
   const mapQuery = [c.venueName, c.address].filter(Boolean).join(", ");
@@ -436,7 +441,7 @@ function Location({ c, t }: { c: InvitationContent; t: Template }) {
   return (
     <section className="px-5 py-8 text-center sm:px-6 sm:py-10" style={{ background: p.bg }}>
       <h2 className="mb-5 text-2xl italic" style={{ fontFamily: t.fonts.display, color: p.fg }}>
-        Localisation du lieu
+        {tr("Localisation du lieu", "Venue location")}
       </h2>
       <div className="rounded-2xl p-4 sm:p-6" style={{ background: p.surface }}>
         <MapPin className="mx-auto mb-3 size-5" style={{ color: p.accent }} />
@@ -459,7 +464,7 @@ function Location({ c, t }: { c: InvitationContent; t: Template }) {
             className="mt-5 inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-medium"
             style={{ background: p.accent, color: p.bg }}
           >
-            <Navigation className="size-4" /> Ouvrir l&apos;itinéraire
+            <Navigation className="size-4" /> {tr("Ouvrir l'itinéraire", "Get directions")}
           </a>
         )}
       </div>
@@ -467,30 +472,31 @@ function Location({ c, t }: { c: InvitationContent; t: Template }) {
   );
 }
 
-function Closing({ t }: { t: Template }) {
+function Closing({ t, lang }: { t: Template; lang: Lang }) {
   const p = t.palette;
+  const tr = makeT(lang);
   return (
     <section className="px-5 pt-4 pb-10 text-center sm:px-8 sm:pb-12" style={{ background: p.bg }}>
       <span className="mx-auto mb-5 block size-1.5 rotate-45" style={{ background: p.accent }} aria-hidden />
       <p className="text-xl italic" style={{ fontFamily: t.fonts.display, color: p.fg }}>
-        Nous avons hâte de vivre ce moment avec vous.
+        {tr("Nous avons hâte de vivre ce moment avec vous.", "We can't wait to share this moment with you.")}
       </p>
     </section>
   );
 }
 
-export function InvitationView({ content, template, brand = true, guestName, guestParty, embedded = false, children }: ViewProps) {
+export function InvitationView({ content, template, brand = true, guestName, guestParty, embedded = false, lang = "fr", children }: ViewProps) {
   const p = template.palette;
   return (
     <div className="w-full min-w-0 overflow-hidden break-words" style={{ background: p.bg, color: p.fg, fontFamily: template.fonts.body }}>
-      <Cover c={content} t={template} compact={embedded} />
-      <Body c={content} t={template} guestName={guestName} guestParty={guestParty} />
+      <Cover c={content} t={template} compact={embedded} lang={lang} />
+      <Body c={content} t={template} guestName={guestName} guestParty={guestParty} lang={lang} />
       {children}
-      <Location c={content} t={template} />
-      <Closing t={template} />
+      <Location c={content} t={template} lang={lang} />
+      <Closing t={template} lang={lang} />
       {brand && (
         <p className="pb-8 text-center text-[11px] tracking-[0.2em] uppercase" style={{ color: p.muted }}>
-          Créé avec Aliko Event
+          {makeT(lang)("Créé avec Aliko Event", "Created with Aliko Event")}
         </p>
       )}
     </div>
@@ -498,6 +504,6 @@ export function InvitationView({ content, template, brand = true, guestName, gue
 }
 
 /** Vignette (couverture seule) pour la galerie des modèles. */
-export function InvitationCover({ content, template }: { content: InvitationContent; template: Template }) {
-  return <Cover c={content} t={template} compact />;
+export function InvitationCover({ content, template, lang = "fr" }: { content: InvitationContent; template: Template; lang?: Lang }) {
+  return <Cover c={content} t={template} compact lang={lang} />;
 }

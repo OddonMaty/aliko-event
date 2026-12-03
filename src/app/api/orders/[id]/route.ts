@@ -1,6 +1,7 @@
 import { requireApiUser } from "@/lib/auth";
 import { q } from "@/lib/db";
 import { handle, json } from "@/lib/http";
+import { getT } from "@/lib/i18n-server";
 import { settleOrder, type OrderRow } from "@/lib/orders";
 import { HttpError, rateLimit } from "@/lib/security";
 
@@ -9,16 +10,17 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 // Statut d'une commande (interrogé toutes les quelques secondes par la page de paiement).
 // En cas de callback perdu, on réconcilie directement avec FlexPay.
 export const GET = handle(async (_req, ctx) => {
+  const t = await getT();
   const user = await requireApiUser();
   const { id } = (await ctx.params) as { id: string };
-  if (!UUID.test(id)) throw new HttpError(404, "Commande introuvable");
+  if (!UUID.test(id)) throw new HttpError(404, t("Commande introuvable", "Order not found"));
   await rateLimit(`order-poll:${user.id}`, 120, 600);
 
   const rows = await q<OrderRow>`
     SELECT id, user_id, reference, flexpay_order_number, amount, currency, status, created_at
     FROM orders WHERE id = ${id} AND user_id = ${user.id}`;
   const order = rows[0];
-  if (!order) throw new HttpError(404, "Commande introuvable");
+  if (!order) throw new HttpError(404, t("Commande introuvable", "Order not found"));
 
   let status = order.status;
   if (status === "pending") {

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { LayoutList, LogOut, ShieldCheck } from "lucide-react";
 
+import { useT } from "@/components/lang-provider";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -14,11 +15,12 @@ import {
 } from "@/components/ui/dropdown-menu";
 
 export function UserMenu({ name, email, isAdmin }: { name: string; email: string; isAdmin: boolean }) {
+  const t = useT();
   const initial = (name || email).trim().charAt(0).toUpperCase() || "A";
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="outline" size="icon" className="rounded-full font-serif text-base" aria-label="Mon compte">
+        <Button variant="outline" size="icon" className="rounded-full font-serif text-base" aria-label={t("Mon compte", "My account")}>
           {initial}
         </Button>
       </DropdownMenuTrigger>
@@ -30,13 +32,13 @@ export function UserMenu({ name, email, isAdmin }: { name: string; email: string
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild>
           <Link href="/tableau-de-bord">
-            <LayoutList /> Mes invitations
+            <LayoutList /> {t("Mes invitations", "My invitations")}
           </Link>
         </DropdownMenuItem>
         {isAdmin && (
           <DropdownMenuItem asChild>
             <Link href="/admin">
-              <ShieldCheck /> Administration
+              <ShieldCheck /> {t("Administration", "Administration")}
             </Link>
           </DropdownMenuItem>
         )}
@@ -47,7 +49,7 @@ export function UserMenu({ name, email, isAdmin }: { name: string; email: string
             window.location.href = "/";
           }}
         >
-          <LogOut /> Se déconnecter
+          <LogOut /> {t("Se déconnecter", "Sign out")}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

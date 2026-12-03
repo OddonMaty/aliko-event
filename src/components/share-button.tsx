@@ -3,10 +3,12 @@
 import { useEffect, useState } from "react";
 import { Share2 } from "lucide-react";
 
+import { useT } from "@/components/lang-provider";
 import { Button } from "@/components/ui/button";
 
 /** Partage natif du téléphone (WhatsApp, SMS, e-mail…). Ne s'affiche que si le navigateur le permet. */
-export function ShareButton({ title, text, url, label = "Partager" }: { title: string; text: string; url: string; label?: string }) {
+export function ShareButton({ title, text, url, label }: { title: string; text: string; url: string; label?: string }) {
+  const t = useT();
   const [supported, setSupported] = useState(false);
   useEffect(() => {
     setSupported(typeof navigator !== "undefined" && typeof navigator.share === "function");
@@ -25,7 +27,7 @@ export function ShareButton({ title, text, url, label = "Partager" }: { title: s
         }
       }}
     >
-      <Share2 /> {label}
+      <Share2 /> {label ?? t("Partager", "Share")}
     </Button>
   );
 }

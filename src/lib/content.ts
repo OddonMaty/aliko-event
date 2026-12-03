@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { getCategory, TIER_INFO, type CategoryId, type Tier } from "./catalog";
 import { DEFAULT_DRINKS } from "./drinks";
+import { makeT, td, type Lang } from "./i18n";
 
 const DRINK_CATEGORIES: CategoryId[] = ["mariage", "dot", "anniversaire", "baby-shower", "bapteme", "autre"];
 
@@ -87,19 +88,19 @@ export const contentSchema = z.object({
 
 export type InvitationContent = z.infer<typeof contentSchema>;
 
-export function sampleContent(categoryId: CategoryId, drinkDefaults: readonly string[] = DEFAULT_DRINKS): InvitationContent {
+export function sampleContent(categoryId: CategoryId, drinkDefaults: readonly string[] = DEFAULT_DRINKS, lang: Lang = "fr"): InvitationContent {
   const c = getCategory(categoryId);
   if (!c) throw new Error("Catégorie inconnue");
   return {
-    eyebrow: c.eyebrow,
-    title: c.sample.title,
-    subtitle: c.sample.subtitle,
+    eyebrow: td(lang, c.eyebrow),
+    title: td(lang, c.sample.title),
+    subtitle: td(lang, c.sample.subtitle),
     date: "",
     time: c.sample.time,
-    venueName: c.sample.venue,
-    address: c.sample.address,
+    venueName: td(lang, c.sample.venue),
+    address: td(lang, c.sample.address),
     mapUrl: "",
-    message: c.sample.message,
+    message: td(lang, c.sample.message),
     dressCode: "",
     contactPhone: "",
     program: [],
@@ -109,21 +110,23 @@ export function sampleContent(categoryId: CategoryId, drinkDefaults: readonly st
     guestbookEnabled: true,
     showMap: true,
     drinksEnabled: DRINK_CATEGORIES.includes(c.id),
-    drinks: DRINK_CATEGORIES.includes(c.id) ? [...drinkDefaults] : [],
+    drinks: DRINK_CATEGORIES.includes(c.id) ? drinkDefaults.map((d) => td(lang, d)) : [],
   };
 }
 
 /** Vérifie les limites du palier. Lève une erreur lisible si dépassées. */
-export function enforceTierLimits(content: InvitationContent, tier: Tier): void {
+export function enforceTierLimits(content: InvitationContent, tier: Tier, lang: Lang = "fr"): void {
   const t = TIER_INFO[tier];
+  const tr = makeT(lang);
+  const label = td(lang, t.label);
   if (content.photos.length > t.maxPhotos) {
-    throw new Error(`Le palier ${t.label} autorise ${t.maxPhotos} photo(s) au maximum.`);
+    throw new Error(tr(`Le palier ${t.label} autorise ${t.maxPhotos} photo(s) au maximum.`, `The ${label} plan allows a maximum of ${t.maxPhotos} photo(s).`));
   }
   if (content.program.length > t.maxProgram) {
     throw new Error(
       t.maxProgram === 0
-        ? `Le programme est disponible à partir du palier Standard.`
-        : `Le palier ${t.label} autorise ${t.maxProgram} étapes de programme au maximum.`,
+        ? tr(`Le programme est disponible à partir du palier Standard.`, `The program is available from the Standard plan.`)
+        : tr(`Le palier ${t.label} autorise ${t.maxProgram} étapes de programme au maximum.`, `The ${label} plan allows a maximum of ${t.maxProgram} program steps.`),
     );
   }
 }

@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { getT } from "@/lib/i18n-server";
 import { cn } from "@/lib/utils";
 
 /** Sceau « AE » : cachet doré (couleur primaire du thème) avec les lettres A et E découpées dedans. */
@@ -18,9 +19,10 @@ export function BrandMark({ className }: { className?: string }) {
 }
 
 /** Logo : sceau + nom « Aliko Event ». */
-export function Brand({ className }: { className?: string }) {
+export async function Brand({ className }: { className?: string }) {
+  const t = await getT();
   return (
-    <Link href="/" className={cn("inline-flex items-center gap-2.5", className)} aria-label="Aliko Event, accueil">
+    <Link href="/" className={cn("inline-flex items-center gap-2.5", className)} aria-label={t("Aliko Event, accueil", "Aliko Event, home")}>
       <BrandMark />
       <span className="font-serif text-[1.35rem] leading-none font-semibold tracking-wide">Aliko Event</span>
     </Link>

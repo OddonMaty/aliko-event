@@ -6,8 +6,12 @@ import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { getCurrentUser, safeNext } from "@/lib/auth";
 import { googleConfigured } from "@/lib/google";
+import { getT } from "@/lib/i18n-server";
 
-export const metadata: Metadata = { title: "Créer un compte" };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT();
+  return { title: t("Créer un compte", "Create an account") };
+}
 
 export default async function RegisterPage({ searchParams }: { searchParams: Promise<{ next?: string; erreur?: string }> }) {
   const { next, erreur } = await searchParams;

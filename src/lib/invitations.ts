@@ -1,6 +1,7 @@
 import { q } from "./db";
 import { contentSchema, type InvitationContent } from "./content";
 import type { Tier } from "./catalog";
+import { getT } from "./i18n-server";
 import { HttpError } from "./security";
 
 export interface InvitationRow {
@@ -23,12 +24,13 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const isUuid = (v: string) => UUID.test(v);
 
 export async function getOwnedInvitation(id: string, userId: string): Promise<InvitationRow> {
-  if (!isUuid(id)) throw new HttpError(404, "Invitation introuvable");
+  const t = await getT();
+  if (!isUuid(id)) throw new HttpError(404, t("Invitation introuvable", "Invitation not found"));
   const rows = await q<InvitationRow>`
     SELECT id, user_id, order_id, slug, template_id, category, tier, guest_limit, status, content,
            event_date::text AS event_date, expires_at, published_at
     FROM invitations WHERE id = ${id} AND user_id = ${userId}`;
-  if (!rows[0]) throw new HttpError(404, "Invitation introuvable");
+  if (!rows[0]) throw new HttpError(404, t("Invitation introuvable", "Invitation not found"));
   return rows[0];
 }
 

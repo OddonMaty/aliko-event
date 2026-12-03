@@ -3,19 +3,21 @@ import QRCode from "qrcode";
 import { q } from "@/lib/db";
 import { isGuestToken } from "@/lib/guests";
 import { handle } from "@/lib/http";
+import { getT } from "@/lib/i18n-server";
 import { clientIp, hashIp, HttpError, rateLimit } from "@/lib/security";
 import { appUrl } from "@/lib/utils";
 
 // QR du pass personnel d'un invité : encode son lien personnel (?g=jeton), rien d'autre.
 export const GET = handle(async (req, ctx) => {
+  const t = await getT();
   const { token } = (await ctx.params) as { token: string };
-  if (!isGuestToken(token)) throw new HttpError(404, "Pass introuvable");
+  if (!isGuestToken(token)) throw new HttpError(404, t("Pass introuvable", "Pass not found"));
   await rateLimit(`pass-qr:${hashIp(clientIp(req))}`, 120, 600);
 
   const rows = await q<{ slug: string }>`
     SELECT i.slug FROM guests g JOIN invitations i ON i.id = g.invitation_id
     WHERE g.token = ${token} AND i.status = 'published' AND (i.expires_at IS NULL OR i.expires_at > now())`;
-  if (!rows[0]) throw new HttpError(404, "Pass introuvable");
+  if (!rows[0]) throw new HttpError(404, t("Pass introuvable", "Pass not found"));
 
   const url = `${appUrl()}/i/${rows[0].slug}?g=${token}`;
   const sp = new URL(req.url).searchParams;

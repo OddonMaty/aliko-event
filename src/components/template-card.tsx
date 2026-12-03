@@ -3,16 +3,22 @@ import Link from "next/link";
 import { InvitationCover } from "@/components/invitation/invitation-view";
 import { getCategory, type CategoryId } from "@/lib/catalog";
 import { sampleContent } from "@/lib/content";
+import { td } from "@/lib/i18n";
+import { getLang } from "@/lib/i18n-server";
 import type { Template } from "@/lib/templates";
 
 /** Carte de la galerie : aperçu réel du design (couverture) avec un contenu d'exemple. */
-export function TemplateCard({ template, category }: { template: Template; category?: CategoryId }) {
+export async function TemplateCard({ template, category }: { template: Template; category?: CategoryId }) {
+  const lang = await getLang();
   const cat = category ?? template.categories[0];
-  const content = sampleContent(cat);
+  const content = sampleContent(cat, undefined, lang);
   const href = `/modeles/${template.id}${category ? `?categorie=${category}` : ""}`;
   const labels = template.categories
     .slice(0, 3)
-    .map((c) => getCategory(c)?.label)
+    .map((c) => {
+      const l = getCategory(c)?.label;
+      return l ? td(lang, l) : l;
+    })
     .filter(Boolean)
     .join(", ");
   return (
@@ -25,7 +31,7 @@ export function TemplateCard({ template, category }: { template: Template; categ
         </div>
       </div>
       <div className="mt-2.5 sm:mt-4 sm:flex sm:items-baseline sm:justify-between sm:gap-4">
-        <h3 className="truncate font-serif text-lg leading-tight sm:text-2xl sm:leading-none">{template.name}</h3>
+        <h3 className="truncate font-serif text-lg leading-tight sm:text-2xl sm:leading-none">{td(lang, template.name)}</h3>
         <p className="text-muted-foreground mt-0.5 truncate text-xs sm:mt-0 sm:text-sm">{labels}</p>
       </div>
     </Link>

@@ -9,9 +9,14 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { requireUser } from "@/lib/auth";
 import { q } from "@/lib/db";
+import { localeOf, td, type T } from "@/lib/i18n";
+import { getT } from "@/lib/i18n-server";
 import type { RsvpPayload } from "@/lib/notify";
 
-export const metadata: Metadata = { title: "Notifications", robots: { index: false } };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT();
+  return { title: t("Notifications", "Notifications"), robots: { index: false } };
+}
 export const dynamic = "force-dynamic";
 
 interface Row {
@@ -19,16 +24,31 @@ interface Row {
   payload: Partial<RsvpPayload> & { message?: string | null }; read_at: string | null; created_at: string; inv_title: string | null;
 }
 
-const ATT = {
-  yes: { label: "Présent", variant: "success" },
-  no: { label: "Absent", variant: "destructive" },
-  maybe: { label: "Peut-être", variant: "secondary" },
-} as const;
+const attOf = (t: T) =>
+  ({
+    yes: { label: t("Présent", "Attending"), variant: "success" },
+    no: { label: t("Absent", "Not attending"), variant: "destructive" },
+    maybe: { label: t("Peut-être", "Maybe"), variant: "secondary" },
+  }) as const;
 
-const when = (iso: string) =>
-  new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", timeZone: "Africa/Kinshasa" }).format(new Date(iso));
+/** Les titres sont stockés en français en base : on les reconstruit dans la langue d'affichage. */
+function titleOf(n: Row, t: T): string {
+  const p = n.payload;
+  if (n.kind === "guestbook" && p.name) return t(`${p.name} a laissé un mot doux`, `${p.name} left a guestbook message`);
+  if (p.name && p.attendance) {
+    const fr = { yes: "sera présent(e)", no: "ne pourra pas venir", maybe: "n'est pas sûr(e) de venir" } as const;
+    const en = { yes: "will attend", no: "can't make it", maybe: "isn't sure about coming" } as const;
+    return `${p.name} ${t(fr[p.attendance], en[p.attendance])}`;
+  }
+  return n.title;
+}
+
+const when = (iso: string, locale: string) =>
+  new Intl.DateTimeFormat(locale, { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", timeZone: "Africa/Kinshasa" }).format(new Date(iso));
 
 export default async function NotificationsPage() {
+  const t = await getT();
+  const ATT = attOf(t);
   const user = await requireUser("/notifications");
   const rows = await q<Row>`
     SELECT n.id, n.invitation_id, n.kind, n.title, n.payload, n.read_at, n.created_at, i.content->>'title' AS inv_title
@@ -41,14 +61,14 @@ export default async function NotificationsPage() {
     <>
       <SiteHeader />
       <main className="mx-auto w-full max-w-2xl px-4 py-8 md:py-12">
-        <h1 className="font-serif text-3xl">Notifications</h1>
-        <p className="text-muted-foreground mt-1 text-sm">Les réponses de vos invités, avec tout ce qu&apos;ils ont rempli.</p>
+        <h1 className="font-serif text-3xl">{t("Notifications", "Notifications")}</h1>
+        <p className="text-muted-foreground mt-1 text-sm">{t("Les réponses de vos invités, avec tout ce qu'ils ont rempli.", "Your guests' replies, with everything they filled in.")}</p>
         <div className="mt-4"><PushToggle /></div>
 
         {rows.length === 0 ? (
           <div className="text-muted-foreground mt-10 flex flex-col items-center gap-3 rounded-xl border border-dashed p-10 text-center text-sm">
             <BellOff className="size-8" />
-            <p>Rien pour l&apos;instant. Dès qu&apos;un invité répond, vous le verrez ici.</p>
+            <p>{t("Rien pour l'instant. Dès qu'un invité répond, vous le verrez ici.", "Nothing yet. As soon as a guest replies, you'll see it here.")}</p>
           </div>
         ) : (
           <ul className="mt-6 space-y-3">
@@ -63,12 +83,12 @@ export default async function NotificationsPage() {
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0">
                           <p className="font-medium">
-                            {isNew && <span className="bg-primary mr-2 inline-block size-2 rounded-full align-middle" aria-label="Nouveau" />}
-                            {n.title}
+                            {isNew && <span className="bg-primary mr-2 inline-block size-2 rounded-full align-middle" aria-label={t("Nouveau", "New")} />}
+                            {titleOf(n, t)}
                           </p>
                           <p className="text-muted-foreground text-xs">
-                            {n.inv_title ?? "Invitation"} · {when(n.created_at)}
-                            {n.kind === "rsvp_update" && " · réponse modifiée"}
+                            {n.inv_title ?? t("Invitation", "Invitation")} · {when(n.created_at, localeOf(t.lang))}
+                            {n.kind === "rsvp_update" && ` · ${t("réponse modifiée", "reply updated")}`}
                           </p>
                         </div>
                         {att && <Badge variant={att.variant}>{att.label}</Badge>}
@@ -81,16 +101,16 @@ export default async function NotificationsPage() {
                         </p>
                       ) : (
                         <dl className="grid gap-2 text-sm">
-                          {!!p.partySize && <Detail icon={Users} label="Personnes">{p.partySize}</Detail>}
-                          {p.phone && <Detail icon={Phone} label="Téléphone"><a className="underline-offset-4 hover:underline" href={`tel:${p.phone}`}>{p.phone}</a></Detail>}
-                          {p.email && <Detail icon={Mail} label="E-mail">{p.email}</Detail>}
-                          {p.drink && <Detail icon={Wine} label="Boisson">{p.drink}</Detail>}
-                          {p.message && <Detail icon={MessageCircle} label="Message">{p.message}</Detail>}
+                          {!!p.partySize && <Detail icon={Users} label={t("Personnes", "Guests")}>{p.partySize}</Detail>}
+                          {p.phone && <Detail icon={Phone} label={t("Téléphone", "Phone")}><a className="underline-offset-4 hover:underline" href={`tel:${p.phone}`}>{p.phone}</a></Detail>}
+                          {p.email && <Detail icon={Mail} label={t("E-mail", "Email")}>{p.email}</Detail>}
+                          {p.drink && <Detail icon={Wine} label={t("Boisson", "Drink")}>{td(t.lang, p.drink)}</Detail>}
+                          {p.message && <Detail icon={MessageCircle} label={t("Message", "Message")}>{p.message}</Detail>}
                         </dl>
                       )}
 
                       <Link href={`/tableau-de-bord/${n.invitation_id}?tab=reponses`} className="text-primary inline-flex min-h-10 items-center text-sm font-medium underline-offset-4 hover:underline">
-                        Voir toutes les réponses
+                        {t("Voir toutes les réponses", "View all RSVPs")}
                       </Link>
                     </CardContent>
                   </Card>

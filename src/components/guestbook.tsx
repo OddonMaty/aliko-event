@@ -3,7 +3,9 @@
 import { useState } from "react";
 import { Loader2, Send } from "lucide-react";
 
+import { useLang, useT } from "@/components/lang-provider";
 import { Turnstile } from "@/components/turnstile";
+import { localeOf } from "@/lib/i18n";
 import type { Template } from "@/lib/templates";
 
 export interface GuestbookMessage {
@@ -13,8 +15,7 @@ export interface GuestbookMessage {
   created_at: string;
 }
 
-const dateFmt = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short", timeZone: "UTC" });
-const fmt = (iso: string) => dateFmt.format(new Date(iso));
+const fmtDate = (iso: string, locale: string) => new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(iso));
 
 export function Guestbook({
   slug,
@@ -27,6 +28,8 @@ export function Guestbook({
   guest?: { token: string; name: string };
   initial: GuestbookMessage[];
 }) {
+  const t = useT();
+  const lang = useLang();
   const p = template.palette;
   const [messages, setMessages] = useState(initial);
   const [loading, setLoading] = useState(false);
@@ -56,12 +59,12 @@ export function Guestbook({
         }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error ?? "Envoi impossible");
+      if (!res.ok) throw new Error(data.error ?? t("Envoi impossible", "Could not send"));
       setMessages((m) => [data.message as GuestbookMessage, ...m]);
       setSent(true);
       form.reset();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Envoi impossible");
+      setError(err instanceof Error ? err.message : t("Envoi impossible", "Could not send"));
     } finally {
       setLoading(false);
     }
@@ -70,18 +73,18 @@ export function Guestbook({
   return (
     <section className="px-5 py-8 sm:px-6 sm:py-10" style={{ background: p.bg }}>
       <h2 className="mb-5 text-center text-2xl italic" style={{ fontFamily: template.fonts.display, color: p.fg }}>
-        Mots doux
+        {t("Mots doux", "Guestbook")}
       </h2>
 
       <form onSubmit={submit} className="space-y-3">
-        {!guest && <input name="name" required minLength={2} maxLength={60} placeholder="Votre nom" autoComplete="name" className={inputCls} style={field} />}
+        {!guest && <input name="name" required minLength={2} maxLength={60} placeholder={t("Votre nom", "Your name")} autoComplete="name" className={inputCls} style={field} />}
         <textarea
           name="message"
           required
           minLength={2}
           maxLength={280}
           rows={3}
-          placeholder="Votre message pour les hôtes…"
+          placeholder={t("Votre message pour les hôtes…", "Your message for the hosts…")}
           className={inputCls}
           style={field}
         />
@@ -93,7 +96,7 @@ export function Guestbook({
         )}
         {sent && !error && (
           <p role="status" className="text-center text-sm" style={{ color: p.accent }}>
-            Votre message a été ajouté. Merci !
+            {t("Votre message a été ajouté. Merci !", "Your message has been added. Thank you!")}
           </p>
         )}
         <button
@@ -103,14 +106,14 @@ export function Guestbook({
           style={{ background: p.accent, color: p.bg }}
         >
           {loading ? <Loader2 className="size-4 animate-spin" /> : <Send className="size-4" />}
-          Laisser un message
+          {t("Laisser un message", "Leave a message")}
         </button>
       </form>
 
       {messages.length > 0 && (
         <>
           <p className="mt-8 mb-3 text-center text-[10px] tracking-[0.3em] uppercase" style={{ color: p.muted }}>
-            {messages.length} message{messages.length > 1 ? "s" : ""}
+            {messages.length} {messages.length > 1 ? t("messages", "messages") : t("message", "message")}
           </p>
           <ul className="space-y-3">
             {messages.map((m) => (
@@ -120,7 +123,7 @@ export function Guestbook({
                 </p>
                 <p className="mt-2 flex items-center justify-between text-[10px] tracking-[0.15em] uppercase" style={{ color: p.accent }}>
                   <span>{m.name}</span>
-                  <span style={{ color: p.muted }}>{fmt(m.created_at)}</span>
+                  <span style={{ color: p.muted }}>{fmtDate(m.created_at, localeOf(lang))}</span>
                 </p>
               </li>
             ))}

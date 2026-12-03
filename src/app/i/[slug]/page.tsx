@@ -14,6 +14,7 @@ import { applySections, isAllowedImageUrl } from "@/lib/content";
 import { q } from "@/lib/db";
 import { findGuest } from "@/lib/guests";
 import { parseStoredContent } from "@/lib/invitations";
+import { getT } from "@/lib/i18n-server";
 import { getTemplate } from "@/lib/templates";
 import { appUrl, formatDateFr } from "@/lib/utils";
 
@@ -31,9 +32,10 @@ const load = cache(async (slug: string) => {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
+  const t = await getT();
   const base: Metadata = { robots: { index: false, follow: false, nocache: true } };
   const inv = await load(slug).catch(() => null);
-  if (!inv || inv.status !== "published") return { ...base, title: "Invitation" };
+  if (!inv || inv.status !== "published") return { ...base, title: t("Invitation", "Invitation") };
   const c = parseStoredContent(inv.content);
   const found = c.photos.find(isAllowedImageUrl);
   const shown = found ? sampleUrl(found) : undefined;
@@ -41,8 +43,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     ...base,
     title: c.title,
-    description: c.eyebrow || c.subtitle || "Vous êtes invité(e)",
-    openGraph: { title: c.title, description: c.eyebrow || c.subtitle || "Vous êtes invité(e)", ...(image ? { images: [image] } : {}) },
+    description: c.eyebrow || c.subtitle || t("Vous êtes invité(e)", "You are invited"),
+    openGraph: { title: c.title, description: c.eyebrow || c.subtitle || t("Vous êtes invité(e)", "You are invited"), ...(image ? { images: [image] } : {}) },
   };
 }
 
@@ -60,18 +62,19 @@ function Notice({ title, text }: { title: string; text: string }) {
 export default async function InvitationPage({ params, searchParams }: Props) {
   const { slug } = await params;
   const { g } = await searchParams;
+  const t = await getT();
   const inv = await load(slug);
 
-  if (!inv) return <Notice title="Invitation introuvable" text="Ce lien n'est pas valide. Vérifiez-le auprès de la personne qui vous a invité(e)." />;
+  if (!inv) return <Notice title={t("Invitation introuvable", "Invitation not found")} text={t("Ce lien n'est pas valide. Vérifiez-le auprès de la personne qui vous a invité(e).", "This link is not valid. Please check it with the person who invited you.")} />;
   if (inv.status === "suspended") {
-    return <Notice title="Invitation indisponible" text="Cette invitation a été suspendue. Si vous pensez qu'il s'agit d'une erreur, contactez l'organisateur." />;
+    return <Notice title={t("Invitation indisponible", "Invitation unavailable")} text={t("Cette invitation a été suspendue. Si vous pensez qu'il s'agit d'une erreur, contactez l'organisateur.", "This invitation has been suspended. If you think this is a mistake, please contact the organizer.")} />;
   }
   if (inv.expires_at && new Date(inv.expires_at).getTime() < Date.now()) {
-    return <Notice title="Invitation expirée" text="Cet événement est terminé. Merci d'être passé(e) !" />;
+    return <Notice title={t("Invitation expirée", "Invitation expired")} text={t("Cet événement est terminé. Merci d'être passé(e) !", "This event is over. Thanks for stopping by!")} />;
   }
 
   const template = getTemplate(inv.template_id);
-  if (!template) return <Notice title="Invitation indisponible" text="Cette invitation n'est plus disponible." />;
+  if (!template) return <Notice title={t("Invitation indisponible", "Invitation unavailable")} text={t("Cette invitation n'est plus disponible.", "This invitation is no longer available.")} />;
   const settings = await loadCatalog();
   const content = applySections(parseStoredContent(inv.content), settings.sections, settings.drinks.max);
 
@@ -94,12 +97,12 @@ export default async function InvitationPage({ params, searchParams }: Props) {
 
   // Raccourci flottant : répondre tant que ce n'est pas fait, sinon retrouver son pass d'entrée.
   const shortcut =
-    content.rsvpEnabled && !answered ? { id: "rsvp", label: "Répondre à l'invitation" } : guest ? { id: "pass", label: "Mon pass d'entrée" } : null;
+    content.rsvpEnabled && !answered ? { id: "rsvp", label: t("Répondre à l'invitation", "Reply to the invitation") } : guest ? { id: "pass", label: t("Mon pass d'entrée", "My entry pass") } : null;
 
   return (
     <main className="min-h-dvh pb-24" style={{ background: template.palette.bg }}>
       <div className="mx-auto max-w-xl">
-        <InvitationView content={content} template={template} brand={!TIER_INFO[inv.tier].brandingFree} guestName={guest?.name} guestParty={guest?.partyType}>
+        <InvitationView content={content} template={template} brand={!TIER_INFO[inv.tier].brandingFree} guestName={guest?.name} guestParty={guest?.partyType} lang={t.lang}>
           {content.rsvpEnabled && (
             <div id="rsvp" className="scroll-mt-4">
               <RsvpForm slug={inv.slug} template={template} deadline={content.rsvpDeadline || undefined} guest={guest} answered={answered} drinks={content.drinksEnabled ? content.drinks : []} />
@@ -108,7 +111,7 @@ export default async function InvitationPage({ params, searchParams }: Props) {
           {content.guestbookEnabled && <Guestbook slug={inv.slug} template={template} guest={guest} initial={notes} />}
           {guest && (
             <div id="pass" className="scroll-mt-4">
-              <GuestPass token={guest.token} name={guest.name} date={formatDateFr(content.date, "full")} template={template} />
+              <GuestPass token={guest.token} name={guest.name} date={formatDateFr(content.date, "full", t.lang)} template={template} />
             </div>
           )}
         </InvitationView>

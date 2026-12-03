@@ -4,20 +4,21 @@ import { z } from "zod";
 import { q } from "@/lib/db";
 import { emailConfigured, esc, layout, sendEmail } from "@/lib/email";
 import { handle, json, readJson } from "@/lib/http";
+import { getT } from "@/lib/i18n-server";
 import { assertSameOrigin, audit, clientIp, HttpError, rateLimit, verifyTurnstile } from "@/lib/security";
 import { codeHash } from "@/lib/tokens";
-
-const schema = z.object({ email: z.string().trim().toLowerCase().email("Email invalide").max(160), turnstile: z.string().optional() });
 
 export const POST = handle(async (req) => {
   assertSameOrigin(req);
   const ip = clientIp(req);
+  const t = await getT();
+  const schema = z.object({ email: z.string().trim().toLowerCase().email(t("Email invalide", "Invalid email")).max(160), turnstile: z.string().optional() });
   const body = schema.parse(await readJson(req));
   await rateLimit(`code-ip:${ip}`, 15, 3600);
   await rateLimit(`code-email:${body.email}`, 5, 900);
   await verifyTurnstile(body.turnstile, ip);
 
-  if (!emailConfigured()) throw new HttpError(503, "L'envoi de codes par e-mail n'est pas encore activé. Utilisez votre mot de passe.");
+  if (!emailConfigured()) throw new HttpError(503, t("L'envoi de codes par e-mail n'est pas encore activé. Utilisez votre mot de passe.", "Sending codes by email is not enabled yet. Please use your password."));
 
   const rows = await q<{ id: string; name: string }>`SELECT id, name FROM users WHERE lower(email) = ${body.email} AND disabled_at IS NULL`;
   const user = rows[0];
@@ -28,8 +29,8 @@ export const POST = handle(async (req) => {
             ON CONFLICT (email) DO UPDATE SET code_hash = EXCLUDED.code_hash, attempts = 0, expires_at = EXCLUDED.expires_at, created_at = now()`;
     await sendEmail(
       body.email,
-      `Votre code de connexion : ${code}`,
-      layout("Votre code de connexion", `<p>Bonjour ${esc(user.name)}, voici votre code. Il est valable 10 minutes et ne sert qu'une fois.</p><p style="font-size:32px;letter-spacing:8px;font-weight:bold;margin:20px 0">${code}</p><p style="color:#888;font-size:12px">Si vous n'avez rien demandé, ignorez ce message : personne ne peut se connecter sans ce code.</p>`),
+      `${t("Votre code de connexion : ", "Your sign-in code: ")}${code}`,
+      layout(t("Votre code de connexion", "Your sign-in code"), `<p>${t("Bonjour", "Hello")} ${esc(user.name)}${t(", voici votre code. Il est valable 10 minutes et ne sert qu'une fois.", ", here is your code. It is valid for 10 minutes and can only be used once.")}</p><p style="font-size:32px;letter-spacing:8px;font-weight:bold;margin:20px 0">${code}</p><p style="color:#888;font-size:12px">${t("Si vous n'avez rien demandé, ignorez ce message : personne ne peut se connecter sans ce code.", "If you did not request this, please ignore this message: nobody can sign in without this code.")}</p>`, t.lang),
     );
     await audit(user.id, "user.login_code_sent", "user", user.id);
   }

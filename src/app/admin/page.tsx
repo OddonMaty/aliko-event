@@ -3,11 +3,15 @@ import Link from "next/link";
 import { fmtDateTime } from "@/lib/admin";
 import { getCategory } from "@/lib/catalog";
 import { q } from "@/lib/db";
+import { td } from "@/lib/i18n";
+import { getT } from "@/lib/i18n-server";
 import { formatMoney, formatUsdCents } from "@/lib/money";
 import { isTestPayments } from "@/lib/testmode";
-import { Bars, HBar, ORDER_STATUS, Panel, PageTitle, Stat, StatusBadge } from "./ui";
+import { Bars, HBar, orderStatus, Panel, PageTitle, Stat, StatusBadge } from "./ui";
 
 export default async function AdminHome() {
+  const t = await getT();
+  const lang = t.lang;
   const [k, daily, byCat, byTier, recent, alerts] = await Promise.all([
     q<Record<string, number>>`
       SELECT
@@ -42,6 +46,7 @@ export default async function AdminHome() {
       WHERE action LIKE 'order.%mismatch' OR action IN ('callback.unknown_order','order.provider_error') OR action LIKE 'error.%'
       ORDER BY id DESC LIMIT 5`,
   ]);
+  const catLabel = (id: string) => { const c = getCategory(id); return c ? td(lang, c.label) : id; };
   const s = k[0]!;
   const growth = s.revenue_prev ? Math.round(((s.revenue30! - s.revenue_prev) / s.revenue_prev) * 100) : null;
   const conv = s.orders30 ? Math.round((s.paid30! / s.orders30) * 100) : null;
@@ -49,60 +54,60 @@ export default async function AdminHome() {
 
   return (
     <>
-      <PageTitle title="Vue d'ensemble" hint="L'état du service en un coup d'œil.">
-        {isTestPayments() && <span className="bg-accent rounded-full border px-3 py-1 text-xs">Paiements en mode test</span>}
+      <PageTitle title={t("Vue d'ensemble", "Overview")} hint={t("L'état du service en un coup d'œil.", "The state of the service at a glance.")}>
+        {isTestPayments() && <span className="bg-accent rounded-full border px-3 py-1 text-xs">{t("Paiements en mode test", "Payments in test mode")}</span>}
       </PageTitle>
 
       {needs > 0 && (
         <div className="border-destructive/40 bg-destructive/5 mb-6 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border px-4 py-3 text-sm">
-          <strong>À traiter</strong>
-          {s.reports! > 0 && <Link href="/admin/moderation" className="underline-offset-4 hover:underline">{s.reports} invitation(s) signalée(s)</Link>}
-          {s.stuck! > 0 && <Link href="/admin/commandes?status=pending" className="underline-offset-4 hover:underline">{s.stuck} commande(s) en attente depuis plus d&apos;une heure</Link>}
-          {s.to_refund! > 0 && <Link href="/admin/commandes?status=paid" className="underline-offset-4 hover:underline">{s.to_refund} invitation(s) supprimée(s) par le client : remboursement à examiner</Link>}
-          {alerts.length > 0 && <Link href="/admin/journal" className="underline-offset-4 hover:underline">{alerts.length} alerte(s) dans le journal</Link>}
+          <strong>{t("À traiter", "To do")}</strong>
+          {s.reports! > 0 && <Link href="/admin/moderation" className="underline-offset-4 hover:underline">{t(`${s.reports} invitation(s) signalée(s)`, `${s.reports} reported invitation(s)`)}</Link>}
+          {s.stuck! > 0 && <Link href="/admin/commandes?status=pending" className="underline-offset-4 hover:underline">{t(`${s.stuck} commande(s) en attente depuis plus d'une heure`, `${s.stuck} order(s) pending for over an hour`)}</Link>}
+          {s.to_refund! > 0 && <Link href="/admin/commandes?status=paid" className="underline-offset-4 hover:underline">{t(`${s.to_refund} invitation(s) supprimée(s) par le client : remboursement à examiner`, `${s.to_refund} invitation(s) deleted by the customer: refund to review`)}</Link>}
+          {alerts.length > 0 && <Link href="/admin/journal" className="underline-offset-4 hover:underline">{t(`${alerts.length} alerte(s) dans le journal`, `${alerts.length} alert(s) in the log`)}</Link>}
         </div>
       )}
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat label="Chiffre d'affaires (30 j)" value={formatUsdCents(s.revenue30!)} sub={growth === null ? "Pas encore de comparaison" : `${growth >= 0 ? "+" : ""}${growth} % vs 30 j précédents`} tone={growth !== null && growth >= 0 ? "good" : undefined} />
-        <Stat label="Chiffre d'affaires total" value={formatUsdCents(s.revenue!)} sub={`${s.paid} commande(s) payée(s)`} />
-        <Stat label="Conversion (30 j)" value={conv === null ? "—" : `${conv} %`} sub={`${s.paid30} payée(s) sur ${s.orders30}`} />
-        <Stat label="Utilisateurs" value={s.users} sub={`+${s.users7} cette semaine`} />
-        <Stat label="Invitations en ligne" value={s.live} sub={s.expiring ? `${s.expiring} expirent sous 3 jours` : "Aucune expiration proche"} />
-        <Stat label="Invités enregistrés" value={s.guests} />
-        <Stat label="Réponses reçues" value={s.rsvps} />
-        <Stat label="Signalements ouverts" value={s.reports} tone={s.reports! > 0 ? "warn" : undefined} />
+        <Stat label={t("Chiffre d'affaires (30 j)", "Revenue (30 d)")} value={formatUsdCents(s.revenue30!)} sub={growth === null ? t("Pas encore de comparaison", "No comparison yet") : t(`${growth >= 0 ? "+" : ""}${growth} % vs 30 j précédents`, `${growth >= 0 ? "+" : ""}${growth}% vs previous 30 d`)} tone={growth !== null && growth >= 0 ? "good" : undefined} />
+        <Stat label={t("Chiffre d'affaires total", "Total revenue")} value={formatUsdCents(s.revenue!)} sub={t(`${s.paid} commande(s) payée(s)`, `${s.paid} paid order(s)`)} />
+        <Stat label={t("Conversion (30 j)", "Conversion (30 d)")} value={conv === null ? "—" : t(`${conv} %`, `${conv}%`)} sub={t(`${s.paid30} payée(s) sur ${s.orders30}`, `${s.paid30} paid out of ${s.orders30}`)} />
+        <Stat label={t("Utilisateurs", "Users")} value={s.users} sub={t(`+${s.users7} cette semaine`, `+${s.users7} this week`)} />
+        <Stat label={t("Invitations en ligne", "Live invitations")} value={s.live} sub={s.expiring ? t(`${s.expiring} expirent sous 3 jours`, `${s.expiring} expiring within 3 days`) : t("Aucune expiration proche", "No upcoming expirations")} />
+        <Stat label={t("Invités enregistrés", "Registered guests")} value={s.guests} />
+        <Stat label={t("Réponses reçues", "Replies received")} value={s.rsvps} />
+        <Stat label={t("Signalements ouverts", "Open reports")} value={s.reports} tone={s.reports! > 0 ? "warn" : undefined} />
       </div>
 
       <div className="mt-6 grid gap-4 lg:grid-cols-3">
         <div className="lg:col-span-2">
-          <Panel title="Ventes des 30 derniers jours" hint="En dollars, par jour (heure de Kinshasa).">
-            <Bars data={daily.map((d) => ({ label: d.d, value: d.v }))} format={formatUsdCents} label="Ventes par jour" />
+          <Panel title={t("Ventes des 30 derniers jours", "Sales over the last 30 days")} hint={t("En dollars, par jour (heure de Kinshasa).", "In dollars, per day (Kinshasa time).")}>
+            <Bars data={daily.map((d) => ({ label: d.d, value: d.v }))} format={formatUsdCents} label={t("Ventes par jour", "Sales per day")} />
           </Panel>
         </div>
-        <Panel title="Par formule" hint="Commandes payées.">
-          <HBar rows={byTier.map((t) => ({ label: t.tier.charAt(0).toUpperCase() + t.tier.slice(1), value: t.n }))} format={(n) => `${n}`} />
+        <Panel title={t("Par formule", "By plan")} hint={t("Commandes payées.", "Paid orders.")}>
+          <HBar rows={byTier.map((tr) => ({ label: td(lang, tr.tier.charAt(0).toUpperCase() + tr.tier.slice(1)), value: tr.n }))} format={(n) => `${n}`} />
         </Panel>
       </div>
 
       <div className="mt-4 grid gap-4 lg:grid-cols-2">
-        <Panel title="Ventes par catégorie" hint="Chiffre d'affaires, commandes payées.">
-          <HBar rows={byCat.map((c) => ({ label: `${getCategory(c.category)?.label ?? c.category} (${c.n})`, value: c.v }))} format={formatUsdCents} />
+        <Panel title={t("Ventes par catégorie", "Sales by category")} hint={t("Chiffre d'affaires, commandes payées.", "Revenue, paid orders.")}>
+          <HBar rows={byCat.map((c) => ({ label: `${catLabel(c.category)} (${c.n})`, value: c.v }))} format={formatUsdCents} />
         </Panel>
-        <Panel title="Dernières commandes" action={<Link href="/admin/commandes" className="text-primary text-xs underline-offset-4 hover:underline">Tout voir</Link>}>
+        <Panel title={t("Dernières commandes", "Latest orders")} action={<Link href="/admin/commandes" className="text-primary text-xs underline-offset-4 hover:underline">{t("Tout voir", "View all")}</Link>}>
           {recent.length === 0 ? (
-            <p className="text-muted-foreground text-sm">Aucune commande.</p>
+            <p className="text-muted-foreground text-sm">{t("Aucune commande.", "No orders.")}</p>
           ) : (
             <ul className="divide-y text-sm">
               {recent.map((o) => (
                 <li key={o.id} className="flex items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0">
                   <div className="min-w-0">
                     <p className="truncate">{o.email}</p>
-                    <p className="text-muted-foreground text-xs">{getCategory(o.category)?.label ?? o.category} · {fmtDateTime(o.created_at)}</p>
+                    <p className="text-muted-foreground text-xs">{catLabel(o.category)} · {fmtDateTime(o.created_at, lang)}</p>
                   </div>
                   <div className="flex shrink-0 items-center gap-2">
-                    <span className="tabular-nums">{formatMoney(o.amount, o.currency)}</span>
-                    <StatusBadge map={ORDER_STATUS} value={o.status} />
+                    <span className="tabular-nums">{formatMoney(o.amount, o.currency, lang)}</span>
+                    <StatusBadge map={orderStatus(t)} value={o.status} />
                   </div>
                 </li>
               ))}

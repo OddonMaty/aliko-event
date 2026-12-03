@@ -5,10 +5,12 @@ import { Camera, CameraOff, Check, Loader2, TriangleAlert, Undo2 } from "lucide-
 import jsQR from "jsqr";
 import { toast } from "sonner";
 
+import { useLang, useT } from "@/components/lang-provider";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { localeOf } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 export interface ScanGuest {
@@ -25,6 +27,8 @@ type Result =
   | { kind: "error"; message: string };
 
 export function Scanner({ invitationId, initialGuests }: { invitationId: string; initialGuests: ScanGuest[] }) {
+  const t = useT();
+  const lang = useLang();
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -43,7 +47,7 @@ export function Scanner({ invitationId, initialGuests }: { invitationId: string;
   const stop = useCallback(() => {
     if (timerRef.current !== null) window.clearInterval(timerRef.current);
     timerRef.current = null;
-    streamRef.current?.getTracks().forEach((t) => t.stop());
+    streamRef.current?.getTracks().forEach((track) => track.stop());
     streamRef.current = null;
     void wakeRef.current?.release().catch(() => undefined);
     wakeRef.current = null;
@@ -63,7 +67,7 @@ export function Scanner({ invitationId, initialGuests }: { invitationId: string;
         });
         const data = await res.json().catch(() => ({}));
         if (!res.ok) {
-          setResult({ kind: "error", message: data.error ?? "Scan impossible" });
+          setResult({ kind: "error", message: data.error ?? t("Scan impossible", "Scan failed") });
           navigator.vibrate?.([120, 60, 120]);
           return;
         }
@@ -76,12 +80,12 @@ export function Scanner({ invitationId, initialGuests }: { invitationId: string;
           navigator.vibrate?.([120, 60, 120]);
         }
       } catch {
-        setResult({ kind: "error", message: "Connexion impossible. Vérifiez le réseau." });
+        setResult({ kind: "error", message: t("Connexion impossible. Vérifiez le réseau.", "Connection failed. Check your network.") });
       } finally {
         busyRef.current = false;
       }
     },
-    [invitationId],
+    [invitationId, t],
   );
 
   const tick = useCallback(() => {
@@ -109,7 +113,7 @@ export function Scanner({ invitationId, initialGuests }: { invitationId: string;
     setCamError("");
     setResult(null);
     try {
-      if (!navigator.mediaDevices?.getUserMedia) throw new Error("Caméra non disponible sur ce navigateur (ouvrez la page en HTTPS).");
+      if (!navigator.mediaDevices?.getUserMedia) throw new Error(t("Caméra non disponible sur ce navigateur (ouvrez la page en HTTPS).", "Camera not available in this browser (open the page over HTTPS)."));
       const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } }, audio: false });
       streamRef.current = stream;
       const video = videoRef.current;
@@ -128,7 +132,7 @@ export function Scanner({ invitationId, initialGuests }: { invitationId: string;
     } catch (e) {
       stop();
       const denied = e instanceof DOMException && (e.name === "NotAllowedError" || e.name === "SecurityError");
-      setCamError(denied ? "Accès à la caméra refusé. Autorisez-la dans les réglages du navigateur, puis réessayez." : e instanceof Error ? e.message : "Caméra indisponible");
+      setCamError(denied ? t("Accès à la caméra refusé. Autorisez-la dans les réglages du navigateur, puis réessayez.", "Camera access denied. Allow it in your browser settings, then try again.") : e instanceof Error ? e.message : t("Caméra indisponible", "Camera unavailable"));
     }
   }
 
@@ -140,10 +144,10 @@ export function Scanner({ invitationId, initialGuests }: { invitationId: string;
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ guestId: g.id, checkedIn: !g.checkedIn }),
       });
-      if (!res.ok) throw new Error("Action impossible");
+      if (!res.ok) throw new Error(t("Action impossible", "Action failed"));
       setGuests((list) => list.map((x) => (x.id === g.id ? { ...x, checkedIn: !g.checkedIn } : x)));
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Action impossible");
+      toast.error(e instanceof Error ? e.message : t("Action impossible", "Action failed"));
     } finally {
       setPending(null);
     }
@@ -157,9 +161,9 @@ export function Scanner({ invitationId, initialGuests }: { invitationId: string;
     <div className="space-y-6">
       <Card>
         <CardHeader>
-          <CardTitle>Scanner un pass</CardTitle>
+          <CardTitle>{t("Scanner un pass", "Scan a pass")}</CardTitle>
           <CardDescription>
-            {entered} / {guests.length} invités entrés, soit {people} personne(s). Présentez le QR code du pass devant la caméra.
+            {entered} / {guests.length} {t("invités entrés, soit", "guests checked in, i.e.")} {people} {t("personne(s). Présentez le QR code du pass devant la caméra.", "person(s). Hold the pass QR code in front of the camera.")}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -188,15 +192,15 @@ export function Scanner({ invitationId, initialGuests }: { invitationId: string;
               <div>
                 {result.kind === "ok" && (
                   <>
-                    <p className="text-lg font-semibold">Entrée validée : {result.name}</p>
-                    {result.party && result.party > 1 && <p className="text-muted-foreground text-sm">{result.party} personnes annoncées</p>}
+                    <p className="text-lg font-semibold">{t("Entrée validée", "Entry confirmed")}: {result.name}</p>
+                    {result.party && result.party > 1 && <p className="text-muted-foreground text-sm">{result.party} {t("personnes annoncées", "people announced")}</p>}
                   </>
                 )}
                 {result.kind === "already" && (
                   <>
-                    <p className="text-lg font-semibold">Déjà entré(e) : {result.name}</p>
+                    <p className="text-lg font-semibold">{t("Déjà entré(e)", "Already checked in")}: {result.name}</p>
                     <p className="text-muted-foreground text-sm">
-                      Pass déjà scanné à {new Date(result.at).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}.
+                      {t("Pass déjà scanné à", "Pass already scanned at")} {new Date(result.at).toLocaleTimeString(localeOf(lang), { hour: "2-digit", minute: "2-digit" })}.
                     </p>
                   </>
                 )}
@@ -207,11 +211,11 @@ export function Scanner({ invitationId, initialGuests }: { invitationId: string;
 
           {running ? (
             <Button type="button" variant="outline" size="lg" className="w-full" onClick={stop}>
-              <CameraOff /> Arrêter la caméra
+              <CameraOff /> {t("Arrêter la caméra", "Stop camera")}
             </Button>
           ) : (
             <Button type="button" size="lg" className="w-full" onClick={start}>
-              <Camera /> Démarrer la caméra
+              <Camera /> {t("Démarrer la caméra", "Start camera")}
             </Button>
           )}
           {camError && (
@@ -225,29 +229,29 @@ export function Scanner({ invitationId, initialGuests }: { invitationId: string;
 
       <Card>
         <CardHeader>
-          <CardTitle>Liste des invités</CardTitle>
-          <CardDescription>Si un QR code ne passe pas, cherchez l&apos;invité et marquez son entrée à la main.</CardDescription>
+          <CardTitle>{t("Liste des invités", "Guest list")}</CardTitle>
+          <CardDescription>{t("Si un QR code ne passe pas, cherchez l'invité et marquez son entrée à la main.", "If a QR code won't scan, find the guest and mark them as checked in manually.")}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
-          <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Rechercher un nom" aria-label="Rechercher un invité" />
+          <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("Rechercher un nom", "Search by name")} aria-label={t("Rechercher un invité", "Search for a guest")} />
           {guests.length === 0 ? (
-            <p className="text-muted-foreground py-4 text-center text-sm">Aucun invité. Ajoutez-les dans l&apos;onglet « Invités ».</p>
+            <p className="text-muted-foreground py-4 text-center text-sm">{t("Aucun invité. Ajoutez-les dans l'onglet « Invités ».", "No guests. Add them in the “Guests” tab.")}</p>
           ) : (
             <ul className="divide-y rounded-lg border">
               {shown.map((g) => (
                 <li key={g.id} className="flex items-center justify-between gap-3 p-3">
                   <div className="flex min-w-0 items-center gap-2">
                     <span className="truncate text-sm font-medium">{g.name}</span>
-                    {g.party && g.party > 1 && <span className="text-muted-foreground text-xs">({g.party} pers.)</span>}
-                    {g.checkedIn && <Badge variant="success">Entré(e)</Badge>}
+                    {g.party && g.party > 1 && <span className="text-muted-foreground text-xs">({g.party} {t("pers.", "ppl")})</span>}
+                    {g.checkedIn && <Badge variant="success">{t("Entré(e)", "Checked in")}</Badge>}
                   </div>
                   <Button type="button" size="sm" variant={g.checkedIn ? "ghost" : "outline"} onClick={() => toggle(g)} disabled={pending === g.id}>
                     {pending === g.id ? <Loader2 className="animate-spin" /> : g.checkedIn ? <Undo2 /> : <Check />}
-                    {g.checkedIn ? "Annuler" : "Marquer entré"}
+                    {g.checkedIn ? t("Annuler", "Undo") : t("Marquer entré", "Mark as checked in")}
                   </Button>
                 </li>
               ))}
-              {shown.length === 0 && <li className="text-muted-foreground p-4 text-center text-sm">Aucun résultat.</li>}
+              {shown.length === 0 && <li className="text-muted-foreground p-4 text-center text-sm">{t("Aucun résultat.", "No results.")}</li>}
             </ul>
           )}
         </CardContent>

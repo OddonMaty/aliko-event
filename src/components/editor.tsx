@@ -7,6 +7,7 @@ import { toast } from "sonner";
 
 import { CopyButton } from "@/components/copy-button";
 import { GuestManager, type GuestItem } from "@/components/guest-manager";
+import { useLang, useT } from "@/components/lang-provider";
 import { InvitationView } from "@/components/invitation/invitation-view";
 import { PhotoUploader } from "@/components/photo-uploader";
 import { ShareButton } from "@/components/share-button";
@@ -19,6 +20,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { type Tier, type TierInfo } from "@/lib/catalog";
 import type { InvitationContent } from "@/lib/content";
+import { td, type T } from "@/lib/i18n";
 import type { Template } from "@/lib/templates";
 import { cn, formatDateFr } from "@/lib/utils";
 
@@ -56,11 +58,11 @@ interface Props {
   sections: { guestbook: boolean; map: boolean; drinks: boolean };
 }
 
-const ATT: Record<RsvpItem["attendance"], { label: string; variant: "success" | "destructive" | "secondary" }> = {
-  yes: { label: "Présent", variant: "success" },
-  no: { label: "Absent", variant: "destructive" },
-  maybe: { label: "Peut-être", variant: "secondary" },
-};
+const attOf = (t: T): Record<RsvpItem["attendance"], { label: string; variant: "success" | "destructive" | "secondary" }> => ({
+  yes: { label: t("Présent", "Attending"), variant: "success" },
+  no: { label: t("Absent", "Not attending"), variant: "destructive" },
+  maybe: { label: t("Peut-être", "Maybe"), variant: "secondary" },
+});
 
 function Field({ id, label, hint, children }: { id: string; label: string; hint?: string; children: React.ReactNode }) {
   return (
@@ -73,6 +75,9 @@ function Field({ id, label, hint, children }: { id: string; label: string; hint?
 }
 
 export function Editor({ initialTab, invitation, template, initialContent, rsvps, guests, messages, baseUrl, tierInfo, drinkPresets, drinkMax, sections }: Props) {
+  const t = useT();
+  const lang = useLang();
+  const ATT = attOf(t);
   const router = useRouter();
   const [hiding, setHiding] = useState<string | null>(null);
   const [customDrink, setCustomDrink] = useState("");
@@ -112,13 +117,13 @@ export function Editor({ initialTab, invitation, template, initialContent, rsvps
         }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error ?? "Enregistrement impossible");
+      if (!res.ok) throw new Error(data.error ?? t("Enregistrement impossible", "Could not save"));
       setSavedSlug(data.slug);
       setSlug(data.slug);
-      if (!silent) toast.success("Modifications enregistrées");
+      if (!silent) toast.success(t("Modifications enregistrées", "Changes saved"));
       return true;
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Enregistrement impossible");
+      toast.error(e instanceof Error ? e.message : t("Enregistrement impossible", "Could not save"));
       return false;
     } finally {
       setSaving(false);
@@ -131,11 +136,11 @@ export function Editor({ initialTab, invitation, template, initialContent, rsvps
       if (!(await save(true))) return;
       const res = await fetch(`/api/invitations/${invitation.id}/publish`, { method: "POST" });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error ?? "Publication impossible");
+      if (!res.ok) throw new Error(data.error ?? t("Publication impossible", "Could not publish"));
       setStatus("published");
-      toast.success("Invitation publiée ! Partagez votre lien.");
+      toast.success(t("Invitation publiée ! Partagez votre lien.", "Invitation published! Share your link."));
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Publication impossible");
+      toast.error(e instanceof Error ? e.message : t("Publication impossible", "Could not publish"));
     } finally {
       setPublishing(false);
     }
@@ -145,11 +150,11 @@ export function Editor({ initialTab, invitation, template, initialContent, rsvps
     setHiding(messageId);
     try {
       const res = await fetch(`/api/invitations/${invitation.id}/guestbook?messageId=${messageId}`, { method: "DELETE" });
-      if (!res.ok) throw new Error("Action impossible");
-      toast.success("Message masqué");
+      if (!res.ok) throw new Error(t("Action impossible", "Action failed"));
+      toast.success(t("Message masqué", "Message hidden"));
       router.refresh();
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Action impossible");
+      toast.error(e instanceof Error ? e.message : t("Action impossible", "Action failed"));
     } finally {
       setHiding(null);
     }
@@ -175,8 +180,8 @@ export function Editor({ initialTab, invitation, template, initialContent, rsvps
     setCustomDrink("");
   };
 
-  const preview = <InvitationView content={content} template={template} brand={!info.brandingFree} embedded />;
-  const whatsapp = `https://wa.me/?text=${encodeURIComponent(`Vous êtes invité(e) : ${content.title}\n${link}`)}`;
+  const preview = <InvitationView content={content} template={template} brand={!info.brandingFree} embedded lang={lang} />;
+  const whatsapp = `https://wa.me/?text=${encodeURIComponent(`${t("Vous êtes invité(e)", "You are invited")}: ${content.title}\n${link}`)}`;
 
   return (
     <div className="grid gap-8 pb-40 md:pb-0 lg:grid-cols-[minmax(0,1fr)_400px]">
@@ -184,18 +189,18 @@ export function Editor({ initialTab, invitation, template, initialContent, rsvps
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <Badge variant={status === "published" ? "success" : status === "suspended" ? "destructive" : "secondary"}>
-              {status === "published" ? "Publiée" : status === "draft" ? "Brouillon" : status === "suspended" ? "Suspendue" : "Archivée"}
+              {status === "published" ? t("Publiée", "Published") : status === "draft" ? t("Brouillon", "Draft") : status === "suspended" ? t("Suspendue", "Suspended") : t("Archivée", "Archived")}
             </Badge>
-            <Badge variant="outline">{info.label}</Badge>
+            <Badge variant="outline">{td(lang, info.label)}</Badge>
           </div>
           {editable && (
             <div className="hidden gap-2 md:flex">
               <Button variant="outline" onClick={() => save()} disabled={saving || publishing}>
-                {saving ? <Loader2 className="animate-spin" /> : <Save />} Enregistrer
+                {saving ? <Loader2 className="animate-spin" /> : <Save />} {t("Enregistrer", "Save")}
               </Button>
               {status === "draft" && (
                 <Button onClick={publish} disabled={saving || publishing}>
-                  {publishing ? <Loader2 className="animate-spin" /> : <Send />} Publier
+                  {publishing ? <Loader2 className="animate-spin" /> : <Send />} {t("Publier", "Publish")}
                 </Button>
               )}
             </div>
@@ -205,19 +210,19 @@ export function Editor({ initialTab, invitation, template, initialContent, rsvps
         {status === "suspended" && (
           <Card className="border-destructive/50">
             <CardContent className="text-sm">
-              Cette invitation a été suspendue suite à un signalement. Contactez le support pour plus d'informations.
+              {t("Cette invitation a été suspendue suite à un signalement. Contactez le support pour plus d'informations.", "This invitation was suspended following a report. Contact support for more information.")}
             </CardContent>
           </Card>
         )}
 
         <Tabs value={tab} onValueChange={go}>
           <TabsList className="no-scrollbar border-border/60 sticky top-[calc(3.5rem+env(safe-area-inset-top))] z-20 w-full justify-start overflow-x-auto border md:static">
-            <TabsTrigger value="contenu">Contenu</TabsTrigger>
-            <TabsTrigger value="photos">Photos</TabsTrigger>
-            <TabsTrigger value="partage">Partage</TabsTrigger>
-            <TabsTrigger value="invites">Invités ({guests.length})</TabsTrigger>
-            <TabsTrigger value="reponses">Réponses ({rsvps.length})</TabsTrigger>
-            <TabsTrigger value="apercu" className="lg:hidden">Aperçu</TabsTrigger>
+            <TabsTrigger value="contenu">{t("Contenu", "Content")}</TabsTrigger>
+            <TabsTrigger value="photos">{t("Photos", "Photos")}</TabsTrigger>
+            <TabsTrigger value="partage">{t("Partage", "Sharing")}</TabsTrigger>
+            <TabsTrigger value="invites">{t("Invités", "Guests")} ({guests.length})</TabsTrigger>
+            <TabsTrigger value="reponses">{t("Réponses", "RSVPs")} ({rsvps.length})</TabsTrigger>
+            <TabsTrigger value="apercu" className="lg:hidden">{t("Aperçu", "Preview")}</TabsTrigger>
           </TabsList>
 
           {/* CONTENU */}
@@ -225,24 +230,24 @@ export function Editor({ initialTab, invitation, template, initialContent, rsvps
             <fieldset disabled={!editable} className="space-y-6">
               <Card>
                 <CardHeader>
-                  <CardTitle>L'événement</CardTitle>
-                  <CardDescription>Ces informations s'affichent en haut de votre invitation.</CardDescription>
+                  <CardTitle>{t("L'événement", "The event")}</CardTitle>
+                  <CardDescription>{t("Ces informations s'affichent en haut de votre invitation.", "This information appears at the top of your invitation.")}</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  <Field id="eyebrow" label="Phrase d'accroche">
+                  <Field id="eyebrow" label={t("Phrase d'accroche", "Tagline")}>
                     <Input id="eyebrow" value={content.eyebrow} maxLength={80} onChange={(e) => set("eyebrow", e.target.value)} />
                   </Field>
-                  <Field id="title" label="Titre" hint="Par exemple : « Jean & Marie »">
+                  <Field id="title" label={t("Titre", "Title")} hint={t("Par exemple : « Jean & Marie »", "For example: “John & Mary”")}>
                     <Input id="title" value={content.title} maxLength={80} onChange={(e) => set("title", e.target.value)} />
                   </Field>
-                  <Field id="subtitle" label="Sous-titre">
+                  <Field id="subtitle" label={t("Sous-titre", "Subtitle")}>
                     <Input id="subtitle" value={content.subtitle} maxLength={120} onChange={(e) => set("subtitle", e.target.value)} />
                   </Field>
                   <div className="grid gap-4 sm:grid-cols-2">
-                    <Field id="date" label="Date">
+                    <Field id="date" label={t("Date", "Date")}>
                       <Input id="date" type="date" value={content.date} onChange={(e) => set("date", e.target.value)} />
                     </Field>
-                    <Field id="time" label="Heure">
+                    <Field id="time" label={t("Heure", "Time")}>
                       <Input id="time" type="time" value={content.time} onChange={(e) => set("time", e.target.value)} />
                     </Field>
                   </div>
@@ -251,16 +256,16 @@ export function Editor({ initialTab, invitation, template, initialContent, rsvps
 
               <Card>
                 <CardHeader>
-                  <CardTitle>Lieu et détails</CardTitle>
+                  <CardTitle>{t("Lieu et détails", "Venue and details")}</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  <Field id="venue" label="Nom du lieu">
+                  <Field id="venue" label={t("Nom du lieu", "Venue name")}>
                     <Input id="venue" value={content.venueName} maxLength={100} onChange={(e) => set("venueName", e.target.value)} />
                   </Field>
-                  <Field id="address" label="Adresse">
+                  <Field id="address" label={t("Adresse", "Address")}>
                     <Input id="address" value={content.address} maxLength={200} onChange={(e) => set("address", e.target.value)} />
                   </Field>
-                  <Field id="map" label="Lien de la carte (optionnel)" hint="Google Maps, OpenStreetMap ou Waze uniquement.">
+                  <Field id="map" label={t("Lien de la carte (optionnel)", "Map link (optional)")} hint={t("Google Maps, OpenStreetMap ou Waze uniquement.", "Google Maps, OpenStreetMap or Waze only.")}>
                     <Input id="map" type="url" value={content.mapUrl} maxLength={400} placeholder="https://maps.app.goo.gl/…" onChange={(e) => set("mapUrl", e.target.value)} />
                   </Field>
                   {sections.map && (
@@ -271,17 +276,17 @@ export function Editor({ initialTab, invitation, template, initialContent, rsvps
                       checked={content.showMap}
                       onChange={(e) => set("showMap", e.target.checked)}
                     />
-                    Afficher la carte du lieu dans l&apos;invitation (d&apos;après le nom et l&apos;adresse)
+                    {t("Afficher la carte du lieu dans l'invitation (d'après le nom et l'adresse)", "Show the venue map in the invitation (based on the name and address)")}
                   </label>
                   )}
-                  <Field id="message" label="Message">
+                  <Field id="message" label={t("Message", "Message")}>
                     <Textarea id="message" rows={4} value={content.message} maxLength={600} onChange={(e) => set("message", e.target.value)} />
                   </Field>
                   <div className="grid gap-4 sm:grid-cols-2">
-                    <Field id="dress" label="Code vestimentaire">
+                    <Field id="dress" label={t("Code vestimentaire", "Dress code")}>
                       <Input id="dress" value={content.dressCode} maxLength={80} onChange={(e) => set("dressCode", e.target.value)} />
                     </Field>
-                    <Field id="contact" label="Téléphone de contact">
+                    <Field id="contact" label={t("Téléphone de contact", "Contact phone")}>
                       <Input id="contact" type="tel" value={content.contactPhone} maxLength={30} onChange={(e) => set("contactPhone", e.target.value)} />
                     </Field>
                   </div>
@@ -290,9 +295,9 @@ export function Editor({ initialTab, invitation, template, initialContent, rsvps
 
               <Card>
                 <CardHeader>
-                  <CardTitle>Programme</CardTitle>
+                  <CardTitle>{t("Programme", "Program")}</CardTitle>
                   <CardDescription>
-                    {info.maxProgram > 0 ? "Les grandes étapes de la journée." : "Disponible à partir de la formule Standard."}
+                    {info.maxProgram > 0 ? t("Les grandes étapes de la journée.", "The key moments of the day.") : t("Disponible à partir de la formule Standard.", "Available from the Standard plan.")}
                   </CardDescription>
                 </CardHeader>
                 {info.maxProgram > 0 && (
@@ -302,17 +307,17 @@ export function Editor({ initialTab, invitation, template, initialContent, rsvps
                         <Input
                           type="time"
                           value={step.time}
-                          aria-label="Heure"
+                          aria-label={t("Heure", "Time")}
                           onChange={(e) => set("program", content.program.map((s, j) => (j === i ? { ...s, time: e.target.value } : s)))}
                         />
                         <Input
                           value={step.label}
                           maxLength={80}
-                          aria-label="Étape"
-                          placeholder="Ex. Cérémonie religieuse"
+                          aria-label={t("Étape", "Step")}
+                          placeholder={t("Ex. Cérémonie religieuse", "E.g. Religious ceremony")}
                           onChange={(e) => set("program", content.program.map((s, j) => (j === i ? { ...s, label: e.target.value } : s)))}
                         />
-                        <Button type="button" variant="ghost" size="icon" aria-label="Supprimer" onClick={() => set("program", content.program.filter((_, j) => j !== i))}>
+                        <Button type="button" variant="ghost" size="icon" aria-label={t("Supprimer", "Delete")} onClick={() => set("program", content.program.filter((_, j) => j !== i))}>
                           <Trash2 />
                         </Button>
                       </div>
@@ -324,7 +329,7 @@ export function Editor({ initialTab, invitation, template, initialContent, rsvps
                       disabled={content.program.length >= info.maxProgram}
                       onClick={() => set("program", [...content.program, { time: "", label: "" }])}
                     >
-                      <Plus /> Ajouter une étape
+                      <Plus /> {t("Ajouter une étape", "Add a step")}
                     </Button>
                   </CardContent>
                 )}
@@ -332,7 +337,7 @@ export function Editor({ initialTab, invitation, template, initialContent, rsvps
 
               <Card>
                 <CardHeader>
-                  <CardTitle>Confirmation de présence</CardTitle>
+                  <CardTitle>{t("Confirmation de présence", "RSVP")}</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
                   <label className="flex items-center gap-3 text-sm">
@@ -342,7 +347,7 @@ export function Editor({ initialTab, invitation, template, initialContent, rsvps
                       checked={content.rsvpEnabled}
                       onChange={(e) => set("rsvpEnabled", e.target.checked)}
                     />
-                    Permettre à mes invités de confirmer leur présence
+                    {t("Permettre à mes invités de confirmer leur présence", "Let my guests confirm their attendance")}
                   </label>
                   {sections.guestbook && (
                   <label className="flex items-center gap-3 text-sm">
@@ -352,11 +357,11 @@ export function Editor({ initialTab, invitation, template, initialContent, rsvps
                       checked={content.guestbookEnabled}
                       onChange={(e) => set("guestbookEnabled", e.target.checked)}
                     />
-                    Afficher les « mots doux » (messages publics de mes invités)
+                    {t("Afficher les « mots doux » (messages publics de mes invités)", "Show the guestbook (public messages from my guests)")}
                   </label>
                   )}
                   {content.rsvpEnabled && (
-                    <Field id="deadline" label="Date limite de réponse (optionnel)">
+                    <Field id="deadline" label={t("Date limite de réponse (optionnel)", "RSVP deadline (optional)")}>
                       <Input id="deadline" type="date" value={content.rsvpDeadline} onChange={(e) => set("rsvpDeadline", e.target.value)} />
                     </Field>
                   )}
@@ -366,9 +371,9 @@ export function Editor({ initialTab, invitation, template, initialContent, rsvps
               {sections.drinks && (
               <Card>
                 <CardHeader>
-                  <CardTitle>Boissons</CardTitle>
+                  <CardTitle>{t("Boissons", "Drinks")}</CardTitle>
                   <CardDescription>
-                    Vos invités choisissent leur boisson en confirmant leur présence. Vous voyez le total par boisson dans « Réponses ».
+                    {t("Vos invités choisissent leur boisson en confirmant leur présence. Vous voyez le total par boisson dans « Réponses ».", "Your guests choose their drink when they RSVP. You can see the total per drink in “RSVPs”.")}
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
@@ -379,11 +384,11 @@ export function Editor({ initialTab, invitation, template, initialContent, rsvps
                       checked={content.drinksEnabled}
                       onChange={(e) => set("drinksEnabled", e.target.checked)}
                     />
-                    Proposer un choix de boissons à mes invités
+                    {t("Proposer un choix de boissons à mes invités", "Offer my guests a choice of drinks")}
                   </label>
                   {content.drinksEnabled && (
                     <>
-                      <div className="flex flex-wrap gap-2" role="group" aria-label="Boissons proposées">
+                      <div className="flex flex-wrap gap-2" role="group" aria-label={t("Boissons proposées", "Drinks offered")}>
                         {allDrinks.map((d) => {
                           const on = content.drinks.includes(d);
                           return (
@@ -398,7 +403,7 @@ export function Editor({ initialTab, invitation, template, initialContent, rsvps
                               )}
                             >
                               {on && <Check className="size-3.5" />}
-                              {d}
+                              {td(lang, d)}
                             </button>
                           );
                         })}
@@ -407,8 +412,8 @@ export function Editor({ initialTab, invitation, template, initialContent, rsvps
                         <Input
                           value={customDrink}
                           maxLength={30}
-                          placeholder="Une autre boisson (ex. Jus de tamarin)"
-                          aria-label="Ajouter une boisson"
+                          placeholder={t("Une autre boisson (ex. Jus de tamarin)", "Another drink (e.g. Tamarind juice)")}
+                          aria-label={t("Ajouter une boisson", "Add a drink")}
                           onChange={(e) => setCustomDrink(e.target.value)}
                           onKeyDown={(e) => {
                             if (e.key === "Enter") {
@@ -418,11 +423,11 @@ export function Editor({ initialTab, invitation, template, initialContent, rsvps
                           }}
                         />
                         <Button type="button" variant="outline" onClick={addCustomDrink} disabled={!customDrink.trim()}>
-                          <Plus /> Ajouter
+                          <Plus /> {t("Ajouter", "Add")}
                         </Button>
                       </div>
                       <p className="text-muted-foreground text-xs">
-                        {content.drinks.length} boisson(s) proposée(s), {MAX_DRINKS} au maximum.
+                        {content.drinks.length} {t("boisson(s) proposée(s),", "drink(s) offered,")} {MAX_DRINKS} {t("au maximum.", "maximum.")}
                       </p>
                     </>
                   )}
@@ -436,8 +441,8 @@ export function Editor({ initialTab, invitation, template, initialContent, rsvps
           <TabsContent value="photos">
             <Card>
               <CardHeader>
-                <CardTitle>Photos</CardTitle>
-                <CardDescription>Votre formule {info.label} autorise {info.maxPhotos} photo(s).</CardDescription>
+                <CardTitle>{t("Photos", "Photos")}</CardTitle>
+                <CardDescription>{t(`Votre formule ${td(lang, info.label)} autorise ${info.maxPhotos} photo(s).`, `Your ${td(lang, info.label)} plan allows ${info.maxPhotos} photo(s).`)}</CardDescription>
               </CardHeader>
               <CardContent>
                 <PhotoUploader
@@ -446,7 +451,7 @@ export function Editor({ initialTab, invitation, template, initialContent, rsvps
                   max={info.maxPhotos}
                   onChange={(p) => set("photos", p)}
                 />
-                <p className="text-muted-foreground mt-4 text-xs">N'oubliez pas d'enregistrer après avoir ajouté ou retiré des photos.</p>
+                <p className="text-muted-foreground mt-4 text-xs">{t("N'oubliez pas d'enregistrer après avoir ajouté ou retiré des photos.", "Don't forget to save after adding or removing photos.")}</p>
               </CardContent>
             </Card>
           </TabsContent>
@@ -455,11 +460,11 @@ export function Editor({ initialTab, invitation, template, initialContent, rsvps
           <TabsContent value="partage" className="space-y-6">
             <Card>
               <CardHeader>
-                <CardTitle>Lien de votre invitation</CardTitle>
+                <CardTitle>{t("Lien de votre invitation", "Your invitation link")}</CardTitle>
                 <CardDescription>
                   {status === "published"
-                    ? "Envoyez ce lien uniquement aux personnes que vous invitez."
-                    : "Le lien sera actif une fois l'invitation publiée."}
+                    ? t("Envoyez ce lien uniquement aux personnes que vous invitez.", "Only send this link to the people you invite.")
+                    : t("Le lien sera actif une fois l'invitation publiée.", "The link will be active once the invitation is published.")}
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
@@ -468,22 +473,22 @@ export function Editor({ initialTab, invitation, template, initialContent, rsvps
                 </div>
                 <div className="flex flex-wrap gap-2">
                   <CopyButton value={link} />
-                  <ShareButton title={content.title} text={`Vous êtes invité(e) : ${content.title}`} url={link} />
+                  <ShareButton title={content.title} text={`${t("Vous êtes invité(e)", "You are invited")}: ${content.title}`} url={link} />
                   <Button asChild variant="outline" size="sm">
-                    <a href={whatsapp} target="_blank" rel="noopener noreferrer">Partager sur WhatsApp</a>
+                    <a href={whatsapp} target="_blank" rel="noopener noreferrer">{t("Partager sur WhatsApp", "Share on WhatsApp")}</a>
                   </Button>
                   {status === "draft" && (
                     <Button size="sm" onClick={publish} disabled={publishing || saving}>
-                      <Send /> Publier maintenant
+                      <Send /> {t("Publier maintenant", "Publish now")}
                     </Button>
                   )}
                 </div>
                 {info.customSlug && editable && (
-                  <Field id="slug" label="Lien personnalisé (Premium)" hint="3 à 40 caractères : lettres minuscules, chiffres et tirets.">
+                  <Field id="slug" label={t("Lien personnalisé (Premium)", "Custom link (Premium)")} hint={t("3 à 40 caractères : lettres minuscules, chiffres et tirets.", "3 to 40 characters: lowercase letters, numbers and hyphens.")}>
                     <div className="flex gap-2">
                       <Input id="slug" value={slug} onChange={(e) => setSlug(e.target.value.toLowerCase())} />
                       <Button type="button" variant="outline" onClick={() => save()} disabled={saving || slug === savedSlug}>
-                        Appliquer
+                        {t("Appliquer", "Apply")}
                       </Button>
                     </div>
                   </Field>
@@ -493,24 +498,24 @@ export function Editor({ initialTab, invitation, template, initialContent, rsvps
 
             <Card>
               <CardHeader>
-                <CardTitle>QR code</CardTitle>
-                <CardDescription>À imprimer sur un carton ou à partager. Il mène à votre invitation.</CardDescription>
+                <CardTitle>{t("QR code", "QR code")}</CardTitle>
+                <CardDescription>{t("À imprimer sur un carton ou à partager. Il mène à votre invitation.", "Print it on a card or share it. It leads to your invitation.")}</CardDescription>
               </CardHeader>
               <CardContent className="flex flex-wrap items-center gap-6">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={`/api/invitations/${invitation.id}/qr?format=svg&v=${savedSlug}`}
-                  alt="QR code de l'invitation"
+                  alt={t("QR code de l'invitation", "Invitation QR code")}
                   className="size-40 rounded-md border bg-white p-1"
                 />
                 <div className="flex flex-col gap-2">
                   <Button asChild variant="outline" size="sm">
-                    <a href={`/api/invitations/${invitation.id}/qr?format=png&download=1`}><Download /> Télécharger PNG</a>
+                    <a href={`/api/invitations/${invitation.id}/qr?format=png&download=1`}><Download /> {t("Télécharger PNG", "Download PNG")}</a>
                   </Button>
                   <Button asChild variant="outline" size="sm">
-                    <a href={`/api/invitations/${invitation.id}/qr?format=svg&download=1`}><Download /> Télécharger SVG</a>
+                    <a href={`/api/invitations/${invitation.id}/qr?format=svg&download=1`}><Download /> {t("Télécharger SVG", "Download SVG")}</a>
                   </Button>
-                  {info.soon.length > 0 && <p className="text-muted-foreground text-xs">Bientôt : {info.soon.join(", ").toLowerCase()}.</p>}
+                  {info.soon.length > 0 && <p className="text-muted-foreground text-xs">{t("Bientôt", "Coming soon")}: {info.soon.map((x) => td(lang, x)).join(", ").toLowerCase()}.</p>}
                 </div>
               </CardContent>
             </Card>
@@ -535,28 +540,28 @@ export function Editor({ initialTab, invitation, template, initialContent, rsvps
             <Card>
               <CardHeader className="flex-row items-start justify-between gap-4">
                 <div className="space-y-1.5">
-                  <CardTitle>Réponses de vos invités</CardTitle>
+                  <CardTitle>{t("Réponses de vos invités", "Your guests' RSVPs")}</CardTitle>
                   <CardDescription>
-                    {counts.yes} personne(s) présente(s) · {counts.no} absent(s) · {counts.maybe} peut-être
+                    {counts.yes} {t("personne(s) présente(s)", "person(s) attending")} · {counts.no} {t("absent(s)", "not attending")} · {counts.maybe} {t("peut-être", "maybe")}
                   </CardDescription>
                 </div>
                 {info.csv ? (
                   <Button asChild variant="outline" size="sm">
-                    <a href={`/api/invitations/${invitation.id}/export`}><Download /> Exporter</a>
+                    <a href={`/api/invitations/${invitation.id}/export`}><Download /> {t("Exporter", "Export")}</a>
                   </Button>
                 ) : (
-                  <Badge variant="outline">Export : formule Standard</Badge>
+                  <Badge variant="outline">{t("Export : formule Standard", "Export: Standard plan")}</Badge>
                 )}
               </CardHeader>
               <CardContent>
                 {drinkCounts.length > 0 && (
                   <div className="mb-4 rounded-lg border p-4">
-                    <p className="mb-2 text-sm font-medium">Boissons demandées (par personne)</p>
+                    <p className="mb-2 text-sm font-medium">{t("Boissons demandées (par personne)", "Drinks requested (per person)")}</p>
                     <ul className="flex flex-wrap gap-2 text-sm">
                       {drinkCounts.map(([d, n]) => (
                         <li key={d}>
                           <Badge variant="secondary">
-                            {d} · {n}
+                            {td(lang, d)} · {n}
                           </Badge>
                         </li>
                       ))}
@@ -564,7 +569,7 @@ export function Editor({ initialTab, invitation, template, initialContent, rsvps
                   </div>
                 )}
                 {rsvps.length === 0 ? (
-                  <p className="text-muted-foreground py-6 text-center text-sm">Aucune réponse pour le moment.</p>
+                  <p className="text-muted-foreground py-6 text-center text-sm">{t("Aucune réponse pour le moment.", "No replies yet.")}</p>
                 ) : (
                   <ul className="divide-y">
                     {rsvps.map((r) => (
@@ -576,9 +581,9 @@ export function Editor({ initialTab, invitation, template, initialContent, rsvps
                           <p className="text-muted-foreground text-xs">
                             {[r.phone, r.email].filter(Boolean).join(" · ")}
                             {(r.phone || r.email) && " · "}
-                            {formatDateFr(r.created_at.slice(0, 10), "long")}
+                            {formatDateFr(r.created_at.slice(0, 10), "long", lang)}
                           </p>
-                          {r.drink && <p className="text-muted-foreground text-xs">Boisson : {r.drink}</p>}
+                          {r.drink && <p className="text-muted-foreground text-xs">{t("Boisson", "Drink")}: {td(lang, r.drink)}</p>}
                           {r.message && <p className="mt-1 italic">« {r.message} »</p>}
                         </div>
                         <Badge variant={ATT[r.attendance].variant}>{ATT[r.attendance].label}</Badge>
@@ -592,8 +597,8 @@ export function Editor({ initialTab, invitation, template, initialContent, rsvps
             {messages.length > 0 && (
               <Card className="mt-6">
                 <CardHeader>
-                  <CardTitle>Mots doux ({messages.length})</CardTitle>
-                  <CardDescription>Messages publics laissés par vos invités. Vous pouvez en masquer.</CardDescription>
+                  <CardTitle>{t("Mots doux", "Guestbook")} ({messages.length})</CardTitle>
+                  <CardDescription>{t("Messages publics laissés par vos invités. Vous pouvez en masquer.", "Public messages left by your guests. You can hide any of them.")}</CardDescription>
                 </CardHeader>
                 <CardContent>
                   <ul className="divide-y">
@@ -610,7 +615,7 @@ export function Editor({ initialTab, invitation, template, initialContent, rsvps
                           onClick={() => hideMessage(m.id)}
                           disabled={hiding === m.id}
                         >
-                          {hiding === m.id ? <Loader2 className="animate-spin" /> : <EyeOff />} Masquer
+                          {hiding === m.id ? <Loader2 className="animate-spin" /> : <EyeOff />} {t("Masquer", "Hide")}
                         </Button>
                       </li>
                     ))}
@@ -633,14 +638,14 @@ export function Editor({ initialTab, invitation, template, initialContent, rsvps
         >
           <div className="flex gap-2">
             <Button type="button" variant="outline" size="lg" onClick={() => go(tab === "apercu" ? "contenu" : "apercu")}>
-              {tab === "apercu" ? <Pencil /> : <Eye />} {tab === "apercu" ? "Modifier" : "Aperçu"}
+              {tab === "apercu" ? <Pencil /> : <Eye />} {tab === "apercu" ? t("Modifier", "Edit") : t("Aperçu", "Preview")}
             </Button>
             <Button type="button" variant={status === "draft" ? "outline" : "default"} size="lg" className="flex-1" onClick={() => save()} disabled={saving || publishing}>
-              {saving ? <Loader2 className="animate-spin" /> : <Save />} Enregistrer
+              {saving ? <Loader2 className="animate-spin" /> : <Save />} {t("Enregistrer", "Save")}
             </Button>
             {status === "draft" && (
               <Button type="button" size="lg" className="flex-1" onClick={publish} disabled={saving || publishing}>
-                {publishing ? <Loader2 className="animate-spin" /> : <Send />} Publier
+                {publishing ? <Loader2 className="animate-spin" /> : <Send />} {t("Publier", "Publish")}
               </Button>
             )}
           </div>
@@ -650,7 +655,7 @@ export function Editor({ initialTab, invitation, template, initialContent, rsvps
       {/* Aperçu en direct (grand écran) */}
       <aside className="hidden lg:block">
         <div className="sticky top-24">
-          <p className="text-muted-foreground mb-3 text-center text-xs tracking-widest uppercase">Aperçu en direct</p>
+          <p className="text-muted-foreground mb-3 text-center text-xs tracking-widest uppercase">{t("Aperçu en direct", "Live preview")}</p>
           <div className="max-h-[calc(100vh-8rem)] overflow-y-auto rounded-2xl border shadow-lg">{preview}</div>
         </div>
       </aside>

@@ -6,6 +6,8 @@ import { redirect } from "next/navigation";
 import { createSession, safeNext } from "@/lib/auth";
 import { q } from "@/lib/db";
 import { button, layout, sendEmail } from "@/lib/email";
+import { getLang } from "@/lib/i18n-server";
+import { makeT } from "@/lib/i18n";
 import { googleConfigured, googleRedirectUri, OAUTH_COOKIE } from "@/lib/google";
 import { audit, clientIp, rateLimit, safeEqual } from "@/lib/security";
 import { appUrl } from "@/lib/utils";
@@ -60,14 +62,16 @@ export async function GET(req: Request) {
 
   if (!userId) {
     // Nouveau compte : mot de passe aléatoire inutilisable (l'utilisateur pourra en définir un via « Mot de passe oublié »).
+    const lang = await getLang();
+    const t = makeT(lang);
     const hash = await bcrypt.hash(randomBytes(32).toString("base64url"), 11);
     const rows = await q<{ id: string }>`
-      INSERT INTO users (email, password_hash, name) VALUES (${email}, ${hash}, ${name})
+      INSERT INTO users (email, password_hash, name, lang) VALUES (${email}, ${hash}, ${name}, ${lang})
       ON CONFLICT DO NOTHING RETURNING id`;
     userId = rows[0]?.id ?? (await q<{ id: string }>`SELECT id FROM users WHERE lower(email) = ${email}`)[0]?.id;
     if (!userId) fail("google-echec");
     await audit(userId!, "user.registered", "user", userId!, { via: "google" });
-    await sendEmail(email, "Bienvenue sur Aliko Event", layout(`Bienvenue, ${name}`, `<p>Votre compte est prêt. Choisissez un modèle, personnalisez-le et envoyez le lien à vos invités.</p>${button(`${appUrl()}/modeles`, "Voir les modèles")}`));
+    await sendEmail(email, t("Bienvenue sur Aliko Event", "Welcome to Aliko Event"), layout(`${t("Bienvenue,", "Welcome,")} ${name}`, `<p>${t("Votre compte est prêt. Choisissez un modèle, personnalisez-le et envoyez le lien à vos invités.", "Your account is ready. Pick a template, customize it and send the link to your guests.")}</p>${button(`${appUrl()}/modeles`, t("Voir les modèles", "Browse templates"))}`, lang));
   } else {
     await audit(userId, "user.login_google", "user", userId);
   }

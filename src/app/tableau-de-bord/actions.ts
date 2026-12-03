@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/auth";
 import { q } from "@/lib/db";
 import { esc, layout, button, sendEmail } from "@/lib/email";
+import { getT } from "@/lib/i18n-server";
 import { isUuid } from "@/lib/invitations";
 import { deletePhotos } from "@/lib/purge";
 import { audit } from "@/lib/security";
@@ -12,16 +13,17 @@ import { appUrl } from "@/lib/utils";
 
 /** Supprime (ou annule, si le paiement n'a pas eu lieu) une invitation de l'utilisateur connecté. */
 export async function deleteMyInvitation(fd: FormData) {
+  const t = await getT();
   const user = await requireUser("/tableau-de-bord");
   const invId = String(fd.get("invitationId") ?? "");
-  if (!isUuid(invId)) throw new Error("Identifiant invalide");
+  if (!isUuid(invId)) throw new Error(t("Identifiant invalide", "Invalid identifier"));
 
   const [inv] = await q<{ id: string; status: string; order_id: string }>`
     SELECT id, status, order_id FROM invitations WHERE id = ${invId} AND user_id = ${user.id}`;
-  if (!inv) throw new Error("Invitation introuvable");
+  if (!inv) throw new Error(t("Invitation introuvable", "Invitation not found"));
 
   // Une invitation suspendue par la modération ne peut pas être supprimée par son propriétaire (elle sert de preuve).
-  if (inv.status === "suspended") throw new Error("Cette invitation est suspendue : contactez le support.");
+  if (inv.status === "suspended") throw new Error(t("Cette invitation est suspendue : contactez le support.", "This invitation is suspended: please contact support."));
 
   if (inv.status === "awaiting_payment") {
     await q`UPDATE orders SET status = 'cancelled' WHERE id = ${inv.order_id} AND status IN ('pending','failed')`;

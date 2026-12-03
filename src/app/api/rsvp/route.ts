@@ -2,16 +2,17 @@ import { z } from "zod";
 
 import { q } from "@/lib/db";
 import { handle, json, readJson } from "@/lib/http";
+import { getT } from "@/lib/i18n-server";
 import { findGuest } from "@/lib/guests";
 import { notifyRsvp } from "@/lib/notify";
 import { parseStoredContent } from "@/lib/invitations";
 import { assertSameOrigin, clientIp, hashIp, HttpError, rateLimit, verifyTurnstile } from "@/lib/security";
 
-const schema = z.object({
+const makeSchema = (t: (fr: string, en: string) => string) => z.object({
   slug: z.string().min(3).max(60),
-  name: z.string().trim().min(2, "Indiquez votre nom").max(80),
-  phone: z.string().trim().max(30).regex(/^[+\d\s().-]*$/, "Numéro invalide").optional().default(""),
-  email: z.union([z.literal(""), z.string().trim().email("Email invalide").max(160)]).optional().default(""),
+  name: z.string().trim().min(2, t("Indiquez votre nom", "Please enter your name")).max(80),
+  phone: z.string().trim().max(30).regex(/^[+\d\s().-]*$/, t("Numéro invalide", "Invalid number")).optional().default(""),
+  email: z.union([z.literal(""), z.string().trim().email(t("Email invalide", "Invalid email")).max(160)]).optional().default(""),
   attendance: z.enum(["yes", "no", "maybe"]),
   partySize: z.number().int().min(1).max(2).default(1),
   message: z.string().trim().max(300).optional().default(""),
@@ -22,6 +23,8 @@ const schema = z.object({
 
 export const POST = handle(async (req) => {
   assertSameOrigin(req);
+  const t = await getT();
+  const schema = makeSchema(t);
   const ip = clientIp(req);
   const ipHash = hashIp(ip);
   const body = schema.parse(await readJson(req));
@@ -34,12 +37,12 @@ export const POST = handle(async (req) => {
     SELECT id, guest_limit, content FROM invitations
     WHERE slug = ${body.slug} AND status = 'published' AND (expires_at IS NULL OR expires_at > now())`;
   const inv = rows[0];
-  if (!inv) throw new HttpError(404, "Invitation introuvable ou expirée");
+  if (!inv) throw new HttpError(404, t("Invitation introuvable ou expirée", "Invitation not found or expired"));
 
   const content = parseStoredContent(inv.content);
-  if (!content.rsvpEnabled) throw new HttpError(403, "Les réponses sont désactivées pour cet événement");
+  if (!content.rsvpEnabled) throw new HttpError(403, t("Les réponses sont désactivées pour cet événement", "Replies are disabled for this event"));
   if (content.rsvpDeadline && new Date().toISOString().slice(0, 10) > content.rsvpDeadline) {
-    throw new HttpError(410, "La date limite de réponse est dépassée");
+    throw new HttpError(410, t("La date limite de réponse est dépassée", "The reply deadline has passed"));
   }
 
   const phone = body.phone || null;
@@ -49,7 +52,7 @@ export const POST = handle(async (req) => {
   // Invité identifié par son lien personnel : une seule réponse par invité, au nom enregistré par l'organisateur.
   if (body.guestToken) {
     const guest = await findGuest(inv.id, body.guestToken);
-    if (!guest) throw new HttpError(404, "Lien d'invité invalide");
+    if (!guest) throw new HttpError(404, t("Lien d'invité invalide", "Invalid guest link"));
     // Le type d'invitation (seul(e) ou couple) est fixé par l'organisateur, pas par l'invité.
     body.partySize = body.attendance === "no" ? 1 : guest.partyType === "couple" ? 2 : 1;
     await q`INSERT INTO rsvps (invitation_id, guest_id, name, phone, email, attendance, party_size, message, drink, ip_hash)
@@ -79,7 +82,7 @@ export const POST = handle(async (req) => {
 
   const count = await q<{ n: number }>`SELECT count(*)::int AS n FROM rsvps WHERE invitation_id = ${inv.id}`;
   if ((count[0]?.n ?? 0) >= inv.guest_limit) {
-    throw new HttpError(409, "Cette invitation a atteint son nombre maximum de réponses");
+    throw new HttpError(409, t("Cette invitation a atteint son nombre maximum de réponses", "This invitation has reached its maximum number of replies"));
   }
 
   await q`INSERT INTO rsvps (invitation_id, name, phone, email, attendance, party_size, message, drink, ip_hash)

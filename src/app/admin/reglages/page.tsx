@@ -4,26 +4,21 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { CATEGORIES, TIERS, TIER_INFO } from "@/lib/catalog";
+import { td } from "@/lib/i18n";
+import { getT } from "@/lib/i18n-server";
 import { getSettings } from "@/lib/settings";
 import { updateSettings } from "../actions";
 import { ConfirmButton } from "../confirm-button";
 import { PageTitle, Panel } from "../ui";
 
-const SAVED: Record<string, string> = {
-  prix: "Prix enregistrés.",
-  formules: "Formules enregistrées.",
-  boissons: "Boissons enregistrées.",
-  invites: "Réglages des invitations enregistrés.",
-  reset: "Réglages remis aux valeurs d'origine.",
-};
 const usd = (c: number) => (c / 100).toFixed(2);
-const label = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+const label = (tier: string) => tier.charAt(0).toUpperCase() + tier.slice(1);
 
-function Save({ section }: { section: string }) {
+function Save({ section, text }: { section: string; text: string }) {
   return (
     <div className="mt-4 flex justify-end border-t pt-4">
       <input type="hidden" name="section" value={section} />
-      <Button type="submit">Enregistrer</Button>
+      <Button type="submit">{text}</Button>
     </div>
   );
 }
@@ -37,18 +32,35 @@ function Num({ name, defaultValue, step = 1, min = 0, max, label: l }: { name: s
   );
 }
 
-const ERRORS: Record<string, string> = {
-  "boissons-max": "Vous avez coché plus de boissons d'office que le maximum autorisé. Augmentez le maximum ou décochez des boissons, rien n'a été enregistré.",
-};
-
 export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ saved?: string; erreur?: string }> }) {
+  const t = await getT();
+  const SAVED: Record<string, string> = {
+    prix: t("Prix enregistrés.", "Prices saved."),
+    formules: t("Formules enregistrées.", "Plans saved."),
+    boissons: t("Boissons enregistrées.", "Drinks saved."),
+    invites: t("Réglages des invitations enregistrés.", "Invitation settings saved."),
+    reset: t("Réglages remis aux valeurs d'origine.", "Settings restored to their original values."),
+  };
+  const ERRORS: Record<string, string> = {
+    "boissons-max": t(
+      "Vous avez coché plus de boissons d'office que le maximum autorisé. Augmentez le maximum ou décochez des boissons, rien n'a été enregistré.",
+      "You ticked more default drinks than the allowed maximum. Raise the maximum or untick some drinks; nothing was saved.",
+    ),
+  };
+  const save = t("Enregistrer", "Save");
   const { saved, erreur } = await searchParams;
   const s = await getSettings();
   const presets = s.drinks.presets;
 
   return (
     <>
-      <PageTitle title="Réglages" hint="Prix, formules, boissons et options des invitations. Les changements s'appliquent tout de suite aux nouvelles ventes et aux invitations en cours." />
+      <PageTitle
+        title={t("Réglages", "Settings")}
+        hint={t(
+          "Prix, formules, boissons et options des invitations. Les changements s'appliquent tout de suite aux nouvelles ventes et aux invitations en cours.",
+          "Prices, plans, drinks and invitation options. Changes apply immediately to new sales and to existing invitations.",
+        )}
+      />
 
       {erreur && ERRORS[erreur] && (
         <p role="alert" className="border-destructive/40 bg-destructive/5 mb-4 rounded-lg border px-4 py-3 text-sm">{ERRORS[erreur]}</p>
@@ -61,59 +73,59 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
 
       <div className="space-y-4">
         <form action={updateSettings}>
-          <Panel title="Prix" hint="En dollars. Prix de base pour 50 invités, puis un supplément par invité au-delà. Les commandes déjà payées ne changent pas.">
+          <Panel title={t("Prix", "Prices")} hint={t("En dollars. Prix de base pour 50 invités, puis un supplément par invité au-delà. Les commandes déjà payées ne changent pas.", "In dollars. Base price for 50 guests, then a surcharge per extra guest. Orders already paid do not change.")}>
             <div className="space-y-4">
               {CATEGORIES.map((c) => (
                 <fieldset key={c.id} className="rounded-lg border p-3">
-                  <legend className="px-1 text-sm font-medium">{c.label}</legend>
+                  <legend className="px-1 text-sm font-medium">{td(t.lang, c.label)}</legend>
                   <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                    {TIERS.map((t) => (
-                      <Num key={t} name={`price:${c.id}:${t}`} label={label(t)} defaultValue={usd(s.prices[c.id]![t])} step="0.01" min={1} />
+                    {TIERS.map((tier) => (
+                      <Num key={tier} name={`price:${c.id}:${tier}`} label={td(t.lang, label(tier))} defaultValue={usd(s.prices[c.id]![tier])} step="0.01" min={1} />
                     ))}
-                    <Num name={`extra:${c.id}`} label="Par invité en plus" defaultValue={usd(s.prices[c.id]!.extraGuestCents)} step="0.01" />
+                    <Num name={`extra:${c.id}`} label={t("Par invité en plus", "Per extra guest")} defaultValue={usd(s.prices[c.id]!.extraGuestCents)} step="0.01" />
                   </div>
                 </fieldset>
               ))}
               <div className="space-y-1.5">
-                <Label htmlFor="guestLimits" className="text-xs">Paliers d&apos;invités proposés (séparés par des virgules)</Label>
+                <Label htmlFor="guestLimits" className="text-xs">{t("Paliers d'invités proposés (séparés par des virgules)", "Guest tiers offered (separated by commas)")}</Label>
                 <Input id="guestLimits" name="guestLimits" defaultValue={s.guestLimits.join(", ")} inputMode="numeric" required />
-                <p className="text-muted-foreground text-xs">50 est toujours proposé : c&apos;est la base du tarif. Maximum 8 paliers, de 10 à 5000.</p>
+                <p className="text-muted-foreground text-xs">{t("50 est toujours proposé : c'est la base du tarif. Maximum 8 paliers, de 10 à 5000.", "50 is always offered: it is the pricing base. Maximum 8 tiers, from 10 to 5000.")}</p>
               </div>
             </div>
-            <p className="text-muted-foreground mt-3 text-xs"><strong>Où ça s&apos;applique :</strong> boutique, page Modèles, accueil, paiement des nouvelles commandes. Les commandes déjà payées gardent leur prix.</p>
-            <Save section="prix" />
+            <p className="text-muted-foreground mt-3 text-xs"><strong>{t("Où ça s'applique :", "Where this applies:")}</strong> {t("boutique, page Modèles, accueil, paiement des nouvelles commandes. Les commandes déjà payées gardent leur prix.", "shop, Templates page, home page, payment of new orders. Orders already paid keep their price.")}</p>
+            <Save section="prix" text={save} />
           </Panel>
         </form>
 
         <form action={updateSettings}>
-          <Panel title="Formules" hint="Ce que chaque formule autorise. Le texte des formules sur le site se met à jour tout seul.">
+          <Panel title={t("Formules", "Plans")} hint={t("Ce que chaque formule autorise. Le texte des formules sur le site se met à jour tout seul.", "What each plan allows. The plan text on the site updates by itself.")}>
             <div className="grid gap-3 sm:grid-cols-3">
-              {TIERS.map((t) => (
-                <fieldset key={t} className="rounded-lg border p-3">
-                  <legend className="px-1 text-sm font-medium">{TIER_INFO[t].label}</legend>
+              {TIERS.map((tier) => (
+                <fieldset key={tier} className="rounded-lg border p-3">
+                  <legend className="px-1 text-sm font-medium">{td(t.lang, TIER_INFO[tier].label)}</legend>
                   <div className="space-y-3">
-                    <Num name={`photos:${t}`} label="Photos (1 à 12)" defaultValue={s.tiers[t].maxPhotos} min={1} max={12} />
-                    <Num name={`program:${t}`} label="Étapes du programme (0 à 12)" defaultValue={s.tiers[t].maxProgram} min={0} max={12} />
+                    <Num name={`photos:${tier}`} label={t("Photos (1 à 12)", "Photos (1 to 12)")} defaultValue={s.tiers[tier].maxPhotos} min={1} max={12} />
+                    <Num name={`program:${tier}`} label={t("Étapes du programme (0 à 12)", "Program steps (0 to 12)")} defaultValue={s.tiers[tier].maxProgram} min={0} max={12} />
                   </div>
                 </fieldset>
               ))}
             </div>
-            <p className="text-muted-foreground mt-3 text-xs">Mettre 0 étape retire le programme de la formule. Si vous réduisez une limite, les invitations qui la dépassent devront être ajustées à leur prochaine sauvegarde.</p>
-            <p className="text-muted-foreground mt-3 text-xs"><strong>Où ça s&apos;applique :</strong> texte des formules, achat, éditeur (nombre de photos et d&apos;étapes autorisé) et enregistrement des invitations.</p>
-            <Save section="formules" />
+            <p className="text-muted-foreground mt-3 text-xs">{t("Mettre 0 étape retire le programme de la formule. Si vous réduisez une limite, les invitations qui la dépassent devront être ajustées à leur prochaine sauvegarde.", "Setting 0 steps removes the program from the plan. If you lower a limit, invitations that exceed it will need to be adjusted the next time they are saved.")}</p>
+            <p className="text-muted-foreground mt-3 text-xs"><strong>{t("Où ça s'applique :", "Where this applies:")}</strong> {t("texte des formules, achat, éditeur (nombre de photos et d'étapes autorisé) et enregistrement des invitations.", "plan text, purchase, editor (allowed number of photos and steps) and saving of invitations.")}</p>
+            <Save section="formules" text={save} />
           </Panel>
         </form>
 
         <form action={updateSettings}>
-          <Panel title="Boissons" hint="La liste proposée aux organisateurs, et celles cochées d'office dans les nouvelles invitations.">
+          <Panel title={t("Boissons", "Drinks")} hint={t("La liste proposée aux organisateurs, et celles cochées d'office dans les nouvelles invitations.", "The list offered to organizers, and the drinks ticked by default in new invitations.")}>
             <div className="grid gap-4 md:grid-cols-2">
               <div className="space-y-1.5">
-                <Label htmlFor="presets" className="text-xs">Boissons proposées (une par ligne)</Label>
+                <Label htmlFor="presets" className="text-xs">{t("Boissons proposées (une par ligne)", "Drinks offered (one per line)")}</Label>
                 <textarea id="presets" name="presets" rows={10} defaultValue={presets.join("\n")} className="border-input bg-background w-full rounded-md border px-3 py-2 text-base md:text-sm" required />
               </div>
               <div className="space-y-3">
                 <fieldset className="space-y-2">
-                  <legend className="text-xs font-medium">Cochées d&apos;office dans les nouvelles invitations</legend>
+                  <legend className="text-xs font-medium">{t("Cochées d'office dans les nouvelles invitations", "Ticked by default in new invitations")}</legend>
                   <div className="grid max-h-56 gap-1 overflow-y-auto pr-1">
                     {presets.map((d) => (
                       <label key={d} className="flex min-h-9 items-center gap-2 text-sm">
@@ -121,36 +133,36 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
                       </label>
                     ))}
                   </div>
-                  <p className="text-muted-foreground text-xs">Après avoir ajouté une boisson dans la liste, enregistrez, puis cochez-la ici.</p>
+                  <p className="text-muted-foreground text-xs">{t("Après avoir ajouté une boisson dans la liste, enregistrez, puis cochez-la ici.", "After adding a drink to the list, save, then tick it here.")}</p>
                 </fieldset>
-                <Num name="max" label="Boissons que l'organisateur peut proposer (1 à 20)" defaultValue={s.drinks.max} min={1} max={20} />
-                <p className="text-muted-foreground text-xs">C&apos;est le nombre de boissons au choix dans une invitation, pas le nombre qu&apos;un invité peut prendre : chaque invité en choisit une. Mettre 1 revient à n&apos;en proposer qu&apos;une seule.</p>
+                <Num name="max" label={t("Boissons que l'organisateur peut proposer (1 à 20)", "Drinks the organizer can offer (1 to 20)")} defaultValue={s.drinks.max} min={1} max={20} />
+                <p className="text-muted-foreground text-xs">{t("C'est le nombre de boissons au choix dans une invitation, pas le nombre qu'un invité peut prendre : chaque invité en choisit une. Mettre 1 revient à n'en proposer qu'une seule.", "This is the number of drinks to choose from in an invitation, not the number a guest can take: each guest picks one. Setting it to 1 means offering only one.")}</p>
               </div>
             </div>
-            <p className="text-muted-foreground mt-3 text-xs"><strong>Où ça s&apos;applique :</strong> éditeur de l&apos;organisateur (liste et plafond) et invitation publiée. Les boissons cochées d&apos;office ne concernent que les NOUVELLES invitations.</p>
-            <Save section="boissons" />
+            <p className="text-muted-foreground mt-3 text-xs"><strong>{t("Où ça s'applique :", "Where this applies:")}</strong> {t("éditeur de l'organisateur (liste et plafond) et invitation publiée. Les boissons cochées d'office ne concernent que les NOUVELLES invitations.", "organizer editor (list and cap) and published invitation. Drinks ticked by default only affect NEW invitations.")}</p>
+            <Save section="boissons" text={save} />
           </Panel>
         </form>
 
         <form action={updateSettings}>
-          <Panel title="Invitations" hint="Ce que vos clients peuvent proposer à leurs invités.">
+          <Panel title={t("Invitations", "Invitations")} hint={t("Ce que vos clients peuvent proposer à leurs invités.", "What your customers can offer their guests.")}>
             <fieldset className="space-y-2">
-              <legend className="text-xs font-medium">Sections disponibles</legend>
-              {([["guestbook", "Mots doux (messages publics des invités)", s.sections.guestbook], ["map", "Carte du lieu", s.sections.map], ["drinks", "Choix de boisson", s.sections.drinks]] as const).map(([k, l, on]) => (
+              <legend className="text-xs font-medium">{t("Sections disponibles", "Available sections")}</legend>
+              {([["guestbook", t("Mots doux (messages publics des invités)", "Guestbook (public messages from guests)"), s.sections.guestbook], ["map", t("Carte du lieu", "Venue map"), s.sections.map], ["drinks", t("Choix de boisson", "Drink choice"), s.sections.drinks]] as const).map(([k, l, on]) => (
                 <label key={k} className="flex min-h-10 items-center gap-3 text-sm">
                   <input type="checkbox" name={k} defaultChecked={on} className="accent-primary size-4" />{l}
                 </label>
               ))}
-              <p className="text-muted-foreground text-xs">Une section décochée disparaît du formulaire des organisateurs et des invitations déjà publiées.</p>
+              <p className="text-muted-foreground text-xs">{t("Une section décochée disparaît du formulaire des organisateurs et des invitations déjà publiées.", "An unticked section disappears from the organizers' form and from invitations already published.")}</p>
             </fieldset>
-            <p className="text-muted-foreground mt-3 text-xs"><strong>Où ça s&apos;applique :</strong> éditeur de l&apos;organisateur et invitations déjà publiées : une section décochée disparaît partout.</p>
-            <Save section="invites" />
+            <p className="text-muted-foreground mt-3 text-xs"><strong>{t("Où ça s'applique :", "Where this applies:")}</strong> {t("éditeur de l'organisateur et invitations déjà publiées : une section décochée disparaît partout.", "organizer editor and invitations already published: an unticked section disappears everywhere.")}</p>
+            <Save section="invites" text={save} />
           </Panel>
         </form>
 
         <form action={updateSettings} className="flex justify-end">
           <input type="hidden" name="section" value="reset" />
-          <ConfirmButton message="Remettre tous les réglages (prix, formules, boissons, sections) aux valeurs d'origine ?" variant="outline" size="sm">Remettre aux valeurs d&apos;origine</ConfirmButton>
+          <ConfirmButton message={t("Remettre tous les réglages (prix, formules, boissons, sections) aux valeurs d'origine ?", "Restore all settings (prices, plans, drinks, sections) to their original values?")} variant="outline" size="sm">{t("Remettre aux valeurs d'origine", "Restore original values")}</ConfirmButton>
         </form>
       </div>
     </>

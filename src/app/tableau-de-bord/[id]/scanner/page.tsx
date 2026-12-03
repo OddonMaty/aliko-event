@@ -7,11 +7,16 @@ import { Scanner, type ScanGuest } from "@/components/scanner";
 import { SiteHeader } from "@/components/site-header";
 import { requireUser } from "@/lib/auth";
 import { q } from "@/lib/db";
+import { getT } from "@/lib/i18n-server";
 import { getOwnedInvitation, parseStoredContent } from "@/lib/invitations";
 
-export const metadata: Metadata = { title: "Scanner les entrées", robots: { index: false } };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT();
+  return { title: t("Scanner les entrées", "Scan entries"), robots: { index: false } };
+}
 
 export default async function ScannerPage({ params }: { params: Promise<{ id: string }> }) {
+  const t = await getT();
   const { id } = await params;
   const user = await requireUser(`/tableau-de-bord/${id}/scanner`);
 
@@ -40,13 +45,13 @@ export default async function ScannerPage({ params }: { params: Promise<{ id: st
       <SiteHeader />
       <main className="mx-auto max-w-2xl px-4 py-8">
         <Link href={`/tableau-de-bord/${inv.id}`} className="text-muted-foreground hover:text-foreground mb-6 inline-flex items-center gap-1 text-sm">
-          <ArrowLeft className="size-4" /> Retour à l&apos;invitation
+          <ArrowLeft className="size-4" /> {t("Retour à l'invitation", "Back to the invitation")}
         </Link>
-        <h1 className="text-3xl font-semibold">Entrées</h1>
+        <h1 className="text-3xl font-semibold">{t("Entrées", "Entries")}</h1>
         <p className="text-muted-foreground mt-1 mb-6 text-sm">{content.title}</p>
         {inv.status !== "published" && (
           <p className="bg-accent/40 mb-6 rounded-lg border p-3 text-sm">
-            L&apos;invitation n&apos;est pas encore publiée : vos invités n&apos;ont pas reçu leur pass.
+            {t("L'invitation n'est pas encore publiée : vos invités n'ont pas reçu leur pass.", "The invitation is not published yet: your guests have not received their pass.")}
           </p>
         )}
         <Scanner invitationId={inv.id} initialGuests={guests} />

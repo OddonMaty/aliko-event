@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 
 import { getCurrentUser, type SessionUser } from "@/lib/auth";
+import { localeOf, type Lang } from "@/lib/i18n";
 
 /** Réservé aux administrateurs ; renvoie une 404 aux autres (on ne révèle pas l'existence de la page). */
 export async function requireAdmin(): Promise<SessionUser> {
@@ -10,11 +11,11 @@ export async function requireAdmin(): Promise<SessionUser> {
 }
 
 const TZ = "Africa/Kinshasa";
-export const fmtDate = (d: Date | string | null | undefined) =>
-  d ? new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short", year: "numeric", timeZone: TZ }).format(new Date(d)) : "—";
-export const fmtDateTime = (d: Date | string | null | undefined) =>
+export const fmtDate = (d: Date | string | null | undefined, lang: Lang = "fr") =>
+  d ? new Intl.DateTimeFormat(localeOf(lang), { day: "numeric", month: "short", year: "numeric", timeZone: TZ }).format(new Date(d)) : "—";
+export const fmtDateTime = (d: Date | string | null | undefined, lang: Lang = "fr") =>
   d
-    ? new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: TZ }).format(new Date(d))
+    ? new Intl.DateTimeFormat(localeOf(lang), { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: TZ }).format(new Date(d))
     : "—";
 
 export const PAGE_SIZE = 25;

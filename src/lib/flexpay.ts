@@ -1,3 +1,4 @@
+import { getT } from "./i18n-server";
 import type { Currency } from "./money";
 
 // Client FlexPay (agrégateur Mobile Money / carte, RDC).
@@ -31,7 +32,8 @@ async function post(url: string, body: unknown, token: string) {
   try {
     return JSON.parse(text) as Record<string, unknown>;
   } catch {
-    throw new FlexpayError(`Réponse FlexPay illisible (HTTP ${res.status})`);
+    const t = await getT();
+    throw new FlexpayError(t(`Réponse FlexPay illisible (HTTP ${res.status})`, `Unreadable FlexPay response (HTTP ${res.status})`));
   }
 }
 
@@ -62,7 +64,8 @@ export async function requestMobilePayment(input: MobilePaymentInput): Promise<{
     token,
   );
   if (!isOk(data.code) || !data.orderNumber) {
-    throw new FlexpayError(String(data.message ?? "Paiement refusé par FlexPay"));
+    const t = await getT();
+    throw new FlexpayError(String(data.message ?? t("Paiement refusé par FlexPay", "Payment declined by FlexPay")));
   }
   return { orderNumber: String(data.orderNumber) };
 }
@@ -99,7 +102,8 @@ export async function requestCardPayment(input: CardPaymentInput): Promise<{ url
   );
   const url = typeof data.url === "string" ? data.url : "";
   if (!isOk(data.code) || !url.startsWith("https://")) {
-    throw new FlexpayError(String(data.message ?? "Paiement par carte indisponible"));
+    const t = await getT();
+    throw new FlexpayError(String(data.message ?? t("Paiement par carte indisponible", "Card payment unavailable")));
   }
   return { url, orderNumber: data.orderNumber ? String(data.orderNumber) : undefined };
 }

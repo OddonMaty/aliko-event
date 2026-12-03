@@ -43,9 +43,10 @@ self.addEventListener("fetch", (event) => {
 });
 
 self.addEventListener("push", (event) => {
+  const en = /^en/i.test((self.navigator && self.navigator.language) || "");
   event.waitUntil(
-    self.registration.showNotification("Nouvelle réponse à votre invitation", {
-      body: "Un invité vient de répondre. Touchez pour voir sa réponse.",
+    self.registration.showNotification(en ? "New reply to your invitation" : "Nouvelle réponse à votre invitation", {
+      body: en ? "A guest just replied. Tap to see their answer." : "Un invité vient de répondre. Touchez pour voir sa réponse.",
       icon: "/icons/icon-192.png",
       badge: "/icons/icon-192.png",
       tag: "aliko-reponse",

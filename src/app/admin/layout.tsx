@@ -3,9 +3,13 @@ import type { Metadata } from "next";
 import { SiteHeader } from "@/components/site-header";
 import { requireAdmin } from "@/lib/admin";
 import { q } from "@/lib/db";
+import { getT } from "@/lib/i18n-server";
 import { AdminNav } from "./admin-nav";
 
-export const metadata: Metadata = { title: "Administration", robots: { index: false, follow: false } };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT();
+  return { title: t("Administration", "Administration"), robots: { index: false, follow: false } };
+}
 export const dynamic = "force-dynamic";
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {

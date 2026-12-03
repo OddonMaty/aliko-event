@@ -1,6 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
 
 import { q } from "@/lib/db";
+import { getT } from "@/lib/i18n-server";
 import { deletePhotos } from "@/lib/purge";
 import { audit } from "@/lib/security";
 
@@ -25,8 +26,9 @@ function authorized(req: Request): boolean {
  * (obligations comptables).
  */
 export async function GET(req: Request) {
-  if (!process.env.CRON_SECRET) return Response.json({ error: "CRON_SECRET manquant" }, { status: 503 });
-  if (!authorized(req)) return Response.json({ error: "Non autorisé" }, { status: 401 });
+  const t = await getT();
+  if (!process.env.CRON_SECRET) return Response.json({ error: t("CRON_SECRET manquant", "CRON_SECRET missing") }, { status: 503 });
+  if (!authorized(req)) return Response.json({ error: t("Non autorisé", "Unauthorized") }, { status: 401 });
 
   const expired = await q<{ id: string; user_id: string }>`
     SELECT id, user_id FROM invitations

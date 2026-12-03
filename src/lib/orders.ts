@@ -1,4 +1,5 @@
 import { getSql, q } from "./db";
+import { isLang, makeT } from "./i18n";
 import { audit } from "./security";
 import { button, layout, sendEmail } from "./email";
 import { appUrl } from "./utils";
@@ -40,15 +41,22 @@ async function sendReceipt(orderId: string) {
       INSERT INTO audit_log (actor, action, entity, entity_id) SELECT 'system', 'order.receipt_sent', 'order', ${orderId}
       WHERE NOT EXISTS (SELECT 1 FROM audit_log WHERE action = 'order.receipt_sent' AND entity_id = ${orderId}) RETURNING id::text AS id`;
     if (!claimed[0]) return;
-    const r = await q<{ email: string; name: string; amount: number; currency: Currency; reference: string; invitation_id: string | null }>`
-      SELECT u.email, u.name, o.amount, o.currency, o.reference, (SELECT i.id FROM invitations i WHERE i.order_id = o.id) AS invitation_id
+    const r = await q<{ email: string; name: string; amount: number; currency: Currency; reference: string; invitation_id: string | null; lang: string | null }>`
+      SELECT u.email, u.name, u.lang, o.amount, o.currency, o.reference, (SELECT i.id FROM invitations i WHERE i.order_id = o.id) AS invitation_id
       FROM orders o JOIN users u ON u.id = o.user_id WHERE o.id = ${orderId} AND o.status = 'paid'`;
     const o = r[0];
     if (!o) return;
+    const safeName = o.name.replace(/[<>&"']/g, "");
+    const lang = isLang(o.lang) ? o.lang : "fr";
+    const t = makeT(lang);
     await sendEmail(
       o.email,
-      "Votre paiement est confirmé",
-      layout("Paiement confirmé", `<p>Merci ${o.name.replace(/[<>&"']/g, "")}. Nous avons bien reçu <strong>${formatMoney(o.amount, o.currency)}</strong> (réf. ${o.reference}).</p><p>Votre invitation est prête à personnaliser.</p>${button(o.invitation_id ? `${appUrl()}/tableau-de-bord/${o.invitation_id}` : `${appUrl()}/tableau-de-bord`, "Personnaliser mon invitation")}`),
+      t("Votre paiement est confirmé", "Your payment is confirmed"),
+      layout(
+        t("Paiement confirmé", "Payment confirmed"),
+        `<p>${t(`Merci ${safeName}. Nous avons bien reçu`, `Thank you ${safeName}. We have received`)} <strong>${formatMoney(o.amount, o.currency, lang)}</strong> (${t("réf.", "ref.")} ${o.reference}).</p><p>${t("Votre invitation est prête à personnaliser.", "Your invitation is ready to customize.")}</p>${button(o.invitation_id ? `${appUrl()}/tableau-de-bord/${o.invitation_id}` : `${appUrl()}/tableau-de-bord`, t("Personnaliser mon invitation", "Customize my invitation"))}`,
+        lang,
+      ),
     );
   } catch (e) {
     console.error("[receipt]", e);

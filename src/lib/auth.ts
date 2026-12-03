@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { SignJWT, jwtVerify } from "jose";
 import { q } from "./db";
 import { HttpError } from "./security";
+import { getT } from "./i18n-server";
 
 const COOKIE = "aliko_session";
 const MAX_AGE = 60 * 60 * 24 * 30; // 30 jours
@@ -67,7 +68,10 @@ export async function requireUser(next?: string): Promise<SessionUser> {
 /** Pour les routes API : lève une 401 si non connecté. */
 export async function requireApiUser(): Promise<SessionUser> {
   const user = await getCurrentUser();
-  if (!user) throw new HttpError(401, "Connexion requise");
+  if (!user) {
+    const t = await getT();
+    throw new HttpError(401, t("Connexion requise", "Sign-in required"));
+  }
   return user;
 }
 

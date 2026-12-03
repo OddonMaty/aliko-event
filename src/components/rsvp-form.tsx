@@ -3,7 +3,9 @@
 import { useState } from "react";
 import { Check, Loader2 } from "lucide-react";
 
+import { useLang, useT } from "@/components/lang-provider";
 import { Turnstile } from "@/components/turnstile";
+import { td } from "@/lib/i18n";
 import type { Template } from "@/lib/templates";
 
 type Att = "yes" | "no" | "maybe";
@@ -21,6 +23,8 @@ interface Props {
 }
 
 export function RsvpForm({ slug, template, deadline, guest, answered = null, drinks = [] }: Props) {
+  const t = useT();
+  const lang = useLang();
   const p = template.palette;
   const [party, setParty] = useState<1 | 2>(1);
   const [attendance, setAttendance] = useState<Att>(answered ?? "yes");
@@ -58,10 +62,10 @@ export function RsvpForm({ slug, template, deadline, guest, answered = null, dri
         }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error ?? "Envoi impossible");
+      if (!res.ok) throw new Error(data.error ?? t("Envoi impossible", "Could not send"));
       setDone(attendance);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Envoi impossible");
+      setError(err instanceof Error ? err.message : t("Envoi impossible", "Could not send"));
     } finally {
       setLoading(false);
     }
@@ -71,14 +75,14 @@ export function RsvpForm({ slug, template, deadline, guest, answered = null, dri
     const first = guest?.name.split(" ")[0];
     const text =
       done === "yes"
-        ? `Présence confirmée. À très bientôt${first ? `, ${first}` : ""}.`
+        ? t(`Présence confirmée. À très bientôt${first ? `, ${first}` : ""}.`, `Attendance confirmed. See you very soon${first ? `, ${first}` : ""}.`)
         : done === "no"
-          ? "Réponse enregistrée. Vous nous manquerez."
-          : "Réponse enregistrée. Confirmez-nous dès que possible.";
+          ? t("Réponse enregistrée. Vous nous manquerez.", "Reply saved. You will be missed.")
+          : t("Réponse enregistrée. Confirmez-nous dès que possible.", "Reply saved. Please confirm as soon as you can.");
     return (
       <section className="px-5 py-8 text-center sm:px-6 sm:py-10" style={{ background: p.bg }}>
         <h2 className="mb-5 text-2xl italic" style={{ fontFamily: template.fonts.display, color: p.fg }}>
-          Votre présence
+          {t("Votre présence", "Your attendance")}
         </h2>
         <div className="rounded-2xl p-8" style={{ background: p.surface, color: p.fg }}>
           <span className="mx-auto mb-4 flex size-11 items-center justify-center rounded-full" style={{ background: `${p.accent}26` }}>
@@ -88,7 +92,7 @@ export function RsvpForm({ slug, template, deadline, guest, answered = null, dri
             {text}
           </p>
           <button type="button" onClick={() => setDone(null)} className="mt-4 text-xs underline underline-offset-4" style={{ color: p.muted }}>
-            Modifier ma réponse
+            {t("Modifier ma réponse", "Edit my reply")}
           </button>
         </div>
       </section>
@@ -115,32 +119,32 @@ export function RsvpForm({ slug, template, deadline, guest, answered = null, dri
   return (
     <section className="px-5 py-8 sm:px-6 sm:py-10" style={{ background: p.bg }}>
       <h2 className="mb-5 text-center text-2xl italic" style={{ fontFamily: template.fonts.display, color: p.fg }}>
-        Votre présence
+        {t("Votre présence", "Your attendance")}
       </h2>
       <form onSubmit={submit} className="space-y-4 rounded-2xl p-4 sm:p-6" style={{ background: p.surface, color: p.fg }}>
         {deadline && (
           <p className="text-center text-xs" style={{ color: p.muted }}>
-            Merci de répondre avant le {deadline.split("-").reverse().join("/")}
+            {t("Merci de répondre avant le", "Please reply before")} {deadline.split("-").reverse().join("/")}
           </p>
         )}
-        <div className="flex gap-2" role="group" aria-label="Votre réponse">
-          {opt("yes", "Je serai là")}
-          {opt("maybe", "Peut-être")}
-          {opt("no", "Absent")}
+        <div className="flex gap-2" role="group" aria-label={t("Votre réponse", "Your reply")}>
+          {opt("yes", t("Je serai là", "I will be there"))}
+          {opt("maybe", t("Peut-être", "Maybe"))}
+          {opt("no", t("Absent", "Can't make it"))}
         </div>
         {guest ? (
           <p className="text-center text-sm" style={{ color: p.muted }}>
-            Réponse au nom de <span style={{ color: p.fg }}>{guest.name}</span>
+            {t("Réponse au nom de", "Replying as")} <span style={{ color: p.fg }}>{guest.name}</span>
           </p>
         ) : (
           <>
-            <input name="name" required minLength={2} maxLength={80} placeholder="Votre nom complet" autoComplete="name" className={inputCls} style={field} />
-            <input name="phone" type="tel" maxLength={30} placeholder="Téléphone (optionnel)" autoComplete="tel" className={inputCls} style={field} />
+            <input name="name" required minLength={2} maxLength={80} placeholder={t("Votre nom complet", "Your full name")} autoComplete="name" className={inputCls} style={field} />
+            <input name="phone" type="tel" maxLength={30} placeholder={t("Téléphone (optionnel)", "Phone (optional)")} autoComplete="tel" className={inputCls} style={field} />
           </>
         )}
         {attendance !== "no" && !guest && (
-          <div role="radiogroup" aria-label="Vous venez" className="grid grid-cols-2 gap-2">
-            {([[1, "Seul(e)"], [2, "En couple"]] as const).map(([v, l]) => (
+          <div role="radiogroup" aria-label={t("Vous venez", "You are coming")} className="grid grid-cols-2 gap-2">
+            {([[1, t("Seul(e)", "Alone")], [2, t("En couple", "As a couple")]] as const).map(([v, l]) => (
               <button
                 key={v}
                 type="button"
@@ -157,23 +161,23 @@ export function RsvpForm({ slug, template, deadline, guest, answered = null, dri
         )}
         {attendance !== "no" && guest && (
           <p className="text-center text-sm" style={{ color: p.muted }}>
-            {guest.partyType === "couple" ? "Votre invitation est valable pour deux personnes." : "Votre invitation est personnelle."}
+            {guest.partyType === "couple" ? t("Votre invitation est valable pour deux personnes.", "Your invitation is valid for two people.") : t("Votre invitation est personnelle.", "Your invitation is personal.")}
           </p>
         )}
         {attendance !== "no" && drinks.length > 0 && (
           <label className="flex items-center justify-between gap-3 text-sm">
-            <span>Boisson souhaitée</span>
+            <span>{t("Boisson souhaitée", "Preferred drink")}</span>
             <select name="drink" defaultValue="" className="min-h-11 min-w-0 max-w-[60%] rounded-lg px-3 py-2 text-base" style={{ ...field, background: p.surface }}>
-              <option value="">Pas de préférence</option>
+              <option value="">{t("Pas de préférence", "No preference")}</option>
               {drinks.map((d) => (
                 <option key={d} value={d}>
-                  {d}
+                  {td(lang, d)}
                 </option>
               ))}
             </select>
           </label>
         )}
-        <textarea name="message" rows={2} maxLength={300} placeholder="Un message privé pour les hôtes (optionnel)" className={inputCls} style={field} />
+        <textarea name="message" rows={2} maxLength={300} placeholder={t("Un message privé pour les hôtes (optionnel)", "A private message for the hosts (optional)")} className={inputCls} style={field} />
         <Turnstile onToken={setToken} />
         {error && (
           <p role="alert" className="text-sm" style={{ color: "#f97066" }}>
@@ -187,7 +191,7 @@ export function RsvpForm({ slug, template, deadline, guest, answered = null, dri
           style={{ background: p.accent, color: p.bg }}
         >
           {loading && <Loader2 className="size-4 animate-spin" />}
-          Envoyer ma réponse
+          {t("Envoyer ma réponse", "Send my reply")}
         </button>
       </form>
     </section>

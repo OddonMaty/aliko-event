@@ -1,3 +1,4 @@
+import { makeT, type Lang } from "@/lib/i18n";
 import { appUrl } from "@/lib/utils";
 
 export const esc = (s: string) =>
@@ -8,12 +9,13 @@ export function emailConfigured(): boolean {
 }
 
 /** Cadre commun des e-mails : sobre, lisible, sans image externe. */
-export function layout(title: string, body: string): string {
+export function layout(title: string, body: string, lang: Lang = "fr"): string {
+  const t = makeT(lang);
   return `<div style="font-family:Arial,Helvetica,sans-serif;max-width:520px;margin:0 auto;padding:24px;color:#1a1a1a">
 <p style="font-size:20px;margin:0 0 16px"><strong style="color:#a8842c">Aliko Event</strong></p>
 <h1 style="font-size:18px;margin:0 0 12px">${esc(title)}</h1>
 ${body}
-<p style="color:#888;font-size:12px;margin-top:28px">Vous recevez ce message parce que vous avez un compte sur ${esc(appUrl().replace(/^https?:\/\//, ""))}.</p>
+<p style="color:#888;font-size:12px;margin-top:28px">${t("Vous recevez ce message parce que vous avez un compte sur", "You are receiving this message because you have an account on")} ${esc(appUrl().replace(/^https?:\/\//, ""))}.</p>
 </div>`;
 }
 

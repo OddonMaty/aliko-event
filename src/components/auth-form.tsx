@@ -10,18 +10,20 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useT } from "@/components/lang-provider";
 
-const NOTICES: Record<string, string> = {
-  "google-annule": "Connexion Google annulée. Réessayez.",
-  "google-echec": "La connexion avec Google a échoué. Réessayez ou utilisez votre e-mail.",
-  "google-indisponible": "La connexion avec Google n'est pas encore disponible.",
-  "compte-suspendu": "Ce compte est suspendu. Contactez le support.",
-  "trop-de-tentatives": "Trop de tentatives. Réessayez dans quelques minutes.",
-};
+const noticeOf = (t: ReturnType<typeof useT>): Record<string, string> => ({
+  "google-annule": t("Connexion Google annulée. Réessayez.", "Google sign-in cancelled. Please try again."),
+  "google-echec": t("La connexion avec Google a échoué. Réessayez ou utilisez votre e-mail.", "Google sign-in failed. Try again or use your email."),
+  "google-indisponible": t("La connexion avec Google n'est pas encore disponible.", "Google sign-in is not available yet."),
+  "compte-suspendu": t("Ce compte est suspendu. Contactez le support.", "This account is suspended. Please contact support."),
+  "trop-de-tentatives": t("Trop de tentatives. Réessayez dans quelques minutes.", "Too many attempts. Please try again in a few minutes."),
+});
 
 export function AuthForm({ mode, next, google, notice }: { mode: "login" | "register"; next?: string; google?: boolean; notice?: string }) {
+  const t = useT();
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState(notice ? (NOTICES[notice] ?? "") : "");
+  const [error, setError] = useState(notice ? (noticeOf(t)[notice] ?? "") : "");
   const [token, setToken] = useState("");
   const [useCode, setUseCode] = useState(false);
   const isRegister = mode === "register";
@@ -44,10 +46,10 @@ export function AuthForm({ mode, next, google, notice }: { mode: "login" | "regi
         body: JSON.stringify(payload),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error ?? "Une erreur est survenue");
+      if (!res.ok) throw new Error(data.error ?? t("Une erreur est survenue", "Something went wrong"));
       window.location.href = data.next ?? "/tableau-de-bord";
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Une erreur est survenue");
+      setError(err instanceof Error ? err.message : t("Une erreur est survenue", "Something went wrong"));
       setLoading(false);
     }
   }
@@ -55,11 +57,11 @@ export function AuthForm({ mode, next, google, notice }: { mode: "login" | "regi
   return (
     <Card className="mx-auto w-full max-w-md">
       <CardHeader>
-        <CardTitle className="text-2xl">{isRegister ? "Créer votre compte" : "Connexion"}</CardTitle>
+        <CardTitle className="text-2xl">{isRegister ? t("Créer votre compte", "Create your account") : t("Connexion", "Sign in")}</CardTitle>
         <CardDescription>
           {isRegister
-            ? "Un compte pour retrouver vos invitations et suivre les réponses."
-            : "Retrouvez vos invitations et les réponses de vos invités."}
+            ? t("Un compte pour retrouver vos invitations et suivre les réponses.", "An account to find your invitations and track replies.")
+            : t("Retrouvez vos invitations et les réponses de vos invités.", "Find your invitations and your guests' replies.")}
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -73,11 +75,11 @@ export function AuthForm({ mode, next, google, notice }: { mode: "login" | "regi
                   <path fill="#FBBC05" d="M5.4 14.4a7.2 7.2 0 0 1 0-4.8V6.5H1.4a12 12 0 0 0 0 11l4-3.1z" />
                   <path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.5 1.8l3.4-3.4A12 12 0 0 0 1.4 6.5l4 3.1C6.3 6.9 8.9 4.8 12 4.8z" />
                 </svg>
-                Continuer avec Google
+                {t("Continuer avec Google", "Continue with Google")}
               </a>
             </Button>
             <div className="text-muted-foreground my-4 flex items-center gap-3 text-xs">
-              <span className="bg-border h-px flex-1" />ou<span className="bg-border h-px flex-1" />
+              <span className="bg-border h-px flex-1" />{t("ou", "or")}<span className="bg-border h-px flex-1" />
             </div>
           </>
         )}
@@ -87,7 +89,7 @@ export function AuthForm({ mode, next, google, notice }: { mode: "login" | "regi
         <form onSubmit={onSubmit} className="space-y-4">
           {isRegister && (
             <div className="space-y-2">
-              <Label htmlFor="name">Nom complet</Label>
+              <Label htmlFor="name">{t("Nom complet", "Full name")}</Label>
               <Input id="name" name="name" autoComplete="name" required minLength={2} maxLength={80} />
             </div>
           )}
@@ -97,12 +99,12 @@ export function AuthForm({ mode, next, google, notice }: { mode: "login" | "regi
           </div>
           {isRegister && (
             <div className="space-y-2">
-              <Label htmlFor="phone">Téléphone (optionnel)</Label>
+              <Label htmlFor="phone">{t("Téléphone (optionnel)", "Phone (optional)")}</Label>
               <Input id="phone" name="phone" type="tel" autoComplete="tel" placeholder="0990000000" />
             </div>
           )}
           <div className="space-y-2">
-            <Label htmlFor="password">Mot de passe</Label>
+            <Label htmlFor="password">{t("Mot de passe", "Password")}</Label>
             <Input
               id="password"
               name="password"
@@ -112,9 +114,9 @@ export function AuthForm({ mode, next, google, notice }: { mode: "login" | "regi
               minLength={isRegister ? 8 : 1}
             />
             {isRegister ? (
-              <p className="text-muted-foreground text-xs">8 caractères minimum.</p>
+              <p className="text-muted-foreground text-xs">{t("8 caractères minimum.", "At least 8 characters.")}</p>
             ) : (
-              <Link href="/mot-de-passe-oublie" className="text-primary inline-block py-1 text-xs underline-offset-4 hover:underline">Mot de passe oublié ?</Link>
+              <Link href="/mot-de-passe-oublie" className="text-primary inline-block py-1 text-xs underline-offset-4 hover:underline">{t("Mot de passe oublié ?", "Forgot password?")}</Link>
             )}
           </div>
           <Turnstile onToken={setToken} />
@@ -125,39 +127,39 @@ export function AuthForm({ mode, next, google, notice }: { mode: "login" | "regi
           )}
           {isRegister && (
             <p className="text-muted-foreground text-xs leading-relaxed">
-              En créant un compte, vous acceptez les{" "}
+              {t("En créant un compte, vous acceptez les", "By creating an account, you accept the")}{" "}
               <Link href="/cgu" className="text-primary underline-offset-4 hover:underline">
-                conditions d&apos;utilisation
+                {t("conditions d'utilisation", "terms of use")}
               </Link>{" "}
-              et la{" "}
+              {t("et la", "and the")}{" "}
               <Link href="/confidentialite" className="text-primary underline-offset-4 hover:underline">
-                politique de confidentialité
+                {t("politique de confidentialité", "privacy policy")}
               </Link>
               .
             </p>
           )}
           <Button type="submit" className="w-full" disabled={loading}>
             {loading && <Loader2 className="animate-spin" />}
-            {isRegister ? "Créer mon compte" : "Se connecter"}
+            {isRegister ? t("Créer mon compte", "Create my account") : t("Se connecter", "Sign in")}
           </Button>
           {!isRegister && (
             <Button type="button" variant="outline" className="w-full" onClick={() => setUseCode(true)}>
-              Recevoir un code par e-mail
+              {t("Recevoir un code par e-mail", "Get a code by email")}
             </Button>
           )}
           <p className="text-muted-foreground text-center text-sm">
             {isRegister ? (
               <>
-                Déjà un compte ?{" "}
+                {t("Déjà un compte ?", "Already have an account?")}{" "}
                 <Link href={`/connexion${nextQuery}`} className="text-primary underline-offset-4 hover:underline">
-                  Connexion
+                  {t("Connexion", "Sign in")}
                 </Link>
               </>
             ) : (
               <>
-                Pas encore de compte ?{" "}
+                {t("Pas encore de compte ?", "No account yet?")}{" "}
                 <Link href={`/inscription${nextQuery}`} className="text-primary underline-offset-4 hover:underline">
-                  Créer un compte
+                  {t("Créer un compte", "Create an account")}
                 </Link>
               </>
             )}

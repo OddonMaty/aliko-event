@@ -2,25 +2,27 @@ import { requireApiUser } from "@/lib/auth";
 import { getCategory } from "@/lib/catalog";
 import { q } from "@/lib/db";
 import { handle, json } from "@/lib/http";
+import { getT } from "@/lib/i18n-server";
 import { expiryFromEventDate, getOwnedInvitation, parseStoredContent, todayKinshasa } from "@/lib/invitations";
 import { assertSameOrigin, audit, HttpError } from "@/lib/security";
 
 export const POST = handle(async (req, ctx) => {
   assertSameOrigin(req);
+  const t = await getT();
   const user = await requireApiUser();
   const { id } = (await ctx.params) as { id: string };
   const inv = await getOwnedInvitation(id, user.id);
 
-  if (inv.status === "awaiting_payment") throw new HttpError(402, "Paiement requis avant publication");
-  if (inv.status !== "draft" && inv.status !== "published") throw new HttpError(403, "Publication impossible");
+  if (inv.status === "awaiting_payment") throw new HttpError(402, t("Paiement requis avant publication", "Payment required before publishing"));
+  if (inv.status !== "draft" && inv.status !== "published") throw new HttpError(403, t("Publication impossible", "Could not publish"));
 
   const content = parseStoredContent(inv.content);
   const sample = getCategory(inv.category)?.sample;
-  if (!content.title || content.title === sample?.title) throw new HttpError(400, "Personnalisez le titre avant de publier");
-  if (!content.date) throw new HttpError(400, "Indiquez la date de l'événement");
-  if (!content.venueName) throw new HttpError(400, "Indiquez le lieu de l'événement");
+  if (!content.title || content.title === sample?.title) throw new HttpError(400, t("Personnalisez le titre avant de publier", "Customize the title before publishing"));
+  if (!content.date) throw new HttpError(400, t("Indiquez la date de l'événement", "Enter the event date"));
+  if (!content.venueName) throw new HttpError(400, t("Indiquez le lieu de l'événement", "Enter the event venue"));
 
-  if (content.date < todayKinshasa()) throw new HttpError(400, "La date de l'événement est déjà passée");
+  if (content.date < todayKinshasa()) throw new HttpError(400, t("La date de l'événement est déjà passée", "The event date has already passed"));
 
   await q`
     UPDATE invitations SET status = 'published', published_at = COALESCE(published_at, now()),

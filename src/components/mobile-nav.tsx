@@ -11,18 +11,13 @@ import { InstallApp } from "@/components/pwa";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
-import { LEGAL_LINKS } from "@/lib/legal";
+import { legalLinks } from "@/lib/legal";
 import { cn } from "@/lib/utils";
 
 interface Props {
   user: { name: string; email: string; isAdmin: boolean } | null;
 }
 
-const TABS = [
-  { href: "/", label: "Accueil", icon: Home },
-  { href: "/modeles", label: "Modèles", icon: LayoutGrid },
-  { href: "/tableau-de-bord", label: "Invitations", icon: Ticket },
-] as const;
 
 const tabClass = "relative flex min-h-14 flex-col items-center justify-center gap-0.5 text-[11px] font-medium transition-colors";
 
@@ -41,6 +36,11 @@ export function MobileTabBar({ user }: Props) {
   const pathname = usePathname();
   const t = useT();
   const [open, setOpen] = useState(false);
+  const TABS = [
+    { href: "/", label: t("Accueil", "Home"), icon: Home },
+    { href: "/modeles", label: t("Modèles", "Templates"), icon: LayoutGrid },
+    { href: "/tableau-de-bord", label: t("Invitations", "Invitations"), icon: Ticket },
+  ] as const;
 
   const isActive = (href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href));
 
@@ -48,7 +48,7 @@ export function MobileTabBar({ user }: Props) {
     <Sheet open={open} onOpenChange={setOpen}>
       <nav
         data-tabbar
-        aria-label="Navigation"
+        aria-label={t("Navigation", "Navigation")}
         className="bg-background/92 fixed inset-x-0 bottom-0 z-40 border-t backdrop-blur md:hidden"
         style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
       >
@@ -69,7 +69,7 @@ export function MobileTabBar({ user }: Props) {
             );
           })}
           <SheetTrigger asChild>
-            <button type="button" className={cn(tabClass, "text-muted-foreground active:text-foreground")} aria-label="Ouvrir le menu">
+            <button type="button" className={cn(tabClass, "text-muted-foreground active:text-foreground")} aria-label={t("Ouvrir le menu", "Open menu")}>
               <Menu className="size-[22px]" strokeWidth={1.75} />
               Menu
             </button>
@@ -81,16 +81,16 @@ export function MobileTabBar({ user }: Props) {
         <div className="bg-muted-foreground/30 mx-auto h-1 w-10 shrink-0 rounded-full" aria-hidden />
         <div className="pt-1">
           <SheetTitle className="text-xl">{user ? user.name : "Aliko event"}</SheetTitle>
-          <SheetDescription className="truncate">{user ? user.email : "Invitations numériques pour vos événements."}</SheetDescription>
+          <SheetDescription className="truncate">{user ? user.email : t("Invitations numériques pour vos événements.", "Digital invitations for your events.")}</SheetDescription>
         </div>
 
         <nav className="flex flex-col" aria-label="Menu">
-          <MenuRow href="/#tarifs" icon={Tag}>Tarifs</MenuRow>
-          <MenuRow href="/#faq" icon={CircleHelp}>Questions fréquentes</MenuRow>
+          <MenuRow href="/#tarifs" icon={Tag}>{t("Tarifs", "Pricing")}</MenuRow>
+          <MenuRow href="/#faq" icon={CircleHelp}>{t("Questions fréquentes", "FAQ")}</MenuRow>
           {user?.isAdmin && (
-            <MenuRow href="/admin" icon={ShieldCheck}>Administration</MenuRow>
+            <MenuRow href="/admin" icon={ShieldCheck}>{t("Administration", "Administration")}</MenuRow>
           )}
-          <MenuRow href="/cgu" icon={FileText}>Conditions et confidentialité</MenuRow>
+          <MenuRow href="/cgu" icon={FileText}>{t("Conditions et confidentialité", "Terms and privacy")}</MenuRow>
         </nav>
 
         <div className="flex items-center justify-between border-t pt-3">
@@ -113,25 +113,25 @@ export function MobileTabBar({ user }: Props) {
               window.location.href = "/";
             }}
           >
-            <LogOut /> Se déconnecter
+            <LogOut /> {t("Se déconnecter", "Sign out")}
           </Button>
         ) : (
           <div className="flex flex-col gap-2">
             <SheetClose asChild>
               <Button asChild size="lg">
-                <Link href="/inscription">Créer un compte</Link>
+                <Link href="/inscription">{t("Créer un compte", "Create an account")}</Link>
               </Button>
             </SheetClose>
             <SheetClose asChild>
               <Button asChild size="lg" variant="outline">
-                <Link href="/connexion">Se connecter</Link>
+                <Link href="/connexion">{t("Se connecter", "Sign in")}</Link>
               </Button>
             </SheetClose>
           </div>
         )}
 
-        <nav aria-label="Informations légales" className="text-muted-foreground flex flex-wrap justify-center gap-x-4 gap-y-1 text-xs">
-          {LEGAL_LINKS.map((l) => (
+        <nav aria-label={t("Informations légales", "Legal information")} className="text-muted-foreground flex flex-wrap justify-center gap-x-4 gap-y-1 text-xs">
+          {legalLinks(t).map((l) => (
             <SheetClose asChild key={l.href}>
               <Link href={l.href} className="py-1">{l.label}</Link>
             </SheetClose>

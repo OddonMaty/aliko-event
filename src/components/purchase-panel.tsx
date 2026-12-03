@@ -4,13 +4,15 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Check } from "lucide-react";
 
+import { useLang, useT } from "@/components/lang-provider";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
 import { BASE_GUESTS, guestExtraCents, TIERS, type Category, type GuestLimit, type Tier, type TierInfo } from "@/lib/catalog";
-import { formatUsdCents } from "@/lib/money";
+import { td } from "@/lib/i18n";
+import { formatMoney } from "@/lib/money";
 import { cn } from "@/lib/utils";
 
 export function PurchasePanel({
@@ -26,6 +28,9 @@ export function PurchasePanel({
   guestLimits: number[];
   tiers: Record<Tier, TierInfo>;
 }) {
+  const t = useT();
+  const lang = useLang();
+  const usd = (cents: number) => formatMoney(cents, "USD", lang);
   const [category, setCategory] = useState(initialCategory);
   const [tier, setTier] = useState<Tier>("standard");
   const [guests, setGuests] = useState<GuestLimit>(BASE_GUESTS);
@@ -40,7 +45,7 @@ export function PurchasePanel({
   }, []);
   const current = categories.find((c) => c.id === category) ?? categories[0];
   const extra = guestExtraCents(current.extraGuestCents, guests);
-  const priceOf = (t: Tier) => current.prices[t] + extra;
+  const priceOf = (k: Tier) => current.prices[k] + extra;
   const price = priceOf(tier);
 
   const cheapest = Math.min(...TIERS.map(priceOf));
@@ -50,17 +55,17 @@ export function PurchasePanel({
     <div ref={panelRef} className="scroll-mt-20">
     <Card>
       <CardHeader>
-        <CardTitle>Choisissez votre formule</CardTitle>
-        <CardDescription>Paiement unique, sans abonnement.</CardDescription>
+        <CardTitle>{t("Choisissez votre formule", "Choose your plan")}</CardTitle>
+        <CardDescription>{t("Paiement unique, sans abonnement.", "One-time payment, no subscription.")}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-5">
         {categories.length > 1 && (
           <div className="space-y-2">
-            <Label htmlFor="cat">Type d'événement</Label>
+            <Label htmlFor="cat">{t("Type d'événement", "Event type")}</Label>
             <NativeSelect id="cat" value={category} onChange={(e) => setCategory(e.target.value)}>
               {categories.map((c) => (
                 <option key={c.id} value={c.id}>
-                  {c.label}
+                  {td(lang, c.label)}
                 </option>
               ))}
             </NativeSelect>
@@ -68,32 +73,32 @@ export function PurchasePanel({
         )}
 
         <div className="space-y-2">
-          <Label htmlFor="guests">Nombre d&apos;invités</Label>
+          <Label htmlFor="guests">{t("Nombre d'invités", "Number of guests")}</Label>
           <NativeSelect id="guests" value={guests} onChange={(e) => setGuests(Number(e.target.value) as GuestLimit)}>
             {guestLimits.map((n) => (
               <option key={n} value={n}>
-                Jusqu&apos;à {n} invités
+                {t(`Jusqu'à ${n} invités`, `Up to ${n} guests`)}
               </option>
             ))}
           </NativeSelect>
           <p className="text-muted-foreground text-xs">
             {extra > 0
-              ? `Inclut ${formatUsdCents(extra)} pour les invités au-delà de ${BASE_GUESTS}.`
-              : `${BASE_GUESTS} invités inclus. Au-delà : ${formatUsdCents(current.extraGuestCents)} par invité en plus.`}
+              ? t(`Inclut ${usd(extra)} pour les invités au-delà de ${BASE_GUESTS}.`, `Includes ${usd(extra)} for guests beyond ${BASE_GUESTS}.`)
+              : t(`${BASE_GUESTS} invités inclus. Au-delà : ${usd(current.extraGuestCents)} par invité en plus.`, `${BASE_GUESTS} guests included. Beyond that: ${usd(current.extraGuestCents)} per extra guest.`)}
           </p>
         </div>
 
-        <div className="space-y-2" role="radiogroup" aria-label="Formule">
-          {TIERS.map((t) => {
-            const info = tiers[t];
-            const active = t === tier;
+        <div className="space-y-2" role="radiogroup" aria-label={t("Formule", "Plan")}>
+          {TIERS.map((k) => {
+            const info = tiers[k];
+            const active = k === tier;
             return (
               <button
-                key={t}
+                key={k}
                 type="button"
                 role="radio"
                 aria-checked={active}
-                onClick={() => setTier(t)}
+                onClick={() => setTier(k)}
                 className={cn(
                   "w-full rounded-lg border p-4 text-left transition-colors",
                   active ? "border-primary bg-accent/40 ring-primary/40 ring-1" : "hover:bg-accent/20",
@@ -101,24 +106,24 @@ export function PurchasePanel({
               >
                 <div className="flex items-center justify-between">
                   <span className="flex items-center gap-2 font-medium">
-                    {info.label}
-                    {t === "standard" && <Badge variant="secondary">Populaire</Badge>}
+                    {td(lang, info.label)}
+                    {k === "standard" && <Badge variant="secondary">{t("Populaire", "Popular")}</Badge>}
                   </span>
-                  <span className="text-primary font-serif text-lg font-semibold">{formatUsdCents(priceOf(t))}</span>
+                  <span className="text-primary font-serif text-lg font-semibold">{usd(priceOf(k))}</span>
                 </div>
-                <p className="text-muted-foreground mt-1 text-xs">{info.blurb}</p>
+                <p className="text-muted-foreground mt-1 text-xs">{td(lang, info.blurb)}</p>
                 {active && (
                   <ul className="mt-3 space-y-1.5 text-sm">
                     {info.features.map((f) => (
                       <li key={f} className="flex items-start gap-2">
                         <Check className="text-primary mt-0.5 size-4 shrink-0" />
-                        {f}
+                        {td(lang, f)}
                       </li>
                     ))}
                     {info.soon.map((f) => (
                       <li key={f} className="text-muted-foreground flex items-start gap-2">
                         <span className="mt-0.5 size-4 shrink-0 text-center text-xs">·</span>
-                        {f} <Badge variant="outline">bientôt</Badge>
+                        {td(lang, f)} <Badge variant="outline">{t("bientôt", "soon")}</Badge>
                       </li>
                     ))}
                   </ul>
@@ -130,11 +135,11 @@ export function PurchasePanel({
 
         <Button asChild size="lg" className="w-full">
           <Link href={`/acheter?modele=${templateId}&categorie=${current.id}&palier=${tier}&invites=${guests}`}>
-            Acheter ce design · {formatUsdCents(price)}
+            {t("Acheter ce design", "Buy this design")} · {usd(price)}
           </Link>
         </Button>
         <p className="text-muted-foreground text-center text-xs">
-          Mobile Money (M-Pesa, Airtel Money, Orange Money) ou carte bancaire. Vous personnalisez après l'achat.
+          {t("Mobile Money (M-Pesa, Airtel Money, Orange Money) ou carte bancaire. Vous personnalisez après l'achat.", "Mobile Money (M-Pesa, Airtel Money, Orange Money) or bank card. You customize after purchase.")}
         </p>
       </CardContent>
     </Card>
@@ -150,8 +155,8 @@ export function PurchasePanel({
       aria-hidden={panelInView}
     >
       <div className="min-w-0 flex-1">
-        <p className="text-muted-foreground text-xs">À partir de</p>
-        <p className="text-primary font-serif text-xl leading-none font-semibold">{formatUsdCents(cheapest)}</p>
+        <p className="text-muted-foreground text-xs">{t("À partir de", "From")}</p>
+        <p className="text-primary font-serif text-xl leading-none font-semibold">{usd(cheapest)}</p>
       </div>
       <Button
         type="button"
@@ -159,7 +164,7 @@ export function PurchasePanel({
         tabIndex={panelInView ? -1 : 0}
         onClick={() => panelRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}
       >
-        Choisir ma formule
+        {t("Choisir ma formule", "Choose my plan")}
       </Button>
     </div>
     </>

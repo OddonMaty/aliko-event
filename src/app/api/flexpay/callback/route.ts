@@ -1,5 +1,6 @@
 import { q } from "@/lib/db";
 import { handle, json } from "@/lib/http";
+import { getT } from "@/lib/i18n-server";
 import { settleOrder, type OrderRow } from "@/lib/orders";
 import { audit, safeEqual } from "@/lib/security";
 
@@ -33,9 +34,10 @@ function pick(obj: Record<string, unknown>, ...keys: string[]): string | undefin
 }
 
 export const POST = handle(async (req) => {
+  const t = await getT();
   const secret = process.env.FLEXPAY_CALLBACK_SECRET ?? "";
   const given = new URL(req.url).searchParams.get("t") ?? "";
-  if (!secret || !safeEqual(given, secret)) return json({ error: "Non autorisé" }, 401);
+  if (!secret || !safeEqual(given, secret)) return json({ error: t("Non autorisé", "Unauthorized") }, 401);
 
   const body = await readBody(req);
   const reference = pick(body, "reference");

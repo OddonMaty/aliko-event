@@ -3,6 +3,7 @@ import { del, put } from "@vercel/blob";
 
 import { requireApiUser } from "@/lib/auth";
 import { handle, json } from "@/lib/http";
+import { getT } from "@/lib/i18n-server";
 import { SAMPLE_THEMES } from "@/lib/samples";
 import { assertSameOrigin, audit, HttpError, rateLimit } from "@/lib/security";
 import { getSettings, saveSettings } from "@/lib/settings";
@@ -20,7 +21,10 @@ function detectType(b: Uint8Array): { mime: string; ext: string } | null {
 
 async function adminOnly() {
   const user = await requireApiUser();
-  if (user.role !== "admin") throw new HttpError(403, "Réservé à l'administrateur");
+  if (user.role !== "admin") {
+    const t = await getT();
+    throw new HttpError(403, t("Réservé à l'administrateur", "Administrator only"));
+  }
   return user;
 }
 
@@ -29,19 +33,20 @@ const removeBlob = (url: string | undefined) => (url ? del(url).catch(() => unde
 /** Remplace la photo d'exemple d'un thème. */
 export const POST = handle(async (req) => {
   assertSameOrigin(req);
-  if (!process.env.BLOB_READ_WRITE_TOKEN) throw new HttpError(503, "Stockage des photos non configuré");
+  const t = await getT();
+  if (!process.env.BLOB_READ_WRITE_TOKEN) throw new HttpError(503, t("Stockage des photos non configuré", "Photo storage is not configured"));
   const admin = await adminOnly();
   await rateLimit(`sample-photo:${admin.id}`, 60, 3600);
 
   const form = await req.formData();
   const theme = String(form.get("theme") ?? "");
   const file = form.get("file");
-  if (!SAMPLE_THEMES.includes(theme)) throw new HttpError(400, "Thème inconnu");
-  if (!(file instanceof File)) throw new HttpError(400, "Fichier manquant");
-  if (file.size === 0 || file.size > MAX_BYTES) throw new HttpError(400, "Image trop lourde (4 Mo maximum)");
+  if (!SAMPLE_THEMES.includes(theme)) throw new HttpError(400, t("Thème inconnu", "Unknown theme"));
+  if (!(file instanceof File)) throw new HttpError(400, t("Fichier manquant", "File missing"));
+  if (file.size === 0 || file.size > MAX_BYTES) throw new HttpError(400, t("Image trop lourde (4 Mo maximum)", "Image too large (4 MB maximum)"));
   const bytes = new Uint8Array(await file.arrayBuffer());
   const type = detectType(bytes);
-  if (!type) throw new HttpError(400, "Format non supporté (JPEG, PNG ou WebP)");
+  if (!type) throw new HttpError(400, t("Format non supporté (JPEG, PNG ou WebP)", "Unsupported format (JPEG, PNG or WebP)"));
 
   const blob = await put(`samples/${theme}/${randomUUID()}.${type.ext}`, Buffer.from(bytes), { access: "public", contentType: type.mime, addRandomSuffix: false });
   const current = await getSettings();
@@ -55,9 +60,10 @@ export const POST = handle(async (req) => {
 /** Revient à la photo par défaut d'un thème. */
 export const DELETE = handle(async (req) => {
   assertSameOrigin(req);
+  const t = await getT();
   const admin = await adminOnly();
   const theme = new URL(req.url).searchParams.get("theme") ?? "";
-  if (!SAMPLE_THEMES.includes(theme)) throw new HttpError(400, "Thème inconnu");
+  if (!SAMPLE_THEMES.includes(theme)) throw new HttpError(400, t("Thème inconnu", "Unknown theme"));
   const current = await getSettings();
   const previous = current.samples[theme];
   const { [theme]: _removed, ...rest } = current.samples;

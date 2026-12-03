@@ -5,10 +5,14 @@ import { SiteHeader } from "@/components/site-header";
 import { TestPayment } from "@/components/test-payment";
 import { requireUser } from "@/lib/auth";
 import { q } from "@/lib/db";
+import { getT } from "@/lib/i18n-server";
 import type { Currency } from "@/lib/money";
 import { isTestPayments } from "@/lib/testmode";
 
-export const metadata: Metadata = { title: "Paiement simulé", robots: { index: false } };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT();
+  return { title: t("Paiement simulé", "Simulated payment"), robots: { index: false } };
+}
 
 export default async function SimulationPage({ searchParams }: { searchParams: Promise<{ order?: string }> }) {
   if (!isTestPayments()) notFound();

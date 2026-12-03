@@ -16,37 +16,38 @@ import { BASE_GUESTS, CATEGORIES, getCategory, minPriceForTier, priceUsdCents, T
 import { sampleContent } from "@/lib/content";
 import { loadCatalog } from "@/lib/settings";
 import { formatUsdCents } from "@/lib/money";
+import { getT } from "@/lib/i18n-server";
+import { td } from "@/lib/i18n";
 import { getTemplate, TEMPLATES, templatesForCategory } from "@/lib/templates";
-
-const STEPS = [
-  { title: "Choisissez", text: "Le type d'événement, puis le design qui vous ressemble." },
-  { title: "Payez une fois", text: "Par Mobile Money ou par carte. Aucun abonnement." },
-  { title: "Personnalisez", text: "Vos textes, vos photos, le lieu et le programme de la journée." },
-  { title: "Partagez", text: "Vous recevez un lien et un QR code. Chaque invité peut avoir le sien." },
-];
-
-const FAQ = [
-  { q: "Faut-il un abonnement ?", a: "Non. Vous payez une seule fois, par invitation, selon l'événement et la formule choisie." },
-  { q: "Comment payer ?", a: "Par Mobile Money (M-Pesa, Airtel Money ou Orange Money) ou par carte bancaire, en dollars ou en francs congolais." },
-  { q: "Mes invités doivent-ils créer un compte ?", a: "Non. Ils ouvrent le lien, voient l'invitation et confirment leur présence en quelques secondes." },
-  { q: "Puis-je modifier mon invitation après l'avoir publiée ?", a: "Oui. Vos modifications apparaissent immédiatement sur le même lien, sans le renvoyer." },
-  { q: "Mon invitation est-elle protégée ?", a: "Votre lien est unique et impossible à deviner, les moteurs de recherche ne le référencent pas, et seul vous voyez les réponses de vos invités." },
-  { q: "Combien de temps reste-t-elle en ligne ?", a: "Jusqu'à la fin du jour de votre événement (minuit, heure de Kinshasa). Elle est ensuite supprimée automatiquement : pensez à télécharger la liste de vos invités avant." },
-];
 
 const TRUST_ICONS = [ShieldCheck, Link2, Lock];
 
-const TRUST = [
-  { title: "Paiement vérifié", text: "Votre invitation n'est activée qu'une fois le paiement confirmé par FlexPay." },
-  { title: "Lien impossible à deviner", text: "Personne ne peut tomber sur votre invitation par hasard, ni la retrouver sur Google." },
-  { title: "Réponses privées", text: "Vous seul voyez qui vient. Les réponses sont supprimées après l'événement." },
-];
-
 export default async function HomePage() {
   await loadCatalog();
+  const t = await getT();
+  const lang = t.lang;
+  const STEPS = [
+    { title: t("Choisissez", "Choose"), text: t("Le type d'événement, puis le design qui vous ressemble.", "The type of event, then the design that suits you.") },
+    { title: t("Payez une fois", "Pay once"), text: t("Par Mobile Money ou par carte. Aucun abonnement.", "By Mobile Money or by card. No subscription.") },
+    { title: t("Personnalisez", "Personalize"), text: t("Vos textes, vos photos, le lieu et le programme de la journée.", "Your text, your photos, the venue and the schedule for the day.") },
+    { title: t("Partagez", "Share"), text: t("Vous recevez un lien et un QR code. Chaque invité peut avoir le sien.", "You get a link and a QR code. Each guest can have their own.") },
+  ];
+  const FAQ = [
+    { q: t("Faut-il un abonnement ?", "Do I need a subscription?"), a: t("Non. Vous payez une seule fois, par invitation, selon l'événement et la formule choisie.", "No. You pay once, per invitation, depending on the event and the plan you choose.") },
+    { q: t("Comment payer ?", "How do I pay?"), a: t("Par Mobile Money (M-Pesa, Airtel Money ou Orange Money) ou par carte bancaire, en dollars ou en francs congolais.", "By Mobile Money (M-Pesa, Airtel Money or Orange Money) or by bank card, in US dollars or Congolese francs.") },
+    { q: t("Mes invités doivent-ils créer un compte ?", "Do my guests need to create an account?"), a: t("Non. Ils ouvrent le lien, voient l'invitation et confirment leur présence en quelques secondes.", "No. They open the link, see the invitation and confirm their attendance in a few seconds.") },
+    { q: t("Puis-je modifier mon invitation après l'avoir publiée ?", "Can I edit my invitation after publishing it?"), a: t("Oui. Vos modifications apparaissent immédiatement sur le même lien, sans le renvoyer.", "Yes. Your changes appear immediately on the same link, with no need to resend it.") },
+    { q: t("Mon invitation est-elle protégée ?", "Is my invitation protected?"), a: t("Votre lien est unique et impossible à deviner, les moteurs de recherche ne le référencent pas, et seul vous voyez les réponses de vos invités.", "Your link is unique and impossible to guess, search engines do not index it, and only you can see your guests' replies.") },
+    { q: t("Combien de temps reste-t-elle en ligne ?", "How long does it stay online?"), a: t("Jusqu'à la fin du jour de votre événement (minuit, heure de Kinshasa). Elle est ensuite supprimée automatiquement : pensez à télécharger la liste de vos invités avant.", "Until the end of the day of your event (midnight, Kinshasa time). It is then deleted automatically: remember to download your guest list beforehand.") },
+  ];
+  const TRUST = [
+    { title: t("Paiement vérifié", "Verified payment"), text: t("Votre invitation n'est activée qu'une fois le paiement confirmé par FlexPay.", "Your invitation is only activated once the payment is confirmed by FlexPay.") },
+    { title: t("Lien impossible à deviner", "Link impossible to guess"), text: t("Personne ne peut tomber sur votre invitation par hasard, ni la retrouver sur Google.", "No one can stumble upon your invitation by chance, or find it on Google.") },
+    { title: t("Réponses privées", "Private replies"), text: t("Vous seul voyez qui vient. Les réponses sont supprimées après l'événement.", "Only you can see who is coming. Replies are deleted after the event.") },
+  ];
   const featured = TEMPLATES.slice(0, 6);
   const heroTemplate = getTemplate("recit-nuit") ?? TEMPLATES[0];
-  const heroContent = sampleContent("mariage");
+  const heroContent = sampleContent("mariage", undefined, lang);
   return (
     <>
       <SiteHeader />
@@ -55,21 +56,21 @@ export default async function HomePage() {
         <section className="mx-auto grid max-w-6xl items-center gap-10 px-5 pt-8 pb-14 lg:grid-cols-[1.15fr_0.85fr] lg:pt-20 lg:pb-28">
           <div>
             <h1 className="max-w-[14ch] text-[2.8rem] leading-[1] text-balance sm:text-7xl lg:text-[5.5rem]">
-              Une invitation qui s'ouvre sur le téléphone de chaque invité.
+              {t("Une invitation qui s'ouvre sur le téléphone de chaque invité.", "An invitation that opens on every guest's phone.")}
             </h1>
             <p className="text-muted-foreground mt-5 max-w-md text-base sm:text-lg leading-relaxed">
-              Choisissez un design, ajoutez vos photos, le lieu et le programme. Vous recevez un lien et un QR code à partager, et vos invités répondent d'un geste.
+              {t("Choisissez un design, ajoutez vos photos, le lieu et le programme. Vous recevez un lien et un QR code à partager, et vos invités répondent d'un geste.", "Choose a design, add your photos, the venue and the schedule. You get a link and a QR code to share, and your guests reply with a tap.")}
             </p>
             <div className="mt-7 flex flex-wrap items-center gap-3">
               <Button asChild size="lg" className="w-full sm:w-auto">
-                <Link href="/modeles">Voir les modèles</Link>
+                <Link href="/modeles">{t("Voir les modèles", "Browse templates")}</Link>
               </Button>
               <Button asChild size="lg" variant="outline" className="w-full sm:w-auto">
-                <Link href="#comment">Comment ça marche</Link>
+                <Link href="#comment">{t("Comment ça marche", "How it works")}</Link>
               </Button>
             </div>
             <p className="text-muted-foreground mt-6 text-sm">
-              Paiement unique dès {formatUsdCents(minPriceForTier("essentiel"))} pour {BASE_GUESTS} invités, sans abonnement.
+              {t(`Paiement unique dès ${formatUsdCents(minPriceForTier("essentiel"))} pour ${BASE_GUESTS} invités, sans abonnement.`, `One-time payment from ${formatUsdCents(minPriceForTier("essentiel"))} for ${BASE_GUESTS} guests, no subscription.`)}
             </p>
           </div>
 
@@ -85,11 +86,11 @@ export default async function HomePage() {
               </div>
             </div>
             <p className="text-muted-foreground mt-7 text-center text-sm">
-              Modèle{" "}
+              {t("Modèle", "Template")}{" "}
               <Link href={`/modeles/${heroTemplate.id}`} className="text-foreground underline-offset-4 hover:underline">
-                {heroTemplate.name}
+                {td(lang, heroTemplate.name)}
               </Link>
-              , avec un texte d'exemple.
+              {t(", avec un texte d'exemple.", ", with sample text.")}
             </p>
           </div>
         </section>
@@ -99,8 +100,8 @@ export default async function HomePage() {
         {/* Événements : petites cartes avec le nombre de modèles */}
         <section className="mx-auto max-w-6xl px-5 py-10 lg:py-28">
           <div className="mb-8 lg:mb-12 max-w-xl">
-            <h2 className="text-3xl sm:text-5xl">Pour quel événement ?</h2>
-            <p className="text-muted-foreground mt-4">Chaque type d&apos;événement a ses textes d&apos;exemple, ses designs et son tarif.</p>
+            <h2 className="text-3xl sm:text-5xl">{t("Pour quel événement ?", "For which event?")}</h2>
+            <p className="text-muted-foreground mt-4">{t("Chaque type d'événement a ses textes d'exemple, ses designs et son tarif.", "Each type of event has its own sample text, designs and pricing.")}</p>
           </div>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
             {CATEGORIES.map((c) => {
@@ -112,9 +113,9 @@ export default async function HomePage() {
                   className="bg-card hover:border-primary/60 focus-visible:border-primary group flex flex-col items-center gap-3 rounded-xl border p-4 text-center sm:p-6 outline-none transition-colors"
                 >
                   <CategoryIcon name={c.icon} className="text-primary size-7" />
-                  <span className="font-medium">{c.label}</span>
+                  <span className="font-medium">{td(lang, c.label)}</span>
                   <span className="text-muted-foreground text-sm">
-                    {n} {n > 1 ? "modèles" : "modèle"}
+                    {n} {n > 1 ? t("modèles", "templates") : t("modèle", "template")}
                   </span>
                 </Link>
               );
@@ -127,14 +128,14 @@ export default async function HomePage() {
         {/* Designs */}
         <section className="mx-auto max-w-6xl px-5 py-10 lg:py-28">
           <div className="mb-8 lg:mb-12 flex flex-wrap items-end justify-between gap-4">
-            <h2 className="text-3xl sm:text-5xl">Nos designs</h2>
+            <h2 className="text-3xl sm:text-5xl">{t("Nos designs", "Our designs")}</h2>
             <Button asChild variant="outline">
-              <Link href="/modeles">Voir tous les modèles</Link>
+              <Link href="/modeles">{t("Voir tous les modèles", "See all templates")}</Link>
             </Button>
           </div>
           <div className="grid grid-cols-2 gap-x-3 gap-y-7 sm:gap-x-8 sm:gap-y-10 lg:grid-cols-3 lg:gap-y-14">
-            {featured.map((t) => (
-              <TemplateCard key={t.id} template={t} />
+            {featured.map((tpl) => (
+              <TemplateCard key={tpl.id} template={tpl} />
             ))}
           </div>
         </section>
@@ -143,7 +144,7 @@ export default async function HomePage() {
 
         {/* Étapes : une vraie séquence */}
         <section id="comment" className="mx-auto max-w-6xl scroll-mt-20 px-5 py-7 lg:py-28">
-          <h2 className="max-w-xl text-xl md:text-5xl">De l'idée au lien partagé, en quatre étapes.</h2>
+          <h2 className="max-w-xl text-xl md:text-5xl">{t("De l'idée au lien partagé, en quatre étapes.", "From idea to shared link, in four steps.")}</h2>
           <ol className="bg-card mt-4 divide-y rounded-2xl border md:hidden">
             {STEPS.map((s, i) => (
               <li key={s.title} className="flex items-start gap-3 px-4 py-3">
@@ -171,71 +172,71 @@ export default async function HomePage() {
         {/* Tarifs */}
         <section id="tarifs" className="mx-auto max-w-6xl scroll-mt-20 px-5 py-7 lg:py-28">
           <div className="mb-4 max-w-xl lg:mb-12">
-            <h2 className="text-xl md:text-5xl">Un prix, payé une seule fois.</h2>
+            <h2 className="text-xl md:text-5xl">{t("Un prix, payé une seule fois.", "One price, paid once.")}</h2>
             <p className="text-muted-foreground mt-1.5 text-[13px] leading-snug md:mt-4 md:text-base">
-              Le tarif dépend du type d'événement, de la formule et du nombre d'invités. Vous payez en dollars ou en francs congolais.
+              {t("Le tarif dépend du type d'événement, de la formule et du nombre d'invités. Vous payez en dollars ou en francs congolais.", "The price depends on the type of event, the plan and the number of guests. You pay in US dollars or Congolese francs.")}
             </p>
           </div>
           <div className="no-scrollbar -mx-5 flex snap-x snap-mandatory gap-3 overflow-x-auto px-5 pb-1 md:hidden">
-            {TIERS.map((t) => {
-              const info = TIER_INFO[t];
-              const highlighted = t === "standard";
+            {TIERS.map((tier) => {
+              const info = TIER_INFO[tier];
+              const highlighted = tier === "standard";
               return (
-                <div key={t} className={`bg-card flex w-[72%] shrink-0 snap-start flex-col rounded-2xl border p-4 ${highlighted ? "border-primary" : ""}`}>
+                <div key={tier} className={`bg-card flex w-[72%] shrink-0 snap-start flex-col rounded-2xl border p-4 ${highlighted ? "border-primary" : ""}`}>
                   <div className="flex items-center justify-between gap-2">
-                    <p className="font-serif text-xl leading-none font-semibold">{info.label}</p>
-                    {highlighted && <Badge className="px-1.5 py-0 text-[10px]">Le plus choisi</Badge>}
+                    <p className="font-serif text-xl leading-none font-semibold">{td(lang, info.label)}</p>
+                    {highlighted && <Badge className="px-1.5 py-0 text-[10px]">{t("Le plus choisi", "Most popular")}</Badge>}
                   </div>
                   <p className="mt-2">
-                    <span className="text-muted-foreground text-xs">dès </span>
-                    <span className="numeral font-serif text-3xl leading-none">{formatUsdCents(minPriceForTier(t))}</span>
+                    <span className="text-muted-foreground text-xs">{t("dès", "from")} </span>
+                    <span className="numeral font-serif text-3xl leading-none">{formatUsdCents(minPriceForTier(tier))}</span>
                   </p>
-                  <p className="text-muted-foreground text-[11px]">pour {BASE_GUESTS} invités</p>
+                  <p className="text-muted-foreground text-[11px]">{t(`pour ${BASE_GUESTS} invités`, `for ${BASE_GUESTS} guests`)}</p>
                   <ul className="mt-3 space-y-1.5 text-[13px] leading-snug">
                     {info.features.map((f) => (
                       <li key={f} className="flex items-start gap-2">
                         <Check className="text-primary mt-0.5 size-3.5 shrink-0" />
-                        <span>{f}</span>
+                        <span>{td(lang, f)}</span>
                       </li>
                     ))}
                   </ul>
                   <Button asChild size="sm" variant={highlighted ? "default" : "outline"} className="mt-auto w-full">
-                    <Link href="/modeles">Choisir un modèle</Link>
+                    <Link href="/modeles">{t("Choisir un modèle", "Choose a template")}</Link>
                   </Button>
                 </div>
               );
             })}
           </div>
           <div className="hidden gap-6 md:grid md:grid-cols-3">
-            {TIERS.map((t) => {
-              const info = TIER_INFO[t];
-              const highlighted = t === "standard";
+            {TIERS.map((tier) => {
+              const info = TIER_INFO[tier];
+              const highlighted = tier === "standard";
               return (
-                <Card key={t} className={highlighted ? "border-primary shadow-none" : "shadow-none"}>
+                <Card key={tier} className={highlighted ? "border-primary shadow-none" : "shadow-none"}>
                   <CardHeader>
                     <div className="flex items-center justify-between gap-2">
-                      <CardTitle className="font-serif text-3xl">{info.label}</CardTitle>
-                      {highlighted && <Badge>Le plus choisi</Badge>}
+                      <CardTitle className="font-serif text-3xl">{td(lang, info.label)}</CardTitle>
+                      {highlighted && <Badge>{t("Le plus choisi", "Most popular")}</Badge>}
                     </div>
-                    <CardDescription>{info.blurb}</CardDescription>
+                    <CardDescription>{td(lang, info.blurb)}</CardDescription>
                     <p className="pt-4">
-                      <span className="text-muted-foreground mr-1.5 text-sm">dès</span>
-                      <span className="numeral font-serif text-4xl sm:text-5xl">{formatUsdCents(minPriceForTier(t))}</span>
-                      <span className="text-muted-foreground ml-1.5 text-sm">pour {BASE_GUESTS} invités</span>
+                      <span className="text-muted-foreground mr-1.5 text-sm">{t("dès", "from")}</span>
+                      <span className="numeral font-serif text-4xl sm:text-5xl">{formatUsdCents(minPriceForTier(tier))}</span>
+                      <span className="text-muted-foreground ml-1.5 text-sm">{t(`pour ${BASE_GUESTS} invités`, `for ${BASE_GUESTS} guests`)}</span>
                     </p>
                   </CardHeader>
                   <CardContent>
                     <ul className="divide-y text-sm">
                       {info.features.map((f) => (
                         <li key={f} className="py-2.5">
-                          {f}
+                          {td(lang, f)}
                         </li>
                       ))}
                     </ul>
                   </CardContent>
                   <CardFooter>
                     <Button asChild variant={highlighted ? "default" : "outline"} className="w-full">
-                      <Link href="/modeles">Choisir un modèle</Link>
+                      <Link href="/modeles">{t("Choisir un modèle", "Choose a template")}</Link>
                     </Button>
                   </CardFooter>
                 </Card>
@@ -244,22 +245,22 @@ export default async function HomePage() {
           </div>
 
           <div className="mt-6 lg:mt-16">
-            <h3 className="font-serif text-lg md:text-3xl">Prix par événement</h3>
+            <h3 className="font-serif text-lg md:text-3xl">{t("Prix par événement", "Price per event")}</h3>
             <p className="text-muted-foreground mt-1 mb-3 max-w-xl text-[13px] leading-snug md:mt-2 md:mb-6 md:text-sm">
-              Prix pour {BASE_GUESTS} invités. Chaque invité en plus s&apos;ajoute au prix, au tarif indiqué dans la dernière colonne.
+              {t(`Prix pour ${BASE_GUESTS} invités. Chaque invité en plus s'ajoute au prix, au tarif indiqué dans la dernière colonne.`, `Price for ${BASE_GUESTS} guests. Each additional guest is added to the price, at the rate shown in the last column.`)}
             </p>
             <ul className="divide-y rounded-xl border md:hidden">
               {CATEGORIES.map((c) => (
                 <li key={c.id} className="flex items-center justify-between gap-3 px-4 py-2.5">
                   <div className="min-w-0">
-                    <p className="text-sm font-medium">{c.label}</p>
-                    <p className="text-muted-foreground text-[10px]">+ {formatUsdCents(c.extraGuestCents)} / invité en plus</p>
+                    <p className="text-sm font-medium">{td(lang, c.label)}</p>
+                    <p className="text-muted-foreground text-[10px]">{t(`+ ${formatUsdCents(c.extraGuestCents)} / invité en plus`, `+ ${formatUsdCents(c.extraGuestCents)} / additional guest`)}</p>
                   </div>
                   <dl className="grid shrink-0 grid-cols-3 gap-3 text-right text-[13px]">
-                    {TIERS.map((t) => (
-                      <div key={t}>
-                        <dt className="text-muted-foreground text-[10px]">{TIER_INFO[t].label}</dt>
-                        <dd className="numeral">{formatUsdCents(c.prices[t])}</dd>
+                    {TIERS.map((tier) => (
+                      <div key={tier}>
+                        <dt className="text-muted-foreground text-[10px]">{td(lang, TIER_INFO[tier].label)}</dt>
+                        <dd className="numeral">{formatUsdCents(c.prices[tier])}</dd>
                       </div>
                     ))}
                   </dl>
@@ -270,22 +271,22 @@ export default async function HomePage() {
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Événement</TableHead>
-                    {TIERS.map((t) => (
-                      <TableHead key={t} className="text-right">
-                        {TIER_INFO[t].label}
+                    <TableHead>{t("Événement", "Event")}</TableHead>
+                    {TIERS.map((tier) => (
+                      <TableHead key={tier} className="text-right">
+                        {td(lang, TIER_INFO[tier].label)}
                       </TableHead>
                     ))}
-                    <TableHead className="text-right">Par invité en plus</TableHead>
+                    <TableHead className="text-right">{t("Par invité en plus", "Per additional guest")}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {CATEGORIES.map((c) => (
                     <TableRow key={c.id}>
-                      <TableCell className="font-medium">{c.label}</TableCell>
-                      {TIERS.map((t) => (
-                        <TableCell key={t} className="numeral text-right">
-                          {formatUsdCents(c.prices[t])}
+                      <TableCell className="font-medium">{td(lang, c.label)}</TableCell>
+                      {TIERS.map((tier) => (
+                        <TableCell key={tier} className="numeral text-right">
+                          {formatUsdCents(c.prices[tier])}
                         </TableCell>
                       ))}
                       <TableCell className="numeral text-muted-foreground text-right">{formatUsdCents(c.extraGuestCents)}</TableCell>
@@ -295,8 +296,10 @@ export default async function HomePage() {
               </Table>
             </div>
             <p className="text-muted-foreground mt-3 text-xs md:mt-4 md:text-sm">
-              Exemple : un mariage de 200 invités en formule Standard coûte {formatUsdCents(priceUsdCents("mariage", "standard", 200))}
-              {" "}({formatUsdCents(getCategory("mariage")!.prices.standard)} + 150 invités en plus).
+              {t(
+                `Exemple : un mariage de 200 invités en formule Standard coûte ${formatUsdCents(priceUsdCents("mariage", "standard", 200))} (${formatUsdCents(getCategory("mariage")!.prices.standard)} + 150 invités en plus).`,
+                `Example: a wedding with 200 guests on the Standard plan costs ${formatUsdCents(priceUsdCents("mariage", "standard", 200))} (${formatUsdCents(getCategory("mariage")!.prices.standard)} + 150 additional guests).`,
+              )}
             </p>
           </div>
         </section>
@@ -335,7 +338,7 @@ export default async function HomePage() {
 
         {/* FAQ */}
         <section id="faq" className="mx-auto grid max-w-6xl scroll-mt-20 gap-3 px-5 py-7 lg:grid-cols-[1fr_2fr] lg:gap-10 lg:py-28">
-          <h2 className="text-xl md:text-5xl">Questions fréquentes</h2>
+          <h2 className="text-xl md:text-5xl">{t("Questions fréquentes", "Frequently asked questions")}</h2>
           <Accordion type="single" collapsible className="bg-card rounded-2xl border px-4 md:border-0 md:border-t md:bg-transparent md:px-0">
             {FAQ.map((f) => (
               <AccordionItem key={f.q} value={f.q}>

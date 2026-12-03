@@ -4,26 +4,28 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ImageIcon, LayoutDashboard, Receipt, ScrollText, Settings2, ShieldAlert, SlidersHorizontal, Ticket, Users } from "lucide-react";
 
+import { useT } from "@/components/lang-provider";
 import { cn } from "@/lib/utils";
 
 const ITEMS = [
-  { href: "/admin", label: "Vue d'ensemble", icon: LayoutDashboard },
-  { href: "/admin/commandes", label: "Commandes", icon: Receipt },
-  { href: "/admin/utilisateurs", label: "Utilisateurs", icon: Users },
-  { href: "/admin/invitations", label: "Invitations", icon: Ticket },
-  { href: "/admin/reglages", label: "Réglages", icon: SlidersHorizontal },
-  { href: "/admin/photos", label: "Photos d'exemple", icon: ImageIcon },
-  { href: "/admin/moderation", label: "Modération", icon: ShieldAlert },
-  { href: "/admin/journal", label: "Journal", icon: ScrollText },
-  { href: "/admin/systeme", label: "Système", icon: Settings2 },
+  { href: "/admin", label: "Vue d'ensemble", en: "Overview", icon: LayoutDashboard },
+  { href: "/admin/commandes", label: "Commandes", en: "Orders", icon: Receipt },
+  { href: "/admin/utilisateurs", label: "Utilisateurs", en: "Users", icon: Users },
+  { href: "/admin/invitations", label: "Invitations", en: "Invitations", icon: Ticket },
+  { href: "/admin/reglages", label: "Réglages", en: "Settings", icon: SlidersHorizontal },
+  { href: "/admin/photos", label: "Photos d'exemple", en: "Sample photos", icon: ImageIcon },
+  { href: "/admin/moderation", label: "Modération", en: "Moderation", icon: ShieldAlert },
+  { href: "/admin/journal", label: "Journal", en: "Log", icon: ScrollText },
+  { href: "/admin/systeme", label: "Système", en: "System", icon: Settings2 },
 ] as const;
 
 export function AdminNav({ openReports, toRefund }: { openReports: number; toRefund: number }) {
+  const t = useT();
   const pathname = usePathname();
   const active = (href: string) => (href === "/admin" ? pathname === "/admin" : pathname.startsWith(href));
   return (
-    <nav aria-label="Administration" className="no-scrollbar bg-background/90 sticky top-[calc(3.5rem+env(safe-area-inset-top))] z-30 -mx-4 flex gap-1 overflow-x-auto border-b px-4 py-2 backdrop-blur lg:static lg:mx-0 lg:flex-col lg:gap-0.5 lg:border-0 lg:bg-transparent lg:p-0">
-      {ITEMS.map(({ href, label, icon: Icon }) => (
+    <nav aria-label={t("Administration", "Administration")} className="no-scrollbar bg-background/90 sticky top-[calc(3.5rem+env(safe-area-inset-top))] z-30 -mx-4 flex gap-1 overflow-x-auto border-b px-4 py-2 backdrop-blur lg:static lg:mx-0 lg:flex-col lg:gap-0.5 lg:border-0 lg:bg-transparent lg:p-0">
+      {ITEMS.map(({ href, label, en, icon: Icon }) => (
         <Link
           key={href}
           href={href}
@@ -34,7 +36,7 @@ export function AdminNav({ openReports, toRefund }: { openReports: number; toRef
           )}
         >
           <Icon className="size-4" />
-          {label}
+          {t(label, en)}
           {href === "/admin/commandes" && toRefund > 0 && (
             <span className="bg-destructive text-destructive-foreground ml-auto rounded-full px-1.5 text-[10px] leading-4 font-semibold">{toRefund}</span>
           )}

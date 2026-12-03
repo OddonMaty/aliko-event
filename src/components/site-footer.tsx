@@ -2,9 +2,11 @@ import Link from "next/link";
 
 import { Brand } from "@/components/brand";
 import { Separator } from "@/components/ui/separator";
-import { LEGAL_LINKS } from "@/lib/legal";
+import { getT } from "@/lib/i18n-server";
+import { legalLinks } from "@/lib/legal";
 
-export function SiteFooter() {
+export async function SiteFooter() {
+  const t = await getT();
   return (
     <footer className="mt-8 md:mt-12">
       <Separator />
@@ -12,35 +14,35 @@ export function SiteFooter() {
         <div className="space-y-4">
           <Brand />
           <p className="text-muted-foreground max-w-xs text-sm leading-relaxed">
-            Des invitations numériques pour vos mariages, anniversaires, baptêmes, conférences et réunions.
+            {t("Des invitations numériques pour vos mariages, anniversaires, baptêmes, conférences et réunions.", "Digital invitations for your weddings, birthdays, christenings, conferences and meetings.")}
           </p>
         </div>
-        <nav className="flex flex-col gap-3 text-sm" aria-label="Explorer">
-          <span className="font-serif text-lg">Explorer</span>
-          <Link href="/modeles" className="text-muted-foreground hover:text-foreground">Modèles</Link>
-          <Link href="/#tarifs" className="text-muted-foreground hover:text-foreground">Tarifs</Link>
-          <Link href="/#faq" className="text-muted-foreground hover:text-foreground">Questions fréquentes</Link>
+        <nav className="flex flex-col gap-3 text-sm" aria-label={t("Explorer", "Explore")}>
+          <span className="font-serif text-lg">{t("Explorer", "Explore")}</span>
+          <Link href="/modeles" className="text-muted-foreground hover:text-foreground">{t("Modèles", "Templates")}</Link>
+          <Link href="/#tarifs" className="text-muted-foreground hover:text-foreground">{t("Tarifs", "Pricing")}</Link>
+          <Link href="/#faq" className="text-muted-foreground hover:text-foreground">{t("Questions fréquentes", "FAQ")}</Link>
         </nav>
-        <nav className="flex flex-col gap-3 text-sm" aria-label="Compte">
-          <span className="font-serif text-lg">Mon compte</span>
-          <Link href="/connexion" className="text-muted-foreground hover:text-foreground">Se connecter</Link>
-          <Link href="/inscription" className="text-muted-foreground hover:text-foreground">Créer un compte</Link>
-          <Link href="/tableau-de-bord" className="text-muted-foreground hover:text-foreground">Mes invitations</Link>
+        <nav className="flex flex-col gap-3 text-sm" aria-label={t("Compte", "Account")}>
+          <span className="font-serif text-lg">{t("Mon compte", "My account")}</span>
+          <Link href="/connexion" className="text-muted-foreground hover:text-foreground">{t("Se connecter", "Sign in")}</Link>
+          <Link href="/inscription" className="text-muted-foreground hover:text-foreground">{t("Créer un compte", "Create an account")}</Link>
+          <Link href="/tableau-de-bord" className="text-muted-foreground hover:text-foreground">{t("Mes invitations", "My invitations")}</Link>
         </nav>
       </div>
       <Separator className="hidden md:block" />
       <div className="text-muted-foreground mx-auto flex max-w-6xl flex-col items-center justify-between gap-2 px-5 py-4 text-xs md:flex-row md:py-5">
         <p className="flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 text-center">
-          <span>© {new Date().getFullYear()} Aliko Event. Tous droits réservés.</span>
+          <span>© {new Date().getFullYear()} Aliko Event. {t("Tous droits réservés.", "All rights reserved.")}</span>
           <span>
-            Build by{" "}
+            {t("Build by", "Built by")}{" "}
             <a href="https://saotechagency.com" target="_blank" rel="noopener noreferrer" className="text-foreground underline-offset-4 hover:underline">
               Sao Tech Agency
             </a>
           </span>
         </p>
-        <nav aria-label="Informations légales" className="hidden flex-wrap justify-center gap-x-5 gap-y-1 md:flex">
-          {LEGAL_LINKS.map((l) => (
+        <nav aria-label={t("Informations légales", "Legal information")} className="hidden flex-wrap justify-center gap-x-5 gap-y-1 md:flex">
+          {legalLinks(t).map((l) => (
             <Link key={l.href} href={l.href} className="hover:text-foreground">
               {l.label}
             </Link>

@@ -12,22 +12,29 @@ import { Card, CardContent } from "@/components/ui/card";
 import { requireUser } from "@/lib/auth";
 import { getCategory, TIER_INFO, type Tier } from "@/lib/catalog";
 import { q } from "@/lib/db";
+import { getT } from "@/lib/i18n-server";
+import { td, type T } from "@/lib/i18n";
 import { lastOnlineDay, parseStoredContent } from "@/lib/invitations";
 import { getTemplate } from "@/lib/templates";
 import { formatDateFr } from "@/lib/utils";
 import { deleteMyInvitation } from "./actions";
 
-export const metadata: Metadata = { title: "Mes invitations", robots: { index: false } };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT();
+  return { title: t("Mes invitations", "My invitations"), robots: { index: false } };
+}
 
-const STATUS: Record<string, { label: string; variant: "default" | "secondary" | "outline" | "destructive" | "success" }> = {
-  awaiting_payment: { label: "Paiement en attente", variant: "outline" },
-  draft: { label: "Brouillon", variant: "secondary" },
-  published: { label: "Publiée", variant: "success" },
-  suspended: { label: "Suspendue", variant: "destructive" },
-  archived: { label: "Archivée", variant: "outline" },
-};
+const statusOf = (t: T): Record<string, { label: string; variant: "default" | "secondary" | "outline" | "destructive" | "success" }> => ({
+  awaiting_payment: { label: t("Paiement en attente", "Payment pending"), variant: "outline" },
+  draft: { label: t("Brouillon", "Draft"), variant: "secondary" },
+  published: { label: t("Publiée", "Published"), variant: "success" },
+  suspended: { label: t("Suspendue", "Suspended"), variant: "destructive" },
+  archived: { label: t("Archivée", "Archived"), variant: "outline" },
+});
 
 export default async function DashboardPage() {
+  const t = await getT();
+  const STATUS = statusOf(t);
   const user = await requireUser("/tableau-de-bord");
   const rows = await q<{
     id: string; slug: string; template_id: string; category: string; tier: Tier; status: string; content: unknown;
@@ -43,18 +50,18 @@ export default async function DashboardPage() {
       <main className="mx-auto max-w-4xl px-4 py-6 md:py-12">
         <div className="mb-8 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h1 className="text-3xl font-semibold">Mes invitations</h1>
-            <p className="text-muted-foreground mt-1 text-sm">Bonjour {user.name}.</p>
+            <h1 className="text-3xl font-semibold">{t("Mes invitations", "My invitations")}</h1>
+            <p className="text-muted-foreground mt-1 text-sm">{t("Bonjour", "Hello")} {user.name}.</p>
           </div>
           <div className="hidden items-center gap-2 md:flex">
             {user.role === "admin" && (
               <Button asChild variant="outline" size="sm">
-                <Link href="/admin">Administration</Link>
+                <Link href="/admin">{t("Administration", "Administration")}</Link>
               </Button>
             )}
             <Button asChild>
               <Link href="/modeles">
-                <Plus /> Nouvelle invitation
+                <Plus /> {t("Nouvelle invitation", "New invitation")}
               </Link>
             </Button>
             <LogoutButton />
@@ -64,16 +71,16 @@ export default async function DashboardPage() {
         {/* Bouton d'action flottant (téléphone) */}
         <Button asChild size="lg" className="fixed right-4 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-30 h-14 rounded-full px-5 shadow-lg md:hidden">
           <Link href="/modeles">
-            <Plus /> Nouvelle invitation
+            <Plus /> {t("Nouvelle invitation", "New invitation")}
           </Link>
         </Button>
 
         {rows.length === 0 ? (
           <Card>
             <CardContent className="py-14 text-center">
-              <p className="mb-4 font-serif text-xl">Vous n'avez pas encore d'invitation.</p>
+              <p className="mb-4 font-serif text-xl">{t("Vous n'avez pas encore d'invitation.", "You don't have any invitations yet.")}</p>
               <Button asChild>
-                <Link href="/modeles">Choisir un design</Link>
+                <Link href="/modeles">{t("Choisir un design", "Choose a design")}</Link>
               </Button>
             </CardContent>
           </Card>
@@ -92,19 +99,19 @@ export default async function DashboardPage() {
                         <Badge variant={st.variant}>{st.label}</Badge>
                       </div>
                       <p className="text-muted-foreground text-sm">
-                        {getCategory(r.category)?.label} · {getTemplate(r.template_id)?.name} · {TIER_INFO[r.tier].label}
-                        {content.date ? ` · ${formatDateFr(content.date, "long")}` : ""}
+                        {td(t.lang, getCategory(r.category)?.label ?? "")} · {td(t.lang, getTemplate(r.template_id)?.name ?? "")} · {td(t.lang, TIER_INFO[r.tier].label)}
+                        {content.date ? ` · ${formatDateFr(content.date, "long", t.lang)}` : ""}
                       </p>
                       {r.status !== "awaiting_payment" && (
                         <p className="text-muted-foreground text-xs">
-                          {r.rsvp_count} réponse(s)
-                          {content.date && lastOnlineDay(content.date) ? ` · en ligne jusqu'au ${formatDateFr(lastOnlineDay(content.date)!, "long")}` : ""}
+                          {r.rsvp_count} {t("réponse(s)", "RSVP(s)")}
+                          {content.date && lastOnlineDay(content.date) ? ` · ${t("en ligne jusqu'au", "online until")} ${formatDateFr(lastOnlineDay(content.date)!, "long", t.lang)}` : ""}
                         </p>
                       )}
                     </div>
                     <div className="flex w-full gap-2 sm:w-auto">
                       <Button asChild variant={r.status === "awaiting_payment" ? "outline" : "default"} size="sm" className="flex-1 sm:flex-none">
-                        <Link href={href}>{r.status === "awaiting_payment" ? "Voir le paiement" : "Gérer"}</Link>
+                        <Link href={href}>{r.status === "awaiting_payment" ? t("Voir le paiement", "View payment") : t("Gérer", "Manage")}</Link>
                       </Button>
                       {r.status !== "suspended" && (
                       <form action={deleteMyInvitation}>
@@ -115,11 +122,11 @@ export default async function DashboardPage() {
                           className="text-destructive hover:text-destructive"
                           message={
                             r.status === "awaiting_payment"
-                              ? "Annuler cette commande et supprimer l'invitation ?"
-                              : "Supprimer définitivement cette invitation, ses réponses, invités et photos ? Le lien partagé ne fonctionnera plus. Cette action est irréversible et n'ouvre pas droit à un remboursement."
+                              ? t("Annuler cette commande et supprimer l'invitation ?", "Cancel this order and delete the invitation?")
+                              : t("Supprimer définitivement cette invitation, ses réponses, invités et photos ? Le lien partagé ne fonctionnera plus. Cette action est irréversible et n'ouvre pas droit à un remboursement.", "Permanently delete this invitation, its RSVPs, guests and photos? The shared link will stop working. This action is irreversible and does not entitle you to a refund.")
                           }
                         >
-                          {r.status === "awaiting_payment" ? "Annuler" : "Supprimer"}
+                          {r.status === "awaiting_payment" ? t("Annuler", "Cancel") : t("Supprimer", "Delete")}
                         </ConfirmButton>
                       </form>
                       )}

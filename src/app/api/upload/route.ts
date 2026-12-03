@@ -3,6 +3,7 @@ import { put } from "@vercel/blob";
 
 import { requireApiUser } from "@/lib/auth";
 import { handle, json } from "@/lib/http";
+import { getT } from "@/lib/i18n-server";
 import { getOwnedInvitation } from "@/lib/invitations";
 import { assertSameOrigin, HttpError, rateLimit } from "@/lib/security";
 
@@ -22,8 +23,9 @@ function detectType(b: Uint8Array): { mime: string; ext: string } | null {
 
 export const POST = handle(async (req) => {
   assertSameOrigin(req);
+  const t = await getT();
   if (!process.env.BLOB_READ_WRITE_TOKEN) {
-    throw new HttpError(503, "Stockage des photos non configuré (BLOB_READ_WRITE_TOKEN manquant)");
+    throw new HttpError(503, t("Stockage des photos non configuré (BLOB_READ_WRITE_TOKEN manquant)", "Photo storage is not configured (BLOB_READ_WRITE_TOKEN missing)"));
   }
   const user = await requireApiUser();
   await rateLimit(`upload:${user.id}`, 40, 3600);
@@ -31,15 +33,15 @@ export const POST = handle(async (req) => {
   const form = await req.formData();
   const file = form.get("file");
   const invitationId = String(form.get("invitationId") ?? "");
-  if (!(file instanceof File)) throw new HttpError(400, "Fichier manquant");
-  if (file.size === 0 || file.size > MAX_BYTES) throw new HttpError(400, "Image trop lourde (4 Mo maximum)");
+  if (!(file instanceof File)) throw new HttpError(400, t("Fichier manquant", "Missing file"));
+  if (file.size === 0 || file.size > MAX_BYTES) throw new HttpError(400, t("Image trop lourde (4 Mo maximum)", "Image too large (4 MB maximum)"));
 
   const inv = await getOwnedInvitation(invitationId, user.id);
-  if (inv.status !== "draft" && inv.status !== "published") throw new HttpError(403, "Téléversement impossible");
+  if (inv.status !== "draft" && inv.status !== "published") throw new HttpError(403, t("Téléversement impossible", "Upload failed"));
 
   const bytes = new Uint8Array(await file.arrayBuffer());
   const type = detectType(bytes); // on ne se fie pas au type annoncé par le navigateur
-  if (!type) throw new HttpError(400, "Format non supporté (JPEG, PNG ou WebP)");
+  if (!type) throw new HttpError(400, t("Format non supporté (JPEG, PNG ou WebP)", "Unsupported format (JPEG, PNG or WebP)"));
 
   const blob = await put(`inv/${inv.id}/${randomUUID()}.${type.ext}`, Buffer.from(bytes), {
     access: "public",
