@@ -1,0 +1,31 @@
+import bcrypt from "bcryptjs";
+import { z } from "zod";
+
+import { issueToken } from "@/lib/auth";
+import { q } from "@/lib/db";
+import { handle, json, readJson } from "@/lib/http";
+import { getT } from "@/lib/i18n-server";
+import { clientIp, HttpError, rateLimit } from "@/lib/security";
+
+const DUMMY_HASH = bcrypt.hashSync("aliko-dummy-password", 11);
+
+// Connexion de l'app mobile : renvoie un jeton à envoyer en « Authorization: Bearer ».
+export const POST = handle(async (req) => {
+  const ip = clientIp(req);
+  const t = await getT();
+  const body = z
+    .object({ email: z.string().trim().toLowerCase().email(t("Email invalide", "Invalid email")).max(160), password: z.string().min(1).max(128) })
+    .parse(await readJson(req));
+
+  await rateLimit(`login-ip:${ip}`, 30, 900);
+  await rateLimit(`login-email:${body.email}`, 8, 900);
+
+  const rows = await q<{ id: string; email: string; name: string; role: string; lang: string; password_hash: string; disabled_at: string | null }>`
+    SELECT id, email, name, role, lang, password_hash, disabled_at FROM users WHERE lower(email) = ${body.email}`;
+  const user = rows[0];
+  const ok = await bcrypt.compare(body.password, user?.password_hash ?? DUMMY_HASH);
+  if (!user || !ok) throw new HttpError(401, t("Email ou mot de passe incorrect", "Incorrect email or password"));
+  if (user.disabled_at) throw new HttpError(403, t("Ce compte est suspendu. Contactez le support.", "This account is suspended. Please contact support."));
+
+  return json({ token: await issueToken(user.id), user: { id: user.id, email: user.email, name: user.name, lang: user.lang } });
+});

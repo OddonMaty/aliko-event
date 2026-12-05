@@ -1,4 +1,4 @@
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { SignJWT, jwtVerify } from "jose";
 import { q } from "./db";
@@ -22,13 +22,28 @@ export interface SessionUser {
   lang: "fr" | "en";
 }
 
-export async function createSession(userId: string) {
-  const token = await new SignJWT({})
+/** Jeton signé : session complète (30 j) ou jeton de passage à usage court (« handoff », 2 min). */
+export async function issueToken(userId: string, purpose?: "handoff"): Promise<string> {
+  return new SignJWT(purpose ? { purpose } : {})
     .setProtectedHeader({ alg: "HS256" })
     .setSubject(userId)
     .setIssuedAt()
-    .setExpirationTime(`${MAX_AGE}s`)
+    .setExpirationTime(purpose ? "120s" : `${MAX_AGE}s`)
     .sign(secretKey());
+}
+
+/** Vérifie un jeton de passage et renvoie l'identifiant de l'utilisateur. */
+export async function verifyHandoff(token: string): Promise<string | null> {
+  try {
+    const { payload } = await jwtVerify(token, secretKey(), { algorithms: ["HS256"] });
+    return payload.purpose === "handoff" && payload.sub ? payload.sub : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function createSession(userId: string) {
+  const token = await issueToken(userId);
   const jar = await cookies();
   jar.set(COOKIE, token, {
     httpOnly: true,
@@ -46,11 +61,14 @@ export async function destroySession() {
 
 export async function getCurrentUser(): Promise<SessionUser | null> {
   const jar = await cookies();
-  const token = jar.get(COOKIE)?.value;
+  // L'app mobile envoie « Authorization: Bearer <jeton> » ; le site utilise le cookie.
+  const auth = (await headers()).get("authorization");
+  const bearer = auth?.toLowerCase().startsWith("bearer ") ? auth.slice(7).trim() : undefined;
+  const token = bearer || jar.get(COOKIE)?.value;
   if (!token) return null;
   try {
     const { payload } = await jwtVerify(token, secretKey(), { algorithms: ["HS256"] });
-    if (!payload.sub) return null;
+    if (!payload.sub || payload.purpose) return null;
     const rows = await q<SessionUser>`SELECT id, email, name, role, lang FROM users WHERE id = ${payload.sub} AND disabled_at IS NULL`;
     return rows[0] ?? null;
   } catch {
