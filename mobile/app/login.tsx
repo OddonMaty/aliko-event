@@ -6,6 +6,7 @@ import { api, API_URL, setToken } from "../lib/api";
 import { C } from "../lib/theme";
 
 export default function Login() {
+  useTheme();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
@@ -43,7 +44,7 @@ export default function Login() {
   );
 }
 
-const s = StyleSheet.create({
+const s = themed(() => StyleSheet.create({
   wrap: { flex: 1, backgroundColor: C.bg, padding: 24, justifyContent: "center", gap: 12 },
   seal: { alignSelf: "center", width: 72, height: 72, borderRadius: 36, backgroundColor: C.gold, alignItems: "center", justifyContent: "center" },
   sealT: { color: C.bg, fontSize: 26, fontWeight: "800" },
@@ -54,4 +55,4 @@ const s = StyleSheet.create({
   btnT: { color: C.bg, fontWeight: "700" },
   err: { color: C.bad },
   link: { color: C.gold, textAlign: "center", marginTop: 8 },
-});
+}));

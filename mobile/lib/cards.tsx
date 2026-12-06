@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { API_URL, CatalogEvent, CatalogTemplate, usd } from "./api";
-import { C, R } from "./theme";
+import { C, R, themed, useTheme } from "./theme";
 import { fmtDate } from "./ui";
 
 export const CARD_W = 140;
@@ -70,7 +70,7 @@ function ScrollRow({ children }: { children: React.ReactNode }) {
   );
 }
 
-const s = StyleSheet.create({
+const s = themed(() => StyleSheet.create({
   img: { borderRadius: R.card, overflow: "hidden", borderWidth: 1, borderColor: C.border },
   name: { color: C.text, fontSize: 13, fontWeight: "600", marginTop: 6 },
   sub: { color: C.muted, fontSize: 11, marginTop: 1 },
@@ -80,4 +80,4 @@ const s = StyleSheet.create({
   caption: { color: C.muted, fontSize: 12, marginTop: 1 },
   more: { color: C.gold, fontSize: 13, fontWeight: "600" },
   grid: { flexDirection: "row", flexWrap: "wrap", gap: 14, paddingHorizontal: 16 },
-});
+}));

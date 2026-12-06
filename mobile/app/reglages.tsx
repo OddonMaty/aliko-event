@@ -1,0 +1,80 @@
+import { Ionicons } from "@expo/vector-icons";
+import Constants from "expo-constants";
+import { ComponentProps } from "react";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+
+import { openWeb } from "../lib/data";
+import { C, Mode, themed, useTheme } from "../lib/theme";
+import { Card } from "../lib/ui";
+
+type IconName = ComponentProps<typeof Ionicons>["name"];
+
+const MODES: { mode: Mode; label: string; hint: string; icon: IconName }[] = [
+  { mode: "dark", label: "Sombre", hint: "Fond noir, accents or", icon: "moon-outline" },
+  { mode: "light", label: "Clair", hint: "Fond crème, texte foncé", icon: "sunny-outline" },
+  { mode: "auto", label: "Automatique", hint: "Suit le réglage du téléphone", icon: "phone-portrait-outline" },
+];
+
+const LEGAL: { icon: IconName; label: string; path: string }[] = [
+  { icon: "document-text-outline", label: "Conditions d'utilisation", path: "/cgu" },
+  { icon: "shield-checkmark-outline", label: "Confidentialité", path: "/confidentialite" },
+  { icon: "return-down-back-outline", label: "Remboursement", path: "/remboursement" },
+];
+
+// Paramètres de l'application (≠ Compte) : apparence, informations légales, à propos.
+export default function Reglages() {
+  const { mode, setMode } = useTheme();
+  const version = Constants.expoConfig?.version ?? "1.0.0";
+  return (
+    <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 16, gap: 12 }}>
+      <Text style={s.h2}>Apparence</Text>
+      <Card style={{ padding: 0 }}>
+        {MODES.map((m, i) => (
+          <Pressable key={m.mode} style={[s.row, i > 0 && s.sep]} onPress={() => setMode(m.mode)} accessibilityRole="radio" accessibilityState={{ selected: mode === m.mode }}>
+            <Ionicons name={m.icon} size={20} color={C.gold} />
+            <View style={{ flex: 1 }}>
+              <Text style={s.label}>{m.label}</Text>
+              <Text style={s.hint}>{m.hint}</Text>
+            </View>
+            <Ionicons name={mode === m.mode ? "radio-button-on" : "radio-button-off"} size={22} color={mode === m.mode ? C.gold : C.muted} />
+          </Pressable>
+        ))}
+      </Card>
+
+      <Text style={s.h2}>Informations légales</Text>
+      <Card style={{ padding: 0 }}>
+        {LEGAL.map((l, i) => (
+          <Pressable key={l.path} style={[s.row, i > 0 && s.sep]} onPress={() => openWeb(l.path, l.label)}>
+            <Ionicons name={l.icon} size={20} color={C.gold} />
+            <Text style={[s.label, { flex: 1 }]} numberOfLines={1}>{l.label}</Text>
+            <Ionicons name="chevron-forward" size={18} color={C.muted} />
+          </Pressable>
+        ))}
+      </Card>
+
+      <Text style={s.h2}>À propos</Text>
+      <Card style={{ padding: 0 }}>
+        <Pressable style={s.row} onPress={() => openWeb("/", "Aliko Event")}>
+          <Ionicons name="globe-outline" size={20} color={C.gold} />
+          <Text style={[s.label, { flex: 1 }]}>Ouvrir le site Aliko Event</Text>
+          <Ionicons name="chevron-forward" size={18} color={C.muted} />
+        </Pressable>
+        <View style={[s.row, s.sep]}>
+          <Ionicons name="information-circle-outline" size={20} color={C.gold} />
+          <Text style={[s.label, { flex: 1 }]}>Version de l'application</Text>
+          <Text style={s.hint}>{version}</Text>
+        </View>
+      </Card>
+      <Text style={s.foot}>Aliko Event · Build by Sao Tech Agency</Text>
+    </ScrollView>
+  );
+}
+
+const s = themed(() => StyleSheet.create({
+  h2: { color: C.text, fontSize: 15, fontWeight: "700", marginTop: 4 },
+  row: { flexDirection: "row", alignItems: "center", gap: 12, padding: 14 },
+  sep: { borderTopWidth: 1, borderTopColor: C.border },
+  label: { color: C.text, fontSize: 14 },
+  hint: { color: C.muted, fontSize: 12, marginTop: 1 },
+  foot: { color: C.muted, fontSize: 11, textAlign: "center", marginTop: 8 },
+}));

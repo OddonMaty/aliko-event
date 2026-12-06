@@ -3,7 +3,7 @@ import { ReactNode } from "react";
 import { Image, Pressable, StyleSheet, Text, View, ViewStyle } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { C, R } from "./theme";
+import { C, R, themed, useTheme } from "./theme";
 
 const MONTHS = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
 
@@ -66,7 +66,7 @@ export function Empty({ title, text }: { title: string; text?: string }) {
   );
 }
 
-const s = StyleSheet.create({
+const s = themed(() => StyleSheet.create({
   logo: { width: 38, height: 38, borderRadius: 19 },
   gear: { width: 38, height: 38, borderRadius: 19, backgroundColor: C.card, borderWidth: 1, borderColor: C.border, alignItems: "center", justifyContent: "center" },
   header: { flexDirection: "row", alignItems: "center", paddingHorizontal: 16, paddingBottom: 10, gap: 12 },
@@ -78,4 +78,4 @@ const s = StyleSheet.create({
   btnGhost: { borderColor: C.gold, borderWidth: 1 },
   btnT: { fontSize: 14, fontWeight: "700" },
   pill: { borderWidth: 1, borderRadius: R.pill, paddingHorizontal: 8, paddingVertical: 2, fontSize: 11, overflow: "hidden" },
-});
+}));

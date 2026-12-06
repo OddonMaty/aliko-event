@@ -9,6 +9,7 @@ import { Button, Card, Empty, fmtDate, Pill } from "../lib/ui";
 
 // Mes invitations : celles que j'ai achetées, à contrôler ou modifier.
 export default function MesInvitations() {
+  useTheme();
   const { items, error, refreshing, refresh, loading } = useInvitations();
   if (loading) return <View style={{ flex: 1, backgroundColor: C.bg, justifyContent: "center" }}><ActivityIndicator color={C.gold} /></View>;
   return (
@@ -40,8 +41,8 @@ export default function MesInvitations() {
   );
 }
 
-const s = StyleSheet.create({
+const s = themed(() => StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", gap: 8 },
   t: { color: C.text, fontSize: 15, fontWeight: "600" },
   m: { color: C.muted, fontSize: 12, marginTop: 2 },
-});
+}));

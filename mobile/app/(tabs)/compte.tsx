@@ -1,18 +1,16 @@
 import { Ionicons } from "@expo/vector-icons";
-import type { ComponentProps } from "react";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import { Alert, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { api, clearToken } from "../../lib/api";
-import { openWeb, useInvitations } from "../../lib/data";
+import { useInvitations } from "../../lib/data";
 import { C, R } from "../../lib/theme";
 import { Card, ScreenHeader } from "../../lib/ui";
 
-type IconName = ComponentProps<typeof Ionicons>["name"];
-
-// Compte : mon profil, mon activité, les paramètres et la déconnexion.
+// Compte : mon profil, mon activité, mes achats et la déconnexion.
 export default function Compte() {
+  useTheme();
   const { items, refreshing, refresh } = useInvitations();
   const [user, setUser] = useState<{ name: string; email: string } | null>(null);
   useEffect(() => {
@@ -22,13 +20,6 @@ export default function Compte() {
   const list = items ?? [];
   const guests = list.reduce((n, i) => n + i.guestCount, 0);
   const rsvps = list.reduce((n, i) => n + i.rsvpCount, 0);
-
-  const links: { icon: IconName; label: string; path: string }[] = [
-    { icon: "document-text-outline", label: "Conditions d'utilisation", path: "/cgu" },
-    { icon: "shield-checkmark-outline", label: "Confidentialité", path: "/confidentialite" },
-    { icon: "return-down-back-outline", label: "Remboursement", path: "/remboursement" },
-    { icon: "globe-outline", label: "Ouvrir le site Aliko Event", path: "/" },
-  ];
 
   function logout() {
     Alert.alert("Déconnexion", "Voulez-vous vous déconnecter ?", [
@@ -74,17 +65,6 @@ export default function Compte() {
           </Pressable>
         </Card>
 
-        <Text style={s.h2}>Paramètres</Text>
-        <Card style={{ padding: 0 }}>
-          {links.map((l, idx) => (
-            <Pressable key={l.path} style={[s.link, idx > 0 && { borderTopWidth: 1, borderTopColor: C.border }]} onPress={() => openWeb(l.path, l.label)}>
-              <Ionicons name={l.icon} size={20} color={C.gold} />
-              <Text style={s.linkT} numberOfLines={1}>{l.label}</Text>
-              <Ionicons name="chevron-forward" size={18} color={C.muted} />
-            </Pressable>
-          ))}
-        </Card>
-
         <Pressable style={s.logout} onPress={logout}>
           <Ionicons name="log-out-outline" size={20} color={C.bad} />
           <Text style={{ color: C.bad, fontWeight: "600" }}>Se déconnecter</Text>
@@ -105,7 +85,7 @@ function Stat({ value, label }: { value: number; label: string }) {
   );
 }
 
-const s = StyleSheet.create({
+const s = themed(() => StyleSheet.create({
   profile: { flexDirection: "row", alignItems: "center", gap: 12 },
   avatar: { width: 46, height: 46, borderRadius: 23, backgroundColor: C.gold, alignItems: "center", justifyContent: "center" },
   avatarT: { color: C.bg, fontSize: 18, fontWeight: "800" },
@@ -121,4 +101,4 @@ const s = StyleSheet.create({
   linkT: { flex: 1, color: C.text, fontSize: 14 },
   logout: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, padding: 12 },
   foot: { color: C.muted, fontSize: 11, textAlign: "center", marginTop: 8 },
-});
+}));

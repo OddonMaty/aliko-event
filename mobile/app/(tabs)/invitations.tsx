@@ -1,5 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
-import { useLocalSearchParams } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
@@ -12,6 +12,7 @@ import { Card, ScreenHeader } from "../../lib/ui";
 
 // Invitations : les modèles par type d'événement, puis les tarifs.
 export default function Invitations() {
+  useTheme();
   const { catalog, error, reload } = useCatalog();
   const params = useLocalSearchParams<{ cat?: string }>();
   const [cat, setCat] = useState("");
@@ -19,7 +20,7 @@ export default function Invitations() {
 
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
-      <ScreenHeader title="Invitations" subtitle="Choisissez un modèle, payez, personnalisez" />
+      <ScreenHeader title="Invitations" subtitle="Choisissez un modèle, payez, personnalisez" onSettings={() => router.push("/reglages")} />
       {!catalog ? (
         error ? (
           <Pressable onPress={reload} style={{ padding: 24, alignItems: "center", gap: 6 }}>
@@ -82,7 +83,7 @@ export default function Invitations() {
   );
 }
 
-const s = StyleSheet.create({
+const s = themed(() => StyleSheet.create({
   chip: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: R.pill, borderWidth: 1, borderColor: C.border, backgroundColor: C.card },
   chipOn: { backgroundColor: C.gold, borderColor: C.gold },
   chipT: { color: C.text, fontSize: 13 },
@@ -93,4 +94,4 @@ const s = StyleSheet.create({
   price: { color: C.gold, fontSize: 15, fontWeight: "700" },
   feat: { flexDirection: "row", alignItems: "center", gap: 6 },
   featT: { color: C.text, fontSize: 12, flex: 1 },
-});
+}));

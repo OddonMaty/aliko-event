@@ -19,6 +19,7 @@ const ATT: Record<string, string> = { yes: "Présent", no: "Absent", maybe: "Peu
 const ATT_TONE: Record<string, "ok" | "muted"> = { yes: "ok", no: "muted", maybe: "muted" };
 
 export default function InvitationScreen() {
+  useTheme();
   const { id } = useLocalSearchParams<{ id: string }>();
   const [d, setD] = useState<Detail | null>(null);
   const [names, setNames] = useState("");
@@ -141,7 +142,7 @@ function Stat({ value, label }: { value: string | number; label: string }) {
   );
 }
 
-const s = StyleSheet.create({
+const s = themed(() => StyleSheet.create({
   center: { flex: 1, backgroundColor: C.bg, justifyContent: "center" },
   titleRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   dateRow: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 2 },
@@ -157,4 +158,4 @@ const s = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", gap: 6 },
   name: { color: C.text, fontSize: 14, fontWeight: "600" },
   icon: { padding: 6 },
-});
+}));

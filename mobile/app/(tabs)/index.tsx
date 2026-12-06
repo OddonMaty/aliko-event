@@ -9,11 +9,12 @@ import { ScreenHeader } from "../../lib/ui";
 
 // Accueil : un aperçu des services — invitations par type d'événement, puis événements par genre.
 export default function Home() {
+  useTheme();
   const { catalog, error, reload } = useCatalog();
 
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
-      <ScreenHeader logo title="Aliko Event" subtitle="Invitations et billets pour vos événements" onSettings={() => router.push("/compte")} />
+      <ScreenHeader logo title="Aliko Event" subtitle="Invitations et billets pour vos événements" onSettings={() => router.push("/reglages")} />
       <ScrollView contentContainerStyle={{ paddingBottom: 28, gap: 24 }}>
         {!catalog && !error && <ActivityIndicator color={C.gold} style={{ marginTop: 40 }} />}
         {!!error && !catalog && (
@@ -55,6 +56,6 @@ export default function Home() {
   );
 }
 
-const s = StyleSheet.create({
+const s = themed(() => StyleSheet.create({
   group: { color: C.gold, fontSize: 13, fontWeight: "700", paddingHorizontal: 16, letterSpacing: 0.5 },
-});
+}));

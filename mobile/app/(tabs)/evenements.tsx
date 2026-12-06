@@ -1,4 +1,4 @@
-import { useLocalSearchParams } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
@@ -10,6 +10,7 @@ import { ScreenHeader } from "../../lib/ui";
 
 // Événements : concerts, soirées, festivals… par genre (billetterie bientôt ouverte).
 export default function Evenements() {
+  useTheme();
   const { catalog, error, reload } = useCatalog();
   const params = useLocalSearchParams<{ kind?: string }>();
   const [kind, setKind] = useState("");
@@ -17,7 +18,7 @@ export default function Evenements() {
 
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
-      <ScreenHeader title="Événements" subtitle="Concerts, soirées, conférences" />
+      <ScreenHeader title="Événements" subtitle="Concerts, soirées, conférences" onSettings={() => router.push("/reglages")} />
       {!catalog ? (
         error ? (
           <Pressable onPress={reload} style={{ padding: 24, alignItems: "center", gap: 6 }}>
@@ -55,8 +56,8 @@ export default function Evenements() {
   );
 }
 
-const s = StyleSheet.create({
+const s = themed(() => StyleSheet.create({
   chip: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: R.pill, borderWidth: 1, borderColor: C.border, backgroundColor: C.card },
   chipOn: { backgroundColor: C.gold, borderColor: C.gold },
   chipT: { color: C.text, fontSize: 13 },
-});
+}));
