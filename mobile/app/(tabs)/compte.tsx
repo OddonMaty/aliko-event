@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { Alert, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { api, clearToken } from "../../lib/api";
-import { useInvitations } from "../../lib/data";
+import { openWeb, useInvitations, useMyTickets } from "../../lib/data";
 import { C, R } from "../../lib/theme";
 import { Card, ScreenHeader } from "../../lib/ui";
 
@@ -17,6 +17,7 @@ export default function Compte() {
     api<{ user: { name: string; email: string } }>("/api/m/me").then((r) => setUser(r.user)).catch(() => {});
   }, []);
 
+  const { items: tickets } = useMyTickets();
   const list = items ?? [];
   const guests = list.reduce((n, i) => n + i.guestCount, 0);
   const rsvps = list.reduce((n, i) => n + i.rsvpCount, 0);
@@ -60,7 +61,16 @@ export default function Compte() {
           <Pressable style={[s.link, { borderTopWidth: 1, borderTopColor: C.border }]} onPress={() => router.push("/mes-billets")}>
             <Ionicons name="ticket-outline" size={20} color={C.gold} />
             <Text style={s.linkT} numberOfLines={1}>Mes billets</Text>
-            <Text style={s.count}>0</Text>
+            <Text style={s.count}>{tickets?.length ?? 0}</Text>
+            <Ionicons name="chevron-forward" size={18} color={C.muted} />
+          </Pressable>
+        </Card>
+
+        <Text style={s.h2}>Organisateur</Text>
+        <Card style={{ padding: 0 }}>
+          <Pressable style={s.link} onPress={() => openWeb("/organisateur", "Espace organisateur")}>
+            <Ionicons name="calendar-outline" size={20} color={C.gold} />
+            <Text style={s.linkT} numberOfLines={1}>Mes événements et ventes de billets</Text>
             <Ionicons name="chevron-forward" size={18} color={C.muted} />
           </Pressable>
         </Card>

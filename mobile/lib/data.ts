@@ -2,7 +2,7 @@ import { router } from "expo-router";
 import { useCallback, useState } from "react";
 import { useFocusEffect } from "expo-router";
 
-import { api, clearToken, Invitation, webUrl } from "./api";
+import { api, clearToken, Invitation, MyTicket, webUrl } from "./api";
 
 /** Charge les invitations de l'organisateur ; revient à la connexion si la session a expiré. */
 export function useInvitations() {
@@ -57,6 +57,22 @@ export function useCatalog() {
       setError(e instanceof Error ? e.message : "Erreur réseau");
     }
   }, []);
-  useFocusEffect(useCallback(() => { if (!catalogCache) load(); }, [load]));
+  useFocusEffect(useCallback(() => { load(); }, [load]));
   return { catalog, error, reload: load };
+}
+
+/** Mes billets payés (rafraîchis à chaque affichage de l'écran). */
+export function useMyTickets() {
+  const [items, setItems] = useState<MyTicket[] | null>(null);
+  const [error, setError] = useState("");
+  const load = useCallback(async () => {
+    try {
+      setItems((await api<{ tickets: MyTicket[] }>("/api/m/tickets")).tickets);
+      setError("");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Erreur réseau");
+    }
+  }, []);
+  useFocusEffect(useCallback(() => { load(); }, [load]));
+  return { items, error, reload: load };
 }

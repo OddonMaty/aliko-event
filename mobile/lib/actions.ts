@@ -9,6 +9,8 @@ export const minPrice = (c?: CatalogCategory) => (c ? c.prices.essentiel : 0);
 export const chooseTemplate = (templateId: string, category: string, name: string) =>
   openWeb(`/modeles/${templateId}?categorie=${category}`, name);
 
-/** La billetterie n'est pas encore ouverte : on l'annonce clairement. */
-export const eventSoon = (e: CatalogEvent) =>
-  Alert.alert(e.title, "Cet événement est un exemple. La réservation de billets arrive bientôt sur Aliko Event.");
+/** Événement réel : la page d'achat s'ouvre dans l'app. Exemple : on l'indique clairement. */
+export const openEvent = (e: CatalogEvent) =>
+  e.slug && !e.sample
+    ? openWeb(`/evenements/${e.slug}`, e.title)
+    : Alert.alert(e.title, "Ceci est un événement d'exemple, il n'a pas de billets en vente. Les vrais événements publiés par les organisateurs apparaissent en premier.");

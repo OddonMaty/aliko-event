@@ -1,7 +1,7 @@
 import { router } from "expo-router";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
-import { chooseTemplate, eventSoon } from "../../lib/actions";
+import { chooseTemplate, openEvent } from "../../lib/actions";
 import { PosterCard, Section, TemplateCard } from "../../lib/cards";
 import { useCatalog } from "../../lib/data";
 import { C } from "../../lib/theme";
@@ -45,7 +45,7 @@ export default function Home() {
               if (!list.length) return null;
               return (
                 <Section key={k.id} title={k.label} onMore={() => router.push({ pathname: "/evenements", params: { kind: k.id } })}>
-                  {list.map((e) => <PosterCard key={e.id} event={e} onPress={() => eventSoon(e)} />)}
+                  {list.map((e) => <PosterCard key={e.id} event={e} onPress={() => openEvent(e)} />)}
                 </Section>
               );
             })}
