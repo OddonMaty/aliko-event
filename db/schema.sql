@@ -193,3 +193,65 @@ ALTER TABLE settings ADD CONSTRAINT settings_object CHECK (jsonb_typeof(value) =
 -- pas d'activation sans paiement, pas de réactivation après remboursement), guests_cap (capacité d'invités), same_invitation_guard
 -- (un invité ne répond que pour sa propre invitation), last_admin_guard (toujours un administrateur actif), append_only (journal et événements de paiement).
 -- Corps des fonctions : voir la migration « garde-fous » appliquée sur Neon.
+
+-- Billetterie : les organisateurs vendent leurs billets, Aliko Event prélève 1 % de commission par commande.
+CREATE TABLE events (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  organizer_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  slug text NOT NULL UNIQUE,
+  title text NOT NULL,
+  description text NOT NULL DEFAULT '',
+  kind text NOT NULL DEFAULT 'concert',
+  venue text NOT NULL DEFAULT '',
+  city text NOT NULL DEFAULT '',
+  starts_at timestamptz NOT NULL,
+  cover_url text,
+  nominative boolean NOT NULL DEFAULT false,
+  status text NOT NULL DEFAULT 'draft' CHECK (status IN ('draft','published','cancelled')),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX events_org_idx ON events (organizer_id, created_at DESC);
+CREATE INDEX events_pub_idx ON events (status, starts_at);
+CREATE TABLE ticket_types (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  event_id uuid NOT NULL REFERENCES events(id) ON DELETE CASCADE,
+  name text NOT NULL,
+  price_usd_cents integer NOT NULL CHECK (price_usd_cents >= 0),
+  quantity integer NOT NULL CHECK (quantity > 0),
+  position integer NOT NULL DEFAULT 0,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX ticket_types_event_idx ON ticket_types (event_id);
+CREATE TABLE ticket_orders (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  event_id uuid NOT NULL REFERENCES events(id) ON DELETE RESTRICT,
+  buyer_id uuid NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+  items jsonb NOT NULL,                       -- [{typeId, qty}]
+  holders jsonb NOT NULL DEFAULT '[]'::jsonb, -- noms des porteurs (événements nominatifs)
+  total_usd_cents integer NOT NULL CHECK (total_usd_cents >= 0),
+  commission_usd_cents integer NOT NULL DEFAULT 0,
+  currency text NOT NULL DEFAULT 'USD' CHECK (currency IN ('USD','CDF')),
+  amount integer NOT NULL,
+  payment_method text NOT NULL DEFAULT 'test',
+  reference text NOT NULL UNIQUE,
+  status text NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','paid','failed','cancelled','refunded')),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  paid_at timestamptz
+);
+CREATE INDEX ticket_orders_buyer_idx ON ticket_orders (buyer_id, created_at DESC);
+CREATE INDEX ticket_orders_event_idx ON ticket_orders (event_id, status);
+CREATE TABLE tickets (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  order_id uuid NOT NULL REFERENCES ticket_orders(id) ON DELETE CASCADE,
+  event_id uuid NOT NULL REFERENCES events(id) ON DELETE RESTRICT,
+  ticket_type_id uuid NOT NULL REFERENCES ticket_types(id) ON DELETE RESTRICT,
+  buyer_id uuid NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+  code text NOT NULL UNIQUE,
+  holder_name text,
+  status text NOT NULL DEFAULT 'valid' CHECK (status IN ('valid','used','void')),
+  used_at timestamptz,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX tickets_event_idx ON tickets (event_id);
+CREATE INDEX tickets_buyer_idx ON tickets (buyer_id, created_at DESC);

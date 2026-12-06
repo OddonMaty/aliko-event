@@ -35,6 +35,16 @@ export function UserMenu({ name, email, isAdmin }: { name: string; email: string
             <LayoutList /> {t("Mes invitations", "My invitations")}
           </Link>
         </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <Link href="/billets">
+            <LayoutList /> {t("Mes billets", "My tickets")}
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <Link href="/organisateur">
+            <LayoutList /> {t("Espace organisateur", "Organizer area")}
+          </Link>
+        </DropdownMenuItem>
         {isAdmin && (
           <DropdownMenuItem asChild>
             <Link href="/admin">

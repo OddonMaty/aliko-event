@@ -26,6 +26,7 @@ export async function SiteHeader() {
         <Brand />
         <nav className="text-muted-foreground hidden items-center gap-7 text-sm md:flex" aria-label={t("Navigation principale", "Main navigation")}>
           <Link href="/modeles" className="hover:text-foreground transition-colors">{t("Modèles", "Templates")}</Link>
+          <Link href="/evenements" className="hover:text-foreground transition-colors">{t("Événements", "Events")}</Link>
           <Link href="/#tarifs" className="hover:text-foreground transition-colors">{t("Tarifs", "Pricing")}</Link>
           <Link href="/#faq" className="hover:text-foreground transition-colors">{t("Questions fréquentes", "FAQ")}</Link>
         </nav>

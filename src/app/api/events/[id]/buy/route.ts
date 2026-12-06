@@ -1,0 +1,63 @@
+import { randomBytes } from "node:crypto";
+import { z } from "zod";
+
+import { requireApiUser } from "@/lib/auth";
+import { q } from "@/lib/db";
+import { handle, json, readJson } from "@/lib/http";
+import { toMinorAmount } from "@/lib/money";
+import { assertSameOrigin, HttpError, rateLimit } from "@/lib/security";
+import { isTestPayments } from "@/lib/testmode";
+import { commissionCents, findEvent, markTicketOrderPaid, MAX_PER_ORDER, ticketTypes } from "@/lib/ticketing";
+
+
+const schema = z.object({
+  items: z.array(z.object({ typeId: z.string().uuid(), qty: z.number().int().min(1).max(MAX_PER_ORDER) })).min(1).max(8),
+  holders: z.array(z.string().trim().max(80)).max(MAX_PER_ORDER * 8).default([]),
+  currency: z.enum(["USD", "CDF"]).default("USD"),
+});
+
+// Crée la commande de billets. Le prix est TOUJOURS recalculé ici côté serveur.
+export const POST = handle(async (req, ctx) => {
+  assertSameOrigin(req);
+  const user = await requireApiUser();
+  await rateLimit(`ticket-buy:${user.id}`, 20, 3600);
+  const { id } = await ctx.params;
+  const ev = await findEvent(id);
+  if (!ev || ev.status !== "published") throw new HttpError(404, "Événement introuvable");
+  if (Date.parse(ev.starts_at) < Date.now() - 24 * 3600_000) throw new HttpError(400, "Cet événement est terminé");
+  const b = schema.parse(await readJson(req));
+
+  const types = await ticketTypes(ev.id);
+  const merged = new Map<string, number>();
+  for (const it of b.items) merged.set(it.typeId, (merged.get(it.typeId) ?? 0) + it.qty);
+  let total = 0, count = 0;
+  const items: { typeId: string; qty: number }[] = [];
+  for (const [typeId, qty] of merged) {
+    const t = types.find((x) => x.id === typeId);
+    if (!t) throw new HttpError(400, "Billet inconnu");
+    if (qty > t.left) throw new HttpError(409, t.left === 0 ? `« ${t.name} » est épuisé` : `« ${t.name} » : il ne reste que ${t.left} place(s)`);
+    total += t.price_usd_cents * qty;
+    count += qty;
+    items.push({ typeId, qty });
+  }
+  if (count > MAX_PER_ORDER) throw new HttpError(400, `Maximum ${MAX_PER_ORDER} billets par commande`);
+
+  let holders: string[] = [];
+  if (ev.nominative) {
+    holders = b.holders.slice(0, count);
+    if (holders.length < count || holders.some((h) => h.length < 2)) throw new HttpError(400, "Indiquez le nom de chaque personne (billets nominatifs)");
+  }
+
+  const free = total === 0;
+  if (!free && !isTestPayments()) throw new HttpError(503, "Le paiement des billets sera bientôt disponible");
+
+  const reference = `AT-${Date.now().toString(36)}-${randomBytes(4).toString("hex")}`.toUpperCase();
+  const commission = commissionCents(total);
+  const rows = await q<{ id: string }>`
+    INSERT INTO ticket_orders (event_id, buyer_id, items, holders, total_usd_cents, commission_usd_cents, currency, amount, payment_method, reference)
+    VALUES (${ev.id}, ${user.id}, ${JSON.stringify(items)}::jsonb, ${JSON.stringify(holders)}::jsonb, ${total}, ${commission}, ${b.currency}, ${toMinorAmount(total, b.currency)}, 'test', ${reference})
+    RETURNING id::text AS id`;
+  const orderId = rows[0].id;
+  if (free) await markTicketOrderPaid(orderId, "FREE");
+  return json({ orderId, free, totalUsdCents: total });
+});
