@@ -3,19 +3,20 @@ import { router } from "expo-router";
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from "react-native";
 
 import { STATUS_LABEL } from "../../lib/api";
-import { openWeb, useInvitations } from "../../lib/data";
+import { useInvitations } from "../../lib/data";
 import { C } from "../../lib/theme";
 import { Card, Empty, fmtDate, Pill, ScreenHeader } from "../../lib/ui";
 
+// Invitations : celles que j'ai achetées, à gérer (invités, réponses, publication).
 export default function Invitations() {
   const { items, error, refreshing, refresh, loading } = useInvitations();
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
       <ScreenHeader
-        title="Invitations"
+        title="Mes invitations"
         subtitle={items ? `${items.length} au total` : undefined}
         right={
-          <Pressable style={s.add} onPress={() => openWeb("/modeles", "Nouvelle invitation")} accessibilityLabel="Nouvelle invitation">
+          <Pressable style={s.add} onPress={() => router.push("/modeles")} accessibilityLabel="Choisir un modèle">
             <Ionicons name="add" size={22} color={C.bg} />
           </Pressable>
         }
@@ -29,7 +30,7 @@ export default function Invitations() {
           contentContainerStyle={{ padding: 16, paddingTop: 6, gap: 10 }}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={C.gold} />}
           ListHeaderComponent={error ? <Text style={{ color: C.bad }}>{error}</Text> : null}
-          ListEmptyComponent={<Empty title="Aucune invitation" text="Touchez + pour créer votre première invitation." />}
+          ListEmptyComponent={<Empty title="Aucune invitation" text="Choisissez un modèle pour créer votre première invitation." />}
           renderItem={({ item }) => (
             <Card onPress={() => router.push(`/invitation/${item.id}`)} style={s.row}>
               <View style={{ flex: 1 }}>

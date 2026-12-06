@@ -38,3 +38,25 @@ export function useInvitations() {
 export async function openWeb(path: string, title: string) {
   router.push({ pathname: "/web", params: { url: await webUrl(path), title } });
 }
+
+import { Catalog } from "./api";
+
+let catalogCache: Catalog | null = null;
+
+/** Catalogue public (types d'événement, modèles, prix) ; gardé en mémoire pendant la session. */
+export function useCatalog() {
+  const [catalog, setCatalog] = useState<Catalog | null>(catalogCache);
+  const [error, setError] = useState("");
+  const load = useCallback(async () => {
+    try {
+      const c = await api<Catalog>("/api/m/catalog", { auth: false });
+      catalogCache = c;
+      setCatalog(c);
+      setError("");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Erreur réseau");
+    }
+  }, []);
+  useFocusEffect(useCallback(() => { if (!catalogCache) load(); }, [load]));
+  return { catalog, error, reload: load };
+}

@@ -46,3 +46,14 @@ export async function webUrl(next: string): Promise<string> {
   const { token } = await api<{ token: string }>("/api/m/handoff", { method: "POST" });
   return `${API_URL}/m/open?t=${encodeURIComponent(token)}&next=${encodeURIComponent(next)}`;
 }
+
+export interface CatalogCategory { id: string; label: string; tagline: string; photo: string; prices: { essentiel: number; standard: number; premium: number }; extraGuestCents: number }
+export interface CatalogTemplate { id: string; name: string; categories: string[]; palette: { bg: string; fg: string; accent: string } }
+export interface CatalogTier { id: string; label: string; blurb: string; features: string[] }
+export interface Catalog { baseGuests: number; categories: CatalogCategory[]; templates: CatalogTemplate[]; tiers: CatalogTier[] }
+
+/** Prix en cents USD → « 12 $ » (ou « 12,50 $ »). */
+export function usd(cents: number): string {
+  const v = cents / 100;
+  return `${Number.isInteger(v) ? v : v.toFixed(2).replace(".", ",")} $`;
+}
