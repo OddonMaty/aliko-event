@@ -1,5 +1,6 @@
+import { Ionicons } from "@expo/vector-icons";
 import { ReactNode } from "react";
-import { Pressable, StyleSheet, Text, View, ViewStyle } from "react-native";
+import { Image, Pressable, StyleSheet, Text, View, ViewStyle } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { C, R } from "./theme";
@@ -15,15 +16,21 @@ export function fmtDate(iso: string | null | undefined): string {
 }
 
 /** En-tête d'écran : titre à gauche, action facultative à droite, zone sûre gérée. */
-export function ScreenHeader({ title, subtitle, right }: { title: string; subtitle?: string; right?: ReactNode }) {
+export function ScreenHeader({ title, subtitle, right, logo, onSettings }: { title: string; subtitle?: string; right?: ReactNode; logo?: boolean; onSettings?: () => void }) {
   const insets = useSafeAreaInsets();
   return (
     <View style={[s.header, { paddingTop: insets.top + 12 }]}>
+      {logo && <Image source={require("../assets/icon.png")} style={s.logo} />}
       <View style={{ flex: 1 }}>
         <Text style={s.title} numberOfLines={1}>{title}</Text>
         {!!subtitle && <Text style={s.subtitle} numberOfLines={1}>{subtitle}</Text>}
       </View>
       {right}
+      {onSettings && (
+        <Pressable onPress={onSettings} hitSlop={10} accessibilityLabel="Paramètres" style={s.gear}>
+          <Ionicons name="settings-outline" size={22} color={C.text} />
+        </Pressable>
+      )}
     </View>
   );
 }
@@ -60,6 +67,8 @@ export function Empty({ title, text }: { title: string; text?: string }) {
 }
 
 const s = StyleSheet.create({
+  logo: { width: 38, height: 38, borderRadius: 19 },
+  gear: { width: 38, height: 38, borderRadius: 19, backgroundColor: C.card, borderWidth: 1, borderColor: C.border, alignItems: "center", justifyContent: "center" },
   header: { flexDirection: "row", alignItems: "center", paddingHorizontal: 16, paddingBottom: 10, gap: 12 },
   title: { color: C.text, fontSize: 22, fontWeight: "700" },
   subtitle: { color: C.muted, fontSize: 13, marginTop: 2 },

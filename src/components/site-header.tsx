@@ -1,3 +1,4 @@
+import { cookies } from "next/headers";
 import Link from "next/link";
 
 import { Brand } from "@/components/brand";
@@ -13,6 +14,8 @@ import { getCurrentUser } from "@/lib/auth";
 import { getT } from "@/lib/i18n-server";
 
 export async function SiteHeader() {
+  // Dans l'app mobile (WebView), l'app fournit sa propre navigation.
+  if ((await cookies()).get("aliko_app")) return null;
   const t = await getT();
   const user = await getCurrentUser().catch(() => null);
   const unread = user ? await unreadCount(user.id) : 0;

@@ -13,6 +13,8 @@ export async function GET(req: Request) {
   if (!ok[0]) return NextResponse.redirect(new URL("/connexion", base));
   await createSession(userId);
   const res = NextResponse.redirect(new URL(safeNext(url.searchParams.get("next")), base));
+  // Marque la WebView de l'app : le site masque alors sa propre navigation.
+  res.cookies.set("aliko_app", "1", { path: "/", maxAge: 60 * 60 * 24 * 30, sameSite: "lax", secure: process.env.NODE_ENV === "production" });
   res.headers.set("Cache-Control", "no-store");
   res.headers.set("Referrer-Policy", "no-referrer");
   return res;

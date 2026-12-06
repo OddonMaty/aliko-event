@@ -50,7 +50,8 @@ export async function webUrl(next: string): Promise<string> {
 export interface CatalogCategory { id: string; label: string; tagline: string; photo: string; prices: { essentiel: number; standard: number; premium: number }; extraGuestCents: number }
 export interface CatalogTemplate { id: string; name: string; categories: string[]; palette: { bg: string; fg: string; accent: string } }
 export interface CatalogTier { id: string; label: string; blurb: string; features: string[] }
-export interface Catalog { baseGuests: number; categories: CatalogCategory[]; templates: CatalogTemplate[]; tiers: CatalogTier[] }
+export interface CatalogEvent { id: string; kind: string; title: string; subtitle: string; date: string; place: string; priceCents: number }
+export interface Catalog { baseGuests: number; categories: CatalogCategory[]; templates: CatalogTemplate[]; tiers: CatalogTier[]; eventKinds: { id: string; label: string }[]; events: CatalogEvent[] }
 
 /** Prix en cents USD → « 12 $ » (ou « 12,50 $ »). */
 export function usd(cents: number): string {

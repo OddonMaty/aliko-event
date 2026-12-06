@@ -13,6 +13,8 @@ export default function Layout() {
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="invitation/[id]" options={{ title: "Invitation" }} />
         <Stack.Screen name="web" options={{ title: "Aliko Event" }} />
+        <Stack.Screen name="mes-invitations" options={{ title: "Mes invitations" }} />
+        <Stack.Screen name="mes-billets" options={{ title: "Mes billets" }} />
       </Stack>
     </>
   );

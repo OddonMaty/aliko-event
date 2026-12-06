@@ -1,3 +1,4 @@
+import { cookies } from "next/headers";
 import Link from "next/link";
 
 import { Brand } from "@/components/brand";
@@ -6,6 +7,7 @@ import { getT } from "@/lib/i18n-server";
 import { legalLinks } from "@/lib/legal";
 
 export async function SiteFooter() {
+  if ((await cookies()).get("aliko_app")) return null;
   const t = await getT();
   return (
     <footer className="mt-8 md:mt-12">

@@ -4,10 +4,10 @@ import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import { Alert, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 
-import { api, clearToken, STATUS_LABEL } from "../../lib/api";
+import { api, clearToken } from "../../lib/api";
 import { openWeb, useInvitations } from "../../lib/data";
 import { C, R } from "../../lib/theme";
-import { Card, fmtDate, Pill, ScreenHeader } from "../../lib/ui";
+import { Card, ScreenHeader } from "../../lib/ui";
 
 type IconName = ComponentProps<typeof Ionicons>["name"];
 
@@ -20,8 +20,6 @@ export default function Compte() {
   }, []);
 
   const list = items ?? [];
-  const today = new Date().toISOString().slice(0, 10);
-  const upcoming = list.filter((i) => i.date && i.date >= today).sort((a, b) => (a.date! < b.date! ? -1 : 1)).slice(0, 3);
   const guests = list.reduce((n, i) => n + i.guestCount, 0);
   const rsvps = list.reduce((n, i) => n + i.rsvpCount, 0);
 
@@ -60,17 +58,21 @@ export default function Compte() {
           <Stat value={rsvps} label="Réponses" />
         </View>
 
-        <Text style={s.h2}>Prochains événements</Text>
-        {upcoming.length === 0 && <Card><Text style={s.mail}>Aucun événement à venir.</Text></Card>}
-        {upcoming.map((i) => (
-          <Card key={i.id} onPress={() => router.push(`/invitation/${i.id}`)} style={s.row}>
-            <View style={{ flex: 1 }}>
-              <Text style={s.itemT} numberOfLines={1}>{i.title || "Sans titre"}</Text>
-              <Text style={s.mail} numberOfLines={1}>{fmtDate(i.date)} · {i.rsvpCount} réponse(s)</Text>
-            </View>
-            <Pill label={STATUS_LABEL[i.status] ?? i.status} tone={i.status === "published" ? "ok" : "muted"} />
-          </Card>
-        ))}
+        <Text style={s.h2}>Mes achats</Text>
+        <Card style={{ padding: 0 }}>
+          <Pressable style={s.link} onPress={() => router.push("/mes-invitations")}>
+            <Ionicons name="mail-outline" size={20} color={C.gold} />
+            <Text style={s.linkT} numberOfLines={1}>Mes invitations</Text>
+            <Text style={s.count}>{list.length}</Text>
+            <Ionicons name="chevron-forward" size={18} color={C.muted} />
+          </Pressable>
+          <Pressable style={[s.link, { borderTopWidth: 1, borderTopColor: C.border }]} onPress={() => router.push("/mes-billets")}>
+            <Ionicons name="ticket-outline" size={20} color={C.gold} />
+            <Text style={s.linkT} numberOfLines={1}>Mes billets</Text>
+            <Text style={s.count}>0</Text>
+            <Ionicons name="chevron-forward" size={18} color={C.muted} />
+          </Pressable>
+        </Card>
 
         <Text style={s.h2}>Paramètres</Text>
         <Card style={{ padding: 0 }}>
@@ -114,8 +116,7 @@ const s = StyleSheet.create({
   statV: { color: C.gold, fontSize: 22, fontWeight: "700" },
   statL: { color: C.muted, fontSize: 12, marginTop: 2 },
   h2: { color: C.text, fontSize: 15, fontWeight: "700", marginTop: 4 },
-  itemT: { color: C.text, fontSize: 15, fontWeight: "600" },
-  row: { flexDirection: "row", alignItems: "center", gap: 8 },
+  count: { color: C.gold, fontSize: 14, fontWeight: "700" },
   link: { flexDirection: "row", alignItems: "center", gap: 12, padding: 14 },
   linkT: { flex: 1, color: C.text, fontSize: 14 },
   logout: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, padding: 12 },
