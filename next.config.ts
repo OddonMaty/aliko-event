@@ -11,6 +11,7 @@ const csp = [
   "frame-ancestors 'none'",
   "form-action 'self'",
   "img-src 'self' data: blob: https://*.public.blob.vercel-storage.com https://images.unsplash.com",
+  "media-src 'self' https://*.public.blob.vercel-storage.com",
   "font-src 'self' data:",
   "style-src 'self' 'unsafe-inline'",
   "script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com",

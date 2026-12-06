@@ -1,3 +1,4 @@
+import { cookies } from "next/headers";
 import type { Metadata, Viewport } from "next";
 import { Inter, Playfair_Display, Cormorant_Garamond, Montserrat } from "next/font/google";
 
@@ -51,9 +52,11 @@ export const viewport: Viewport = {
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const lang = await getLang();
+  const inApp = !!(await cookies()).get("aliko_app");
   return (
     <html
       lang={lang}
+      data-app={inApp ? "1" : undefined}
       suppressHydrationWarning
       className={`${inter.variable} ${playfair.variable} ${cormorant.variable} ${montserrat.variable}`}
     >

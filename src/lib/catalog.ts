@@ -222,6 +222,7 @@ export interface TierInfo {
   maxProgram: number;
   csv: boolean;
   customSlug: boolean;
+  music: boolean;
   brandingFree: boolean;
   features: string[];
   soon: string[];
@@ -235,6 +236,7 @@ export const TIER_INFO: Record<Tier, TierInfo> = {
     maxProgram: 0,
     csv: false,
     customSlug: false,
+    music: false,
     brandingFree: false,
     features: ["1 photo", "Lien unique + QR code", "Confirmation de présence en ligne", "Carte du lieu"],
     soon: [],
@@ -246,6 +248,7 @@ export const TIER_INFO: Record<Tier, TierInfo> = {
     maxProgram: 8,
     csv: true,
     customSlug: false,
+    music: false,
     brandingFree: false,
     features: ["6 photos", "Programme de la journée", "Export Excel/CSV des réponses"],
     soon: [],
@@ -257,9 +260,10 @@ export const TIER_INFO: Record<Tier, TierInfo> = {
     maxProgram: 8,
     csv: true,
     customSlug: true,
+    music: true,
     brandingFree: true,
-    features: ["12 photos", "Lien personnalisé (jean-et-marie)", "Sans mention Aliko Event"],
-    soon: ["Musique d'ambiance"],
+    features: ["12 photos", "Lien personnalisé (jean-et-marie)", "Musique d'ambiance", "Sans mention Aliko Event"],
+    soon: [],
   },
 };
 

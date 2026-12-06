@@ -9,6 +9,7 @@ import { CopyButton } from "@/components/copy-button";
 import { GuestManager, type GuestItem } from "@/components/guest-manager";
 import { useLang, useT } from "@/components/lang-provider";
 import { InvitationView } from "@/components/invitation/invitation-view";
+import { MusicUploader } from "@/components/music-uploader";
 import { PhotoUploader } from "@/components/photo-uploader";
 import { ShareButton } from "@/components/share-button";
 import { Badge } from "@/components/ui/badge";
@@ -466,6 +467,21 @@ export function Editor({ initialTab, invitation, template, initialContent, rsvps
                 />
                 <p className="text-muted-foreground mt-4 text-xs">{t("N'oubliez pas d'enregistrer après avoir ajouté ou retiré des photos.", "Don't forget to save after adding or removing photos.")}</p>
               </CardContent>
+            </Card>
+            <Card className="mt-4">
+              <CardHeader>
+                <CardTitle>{t("Musique d'ambiance", "Background music")}</CardTitle>
+                <CardDescription>
+                  {info.music
+                    ? t("Une musique qui accompagne l'ouverture de l'invitation.", "A track that plays when the invitation is opened.")
+                    : t("Disponible avec la formule Premium.", "Available with the Premium plan.")}
+                </CardDescription>
+              </CardHeader>
+              {info.music && (
+                <CardContent>
+                  <MusicUploader invitationId={invitation.id} music={content.music} onChange={(u) => set("music", u)} />
+                </CardContent>
+              )}
             </Card>
           </TabsContent>
 

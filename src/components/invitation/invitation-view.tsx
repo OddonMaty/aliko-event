@@ -1,3 +1,4 @@
+import { MusicPlayer } from "@/components/invitation/music-player";
 import { SafeImg } from "./safe-img";
 import type { CSSProperties, ReactNode } from "react";
 import { CalendarDays, Clock, MapPin, Navigation, Phone, Shirt } from "lucide-react";
@@ -494,6 +495,7 @@ export function InvitationView({ content, template, brand = true, guestName, gue
       {children}
       <Location c={content} t={template} lang={lang} />
       <Closing t={template} lang={lang} />
+      {content.music && <MusicPlayer src={content.music} accent={p.accent} bg={p.bg} autoStart={!embedded} label={makeT(lang)("Musique d'ambiance", "Background music")} />}
       {brand && (
         <p className="pb-8 text-center text-[11px] tracking-[0.2em] uppercase" style={{ color: p.muted }}>
           {makeT(lang)("Créé avec Aliko Event", "Created with Aliko Event")}

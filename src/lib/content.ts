@@ -86,6 +86,8 @@ export const contentSchema = z.object({
   drinks: z.array(z.string().trim().min(1).max(30)).max(20).default([]),
   /** Langue de l'invitation (textes de l'interface vus par les invités). Absente : langue du visiteur. */
   lang: z.enum(["fr", "en"]).optional(),
+  /** Musique d'ambiance (fichier audio téléversé, formule Premium). Vide : aucune musique. */
+  music: z.string().max(300).default(""),
 });
 
 export type InvitationContent = z.infer<typeof contentSchema>;
@@ -114,6 +116,7 @@ export function sampleContent(categoryId: CategoryId, drinkDefaults: readonly st
     drinksEnabled: DRINK_CATEGORIES.includes(c.id),
     drinks: DRINK_CATEGORIES.includes(c.id) ? drinkDefaults.map((d) => td(lang, d)) : [],
     lang,
+    music: "",
   };
 }
 
@@ -122,6 +125,9 @@ export function enforceTierLimits(content: InvitationContent, tier: Tier, lang: 
   const t = TIER_INFO[tier];
   const tr = makeT(lang);
   const label = td(lang, t.label);
+  if (content.music && !t.music) {
+    throw new Error(tr("La musique d'ambiance est réservée à la formule Premium.", "Background music is reserved for the Premium plan."));
+  }
   if (content.photos.length > t.maxPhotos) {
     throw new Error(tr(`Le palier ${t.label} autorise ${t.maxPhotos} photo(s) au maximum.`, `The ${label} plan allows a maximum of ${t.maxPhotos} photo(s).`));
   }

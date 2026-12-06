@@ -197,3 +197,16 @@
 @media (prefers-reduced-motion: reduce) {
   [data-slot="sheet-content"][data-side="bottom"] { animation: none !important; }
 }
+
+/* Dans l'app mobile (WebView) : aucun décalage latéral, défilement vertical uniquement. */
+html[data-app],
+html[data-app] body {
+  overflow-x: hidden;
+  max-width: 100%;
+  touch-action: pan-y pinch-zoom;
+  overscroll-behavior-x: none;
+}
+html[data-app] main {
+  max-width: 100%;
+  overflow-x: clip;
+}

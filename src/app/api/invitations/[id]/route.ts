@@ -40,6 +40,12 @@ export const PUT = handle(async (req, ctx) => {
     if (!new URL(url).pathname.startsWith(`/inv/${inv.id}/`)) throw new HttpError(400, t("Photo non autorisée", "Photo not allowed"));
   }
 
+  if (content.music) {
+    let ok = false;
+    try { ok = new URL(content.music).pathname.startsWith(`/inv/${inv.id}/`); } catch { /* adresse invalide */ }
+    if (!ok) throw new HttpError(400, t("Musique non autorisée", "Music not allowed"));
+  }
+
   let slug = inv.slug;
   if (parsed.slug && parsed.slug !== inv.slug) {
     if (!TIER_INFO[inv.tier].customSlug) throw new HttpError(403, t("Le lien personnalisé est réservé au palier Premium", "Custom links are reserved for the Premium plan"));
