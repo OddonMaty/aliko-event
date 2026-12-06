@@ -1,10 +1,13 @@
+import { Ionicons } from "@expo/vector-icons";
 import * as Clipboard from "expo-clipboard";
-import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
+import { Stack, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useState } from "react";
-import { ActivityIndicator, Alert, ScrollView, Share, StyleSheet, Text, TextInput, Pressable, View } from "react-native";
+import { ActivityIndicator, Alert, Pressable, RefreshControl, ScrollView, Share, StyleSheet, Text, TextInput, View } from "react-native";
 
-import { api, Guest, Rsvp, STATUS_LABEL, webUrl } from "../../lib/api";
-import { C } from "../../lib/theme";
+import { api, Guest, Rsvp, STATUS_LABEL } from "../../lib/api";
+import { openWeb } from "../../lib/data";
+import { C, R } from "../../lib/theme";
+import { Button, Card, fmtDate, Pill } from "../../lib/ui";
 
 interface Detail {
   invitation: { id: string; url: string; status: string; title: string; subtitle: string; date: string | null; guestLimit: number; tier: string };
@@ -13,12 +16,14 @@ interface Detail {
 }
 
 const ATT: Record<string, string> = { yes: "Présent", no: "Absent", maybe: "Peut-être" };
+const ATT_TONE: Record<string, "ok" | "muted"> = { yes: "ok", no: "muted", maybe: "muted" };
 
 export default function InvitationScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const [d, setD] = useState<Detail | null>(null);
   const [names, setNames] = useState("");
   const [busy, setBusy] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -44,96 +49,112 @@ export default function InvitationScreen() {
     }
   }
 
-  async function openWeb(path: string, title: string) {
-    router.push({ pathname: "/web", params: { url: await webUrl(path), title } });
-  }
-
-  if (!d) return <View style={s.center}><ActivityIndicator color={C.gold} /></View>;
+  if (!d) return <View style={s.center}><Stack.Screen options={{ title: "Invitation" }} /><ActivityIndicator color={C.gold} /></View>;
   const inv = d.invitation;
-  const yes = d.rsvps.filter((r) => r.attendance === "yes").reduce((n, r) => n + r.party_size, 0);
+  const present = d.rsvps.filter((r) => r.attendance === "yes").reduce((n, r) => n + r.party_size, 0);
 
   return (
-    <ScrollView style={{ backgroundColor: C.bg }} contentContainerStyle={{ padding: 16, gap: 14 }}>
-      <View>
-        <Text style={s.h1}>{inv.title}</Text>
-        {!!inv.subtitle && <Text style={s.muted}>{inv.subtitle}</Text>}
-        <Text style={s.muted}>{inv.date ?? "Date à définir"} · {STATUS_LABEL[inv.status] ?? inv.status}</Text>
+    <ScrollView
+      style={{ backgroundColor: C.bg }}
+      contentContainerStyle={{ padding: 16, gap: 14 }}
+      refreshControl={<RefreshControl refreshing={refreshing} tintColor={C.gold} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} />}
+      keyboardShouldPersistTaps="handled"
+    >
+      <Stack.Screen options={{ title: inv.title || "Invitation" }} />
+
+      <View style={{ gap: 4 }}>
+        <View style={s.titleRow}>
+          <Text style={s.h1} numberOfLines={2}>{inv.title}</Text>
+          <Pill label={STATUS_LABEL[inv.status] ?? inv.status} tone={inv.status === "published" ? "ok" : "muted"} />
+        </View>
+        {!!inv.subtitle && <Text style={s.m} numberOfLines={2}>{inv.subtitle}</Text>}
+        <View style={s.dateRow}>
+          <Ionicons name="calendar-outline" size={14} color={C.muted} />
+          <Text style={s.m}>{fmtDate(inv.date)}</Text>
+        </View>
       </View>
 
-      <View style={s.row}>
-        <Stat label="Réponses" value={d.rsvps.length} />
-        <Stat label="Personnes présentes" value={yes} />
-        <Stat label="Invités" value={`${d.guests.length}/${inv.guestLimit}`} />
+      <View style={s.stats}>
+        <Stat value={d.rsvps.length} label="Réponses" />
+        <Stat value={present} label="Présents" />
+        <Stat value={`${d.guests.length}/${inv.guestLimit}`} label="Invités" />
       </View>
 
-      <Pressable style={s.primary} onPress={() => openWeb(`/tableau-de-bord/${id}`, "Modifier")}>
-        <Text style={s.primaryT}>Modifier / publier</Text>
-      </Pressable>
-      {inv.status === "published" && (
-        <Pressable style={s.ghost} onPress={() => Share.share({ message: `Vous êtes invité(e) : ${inv.url}` })}>
-          <Text style={s.ghostT}>Partager le lien général</Text>
-        </Pressable>
-      )}
+      <View style={s.btnRow}>
+        <Button label="Modifier" onPress={() => openWeb(`/tableau-de-bord/${id}`, "Modifier")} style={{ flex: 1 }} />
+        {inv.status === "published" && (
+          <Button label="Partager" variant="ghost" onPress={() => Share.share({ message: `Vous êtes invité(e) : ${inv.url}` })} style={{ flex: 1 }} />
+        )}
+      </View>
 
       <Text style={s.h2}>Ajouter des invités</Text>
-      <TextInput style={[s.input, { minHeight: 72 }]} multiline placeholder="Un nom par ligne (ou séparés par des virgules)" placeholderTextColor={C.muted} value={names} onChangeText={setNames} />
-      <Pressable style={[s.ghost, busy && { opacity: 0.6 }]} onPress={addGuests} disabled={busy}>
-        <Text style={s.ghostT}>{busy ? "Ajout…" : "Ajouter"}</Text>
-      </Pressable>
+      <TextInput
+        style={s.input}
+        multiline
+        placeholder="Un nom par ligne ou séparés par des virgules"
+        placeholderTextColor={C.muted}
+        value={names}
+        onChangeText={setNames}
+      />
+      <Button label={busy ? "Ajout…" : "Ajouter"} variant="ghost" onPress={addGuests} disabled={busy || !names.trim()} />
 
       <Text style={s.h2}>Invités ({d.guests.length})</Text>
-      {d.guests.length === 0 && <Text style={s.muted}>Aucun invité nommé pour le moment.</Text>}
+      {d.guests.length === 0 && <Text style={s.m}>Aucun invité nommé pour le moment.</Text>}
       {d.guests.map((g) => (
-        <View key={g.id} style={s.card}>
+        <Card key={g.id} style={s.row}>
           <View style={{ flex: 1 }}>
-            <Text style={s.name}>{g.name}</Text>
-            <Text style={s.muted}>{g.attendance ? ATT[g.attendance] : "Sans réponse"}{g.checkedIn ? " · entré(e)" : ""}</Text>
+            <Text style={s.name} numberOfLines={1}>{g.name}</Text>
+            <Text style={s.m} numberOfLines={1}>{g.attendance ? ATT[g.attendance] : "Sans réponse"}{g.checkedIn ? " · entré(e)" : ""}</Text>
           </View>
-          <Pressable onPress={() => Share.share({ message: `${g.name}, voici votre invitation personnelle : ${g.link}` })}><Text style={s.act}>Envoyer</Text></Pressable>
-          <Pressable onPress={async () => { await Clipboard.setStringAsync(g.link); Alert.alert("Lien copié"); }}><Text style={s.act}>Copier</Text></Pressable>
-        </View>
+          <Pressable style={s.icon} hitSlop={8} accessibilityLabel="Envoyer le lien" onPress={() => Share.share({ message: `${g.name}, voici votre invitation personnelle : ${g.link}` })}>
+            <Ionicons name="paper-plane-outline" size={20} color={C.gold} />
+          </Pressable>
+          <Pressable style={s.icon} hitSlop={8} accessibilityLabel="Copier le lien" onPress={async () => { await Clipboard.setStringAsync(g.link); Alert.alert("Lien copié"); }}>
+            <Ionicons name="copy-outline" size={20} color={C.gold} />
+          </Pressable>
+        </Card>
       ))}
 
       <Text style={s.h2}>Réponses ({d.rsvps.length})</Text>
-      {d.rsvps.length === 0 && <Text style={s.muted}>Aucune réponse pour le moment.</Text>}
+      {d.rsvps.length === 0 && <Text style={s.m}>Aucune réponse pour le moment.</Text>}
       {d.rsvps.map((r) => (
-        <View key={r.id} style={s.card}>
-          <View style={{ flex: 1 }}>
-            <Text style={s.name}>{r.name} · {ATT[r.attendance] ?? r.attendance}{r.attendance !== "no" ? ` (${r.party_size})` : ""}</Text>
-            {!!r.drink && <Text style={s.muted}>Boisson : {r.drink}</Text>}
-            {!!r.phone && <Text style={s.muted}>{r.phone}</Text>}
-            {!!r.message && <Text style={s.muted}>« {r.message} »</Text>}
+        <Card key={r.id} style={{ gap: 4 }}>
+          <View style={s.titleRow}>
+            <Text style={[s.name, { flex: 1 }]} numberOfLines={1}>{r.name}</Text>
+            <Pill label={`${ATT[r.attendance] ?? r.attendance}${r.attendance !== "no" ? ` · ${r.party_size}` : ""}`} tone={ATT_TONE[r.attendance] ?? "muted"} />
           </View>
-        </View>
+          {!!r.drink && <Text style={s.m}>Boisson : {r.drink}</Text>}
+          {!!r.phone && <Text style={s.m}>{r.phone}</Text>}
+          {!!r.message && <Text style={s.m}>« {r.message} »</Text>}
+        </Card>
       ))}
     </ScrollView>
   );
 }
 
-function Stat({ label, value }: { label: string; value: string | number }) {
+function Stat({ value, label }: { value: string | number; label: string }) {
   return (
     <View style={s.stat}>
       <Text style={s.statV}>{value}</Text>
-      <Text style={s.statL}>{label}</Text>
+      <Text style={s.statL} numberOfLines={1}>{label}</Text>
     </View>
   );
 }
 
 const s = StyleSheet.create({
   center: { flex: 1, backgroundColor: C.bg, justifyContent: "center" },
-  h1: { color: C.text, fontSize: 22, fontWeight: "700" },
-  h2: { color: C.gold, fontSize: 15, fontWeight: "600", marginTop: 8 },
-  muted: { color: C.muted, fontSize: 12, marginTop: 2 },
-  row: { flexDirection: "row", gap: 8 },
-  stat: { flex: 1, backgroundColor: C.card, borderColor: C.border, borderWidth: 1, borderRadius: 12, padding: 10, alignItems: "center" },
-  statV: { color: C.text, fontSize: 18, fontWeight: "700" },
-  statL: { color: C.muted, fontSize: 10, marginTop: 2, textAlign: "center" },
-  primary: { backgroundColor: C.gold, borderRadius: 12, padding: 14, alignItems: "center" },
-  primaryT: { color: C.bg, fontWeight: "700" },
-  ghost: { borderColor: C.gold, borderWidth: 1, borderRadius: 12, padding: 12, alignItems: "center" },
-  ghostT: { color: C.gold, fontWeight: "600" },
-  input: { backgroundColor: C.card, borderColor: C.border, borderWidth: 1, borderRadius: 12, padding: 12, color: C.text },
-  card: { backgroundColor: C.card, borderColor: C.border, borderWidth: 1, borderRadius: 12, padding: 12, flexDirection: "row", alignItems: "center", gap: 12 },
-  name: { color: C.text, fontWeight: "600" },
-  act: { color: C.gold, fontSize: 12 },
+  titleRow: { flexDirection: "row", alignItems: "center", gap: 8 },
+  dateRow: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 2 },
+  h1: { flex: 1, color: C.text, fontSize: 20, fontWeight: "700" },
+  h2: { color: C.text, fontSize: 15, fontWeight: "700", marginTop: 6 },
+  m: { color: C.muted, fontSize: 12 },
+  stats: { flexDirection: "row", gap: 10 },
+  stat: { flex: 1, backgroundColor: C.card, borderColor: C.border, borderWidth: 1, borderRadius: R.card, paddingVertical: 10, alignItems: "center" },
+  statV: { color: C.gold, fontSize: 18, fontWeight: "700" },
+  statL: { color: C.muted, fontSize: 11, marginTop: 2 },
+  btnRow: { flexDirection: "row", gap: 10 },
+  input: { backgroundColor: C.card, borderColor: C.border, borderWidth: 1, borderRadius: R.btn, padding: 12, color: C.text, minHeight: 64, textAlignVertical: "top" },
+  row: { flexDirection: "row", alignItems: "center", gap: 6 },
+  name: { color: C.text, fontSize: 14, fontWeight: "600" },
+  icon: { padding: 6 },
 });

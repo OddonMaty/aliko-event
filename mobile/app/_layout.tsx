@@ -10,7 +10,7 @@ export default function Layout() {
       <Stack screenOptions={{ headerStyle: { backgroundColor: C.bg }, headerTintColor: C.gold, headerTitleStyle: { color: C.text }, contentStyle: { backgroundColor: C.bg } }}>
         <Stack.Screen name="index" options={{ headerShown: false }} />
         <Stack.Screen name="login" options={{ headerShown: false }} />
-        <Stack.Screen name="home" options={{ title: "Mes invitations", headerBackVisible: false }} />
+        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="invitation/[id]" options={{ title: "Invitation" }} />
         <Stack.Screen name="web" options={{ title: "Aliko Event" }} />
       </Stack>

@@ -17,7 +17,7 @@ export default function Login() {
     try {
       const r = await api<{ token: string }>("/api/m/login", { method: "POST", body: { email, password }, auth: false });
       await setToken(r.token);
-      router.replace("/home");
+      router.replace("/(tabs)");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Erreur");
     } finally {
@@ -49,8 +49,8 @@ const s = StyleSheet.create({
   sealT: { color: C.bg, fontSize: 26, fontWeight: "800" },
   title: { color: C.text, fontSize: 26, fontWeight: "700", textAlign: "center" },
   sub: { color: C.muted, textAlign: "center", marginBottom: 12 },
-  input: { backgroundColor: C.card, borderColor: C.border, borderWidth: 1, borderRadius: 12, padding: 14, color: C.text },
-  btn: { backgroundColor: C.gold, borderRadius: 12, padding: 14, alignItems: "center" },
+  input: { backgroundColor: C.card, borderColor: C.border, borderWidth: 1, borderRadius: 12, padding: 12, color: C.text },
+  btn: { backgroundColor: C.gold, borderRadius: 12, padding: 12, alignItems: "center" },
   btnT: { color: C.bg, fontWeight: "700" },
   err: { color: C.bad },
   link: { color: C.gold, textAlign: "center", marginTop: 8 },

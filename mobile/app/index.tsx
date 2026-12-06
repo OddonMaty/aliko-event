@@ -6,17 +6,17 @@ import { api, clearToken, getToken } from "../lib/api";
 import { C } from "../lib/theme";
 
 export default function Index() {
-  const [dest, setDest] = useState<"/login" | "/home" | null>(null);
+  const [dest, setDest] = useState<"/login" | "/(tabs)" | null>(null);
   useEffect(() => {
     (async () => {
       if (!(await getToken())) return setDest("/login");
       try {
         await api("/api/m/me");
-        setDest("/home");
+        setDest("/(tabs)");
       } catch (e) {
         // Jeton refusé : retour à la connexion. Hors-ligne : on garde la session.
         if ((e as { status?: number }).status === 401) await clearToken();
-        setDest((e as { status?: number }).status === 401 ? "/login" : "/home");
+        setDest((e as { status?: number }).status === 401 ? "/login" : "/(tabs)");
       }
     })();
   }, []);

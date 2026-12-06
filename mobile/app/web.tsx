@@ -1,4 +1,4 @@
-import { useLocalSearchParams } from "expo-router";
+import { Stack, useLocalSearchParams } from "expo-router";
 import { ActivityIndicator, View } from "react-native";
 import { WebView } from "react-native-webview";
 
@@ -6,9 +6,10 @@ import { C } from "../lib/theme";
 
 // Ouvre le site (éditeur, achat) dans l'app. La session est créée par /m/open.
 export default function Web() {
-  const { url } = useLocalSearchParams<{ url: string }>();
+  const { url, title } = useLocalSearchParams<{ url: string; title?: string }>();
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
+      <Stack.Screen options={{ title: title || "Aliko Event" }} />
       <WebView
         source={{ uri: url }}
         startInLoadingState
