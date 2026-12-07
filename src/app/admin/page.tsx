@@ -46,6 +46,11 @@ export default async function AdminHome() {
       WHERE action LIKE 'order.%mismatch' OR action IN ('callback.unknown_order','order.provider_error') OR action LIKE 'error.%'
       ORDER BY id DESC LIMIT 5`,
   ]);
+  const tk = (await q<{ sold: number; gross: number; commission: number; live: number }>`
+    SELECT (SELECT count(*)::int FROM tickets WHERE status <> 'void') AS sold,
+           COALESCE((SELECT sum(total_usd_cents) FROM ticket_orders WHERE status = 'paid'), 0)::int AS gross,
+           COALESCE((SELECT sum(commission_usd_cents) FROM ticket_orders WHERE status = 'paid'), 0)::int AS commission,
+           (SELECT count(*)::int FROM events WHERE status = 'published') AS live`)[0]!;
   const catLabel = (id: string) => { const c = getCategory(id); return c ? td(lang, c.label) : id; };
   const s = k[0]!;
   const growth = s.revenue_prev ? Math.round(((s.revenue30! - s.revenue_prev) / s.revenue_prev) * 100) : null;
@@ -77,6 +82,19 @@ export default async function AdminHome() {
         <Stat label={t("Invités enregistrés", "Registered guests")} value={s.guests} />
         <Stat label={t("Réponses reçues", "Replies received")} value={s.rsvps} />
         <Stat label={t("Signalements ouverts", "Open reports")} value={s.reports} tone={s.reports! > 0 ? "warn" : undefined} />
+      </div>
+
+      <div className="mt-6">
+        <div className="mb-2 flex items-center justify-between">
+          <h2 className="text-sm font-semibold">{t("Billetterie", "Ticketing")}</h2>
+          <Link href="/admin/evenements" className="text-primary text-xs underline-offset-4 hover:underline">{t("Gérer les événements", "Manage events")}</Link>
+        </div>
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <Stat label={t("Événements en vente", "Events on sale")} value={tk.live} />
+          <Stat label={t("Billets vendus", "Tickets sold")} value={tk.sold} />
+          <Stat label={t("Ventes de billets", "Ticket sales")} value={formatUsdCents(tk.gross)} />
+          <Stat label={t("Commission billets", "Ticket commission")} value={formatUsdCents(tk.commission)} tone="good" />
+        </div>
       </div>
 
       <div className="mt-6 grid gap-4 lg:grid-cols-3">

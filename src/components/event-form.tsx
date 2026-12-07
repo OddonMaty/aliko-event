@@ -10,7 +10,6 @@ import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
 import { EVENT_KIND_LABELS } from "@/lib/event-format";
-import { COMMISSION_PERCENT } from "@/lib/commission";
 
 export interface EventFormValues {
   id?: string; title: string; description: string; kind: string; venue: string; city: string;
@@ -35,7 +34,7 @@ async function compress(file: File): Promise<Blob> {
   return new Promise((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error("Image illisible"))), "image/jpeg", 0.85));
 }
 
-export function EventForm({ initial }: { initial: EventFormValues }) {
+export function EventForm({ initial, commissionNote }: { initial: EventFormValues; commissionNote: string }) {
   const router = useRouter();
   const [v, setV] = useState(initial);
   // L'heure est reçue en ISO (UTC) : on la convertit en heure locale de l'appareil après affichage.
@@ -132,7 +131,7 @@ export function EventForm({ initial }: { initial: EventFormValues }) {
           </div>
         ))}
         {v.types.length < 8 && <Button type="button" variant="outline" size="sm" onClick={() => setV((s) => ({ ...s, types: [...s.types, { name: "", price: "10", quantity: "50" }] }))}><Plus /> Ajouter un type de billet (VIP, couple…)</Button>}
-        <p className="text-muted-foreground text-xs">Mettez 0 pour un billet gratuit. Aliko Event retient {COMMISSION_PERCENT} % par billet vendu, avec un minimum de 0,40 $ pour un billet de moins de 5 $ et de 0,70 $ à partir de 5 $.</p>
+        <p className="text-muted-foreground text-xs">Mettez 0 pour un billet gratuit. Commission d&apos;Aliko Event : {commissionNote}, retenue sur chaque billet vendu.</p>
       </fieldset>
 
       <label className="flex items-start gap-3 text-sm">

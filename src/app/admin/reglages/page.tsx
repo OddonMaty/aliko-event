@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { CATEGORIES, TIERS, TIER_INFO } from "@/lib/catalog";
+import { ticketCommission } from "@/lib/commission";
 import { td } from "@/lib/i18n";
 import { getT } from "@/lib/i18n-server";
 import { getSettings } from "@/lib/settings";
@@ -39,6 +40,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
     formules: t("Formules enregistrées.", "Plans saved."),
     boissons: t("Boissons enregistrées.", "Drinks saved."),
     invites: t("Réglages des invitations enregistrés.", "Invitation settings saved."),
+    billetterie: t("Commission de la billetterie enregistrée.", "Ticketing commission saved."),
     reset: t("Réglages remis aux valeurs d'origine.", "Settings restored to their original values."),
   };
   const ERRORS: Record<string, string> = {
@@ -157,6 +159,33 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             </fieldset>
             <p className="text-muted-foreground mt-3 text-xs"><strong>{t("Où ça s'applique :", "Where this applies:")}</strong> {t("éditeur de l'organisateur et invitations déjà publiées : une section décochée disparaît partout.", "organizer editor and invitations already published: an unticked section disappears everywhere.")}</p>
             <Save section="invites" text={save} />
+          </Panel>
+        </form>
+
+        <form action={updateSettings}>
+          <Panel title={t("Billetterie : commission", "Ticketing: commission")} hint={t("Retenue sur chaque billet payant vendu par un organisateur : un pourcentage du prix plus un petit montant fixe. Elle s'applique aux nouvelles ventes ; les ventes déjà faites gardent leur commission.", "Withheld on each paid ticket sold by an organizer: a percentage of the price plus a small fixed amount. It applies to new sales; past sales keep their commission.")}>
+            <div className="grid gap-3 sm:grid-cols-3">
+              <Num name="percent" label={t("Pourcentage du prix (0 à 30 %)", "Percentage of price (0 to 30%)")} defaultValue={s.ticketing.percentBps / 100} step="0.1" min={0} max={30} />
+              <Num name="fixed" label={t("Montant fixe par billet ($)", "Fixed amount per ticket ($)")} defaultValue={usd(s.ticketing.fixedCents)} step="0.01" min={0} max={5} />
+              <Num name="cap" label={t("Plafond par billet ($, 0 = aucun)", "Cap per ticket ($, 0 = none)")} defaultValue={usd(s.ticketing.capCents)} step="0.01" min={0} max={50} />
+            </div>
+            <div className="mt-4 overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead><tr className="text-muted-foreground border-b text-left text-xs"><th className="py-1.5 pr-3 font-normal">{t("Prix du billet", "Ticket price")}</th><th className="pr-3 font-normal">{t("Votre commission", "Your commission")}</th><th className="pr-3 font-normal">{t("En %", "As %")}</th><th className="font-normal">{t("L'organisateur reçoit", "Organizer receives")}</th></tr></thead>
+                <tbody>
+                  {[200, 300, 500, 1000, 1500, 2000, 5000, 10000].map((p) => {
+                    const c = ticketCommission(p, s.ticketing);
+                    return (
+                      <tr key={p} className="border-b last:border-0 tabular-nums">
+                        <td className="py-1.5 pr-3">{usd(p)} $</td><td className="pr-3">{usd(c)} $</td><td className="pr-3">{((c / p) * 100).toFixed(1)} %</td><td>{usd(p - c)} $</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+              <p className="text-muted-foreground mt-2 text-xs">{t("Tableau calculé avec les valeurs enregistrées. Pensez à retirer les frais de paiement FlexPay de votre commission pour connaître votre vrai bénéfice.", "Table computed with the saved values. Remember to subtract FlexPay payment fees from your commission to get your real profit.")}</p>
+            </div>
+            <Save section="billetterie" text={save} />
           </Panel>
         </form>
 

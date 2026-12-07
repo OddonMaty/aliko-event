@@ -2,6 +2,7 @@ import { BASE_GUESTS, CATEGORIES, TIER_INFO, TIERS } from "@/lib/catalog";
 import { handle, json } from "@/lib/http";
 import { getSettings } from "@/lib/settings";
 import { EVENT_KINDS, SAMPLE_EVENTS } from "@/lib/m-events";
+import { commissionLabel } from "@/lib/commission";
 import { q } from "@/lib/db";
 import { TEMPLATES } from "@/lib/templates";
 
@@ -11,10 +12,12 @@ export const GET = handle(async () => {
     SELECT e.slug, e.cover_url AS cover, e.kind, e.title, e.venue, e.city, to_char(e.starts_at AT TIME ZONE 'Africa/Lubumbashi', 'YYYY-MM-DD') AS day,
       COALESCE((SELECT min(price_usd_cents) FROM ticket_types t WHERE t.event_id = e.id), 0)::int AS "from"
     FROM events e WHERE e.status = 'published' AND e.starts_at > now() - interval '1 day' ORDER BY e.starts_at LIMIT 100`;
-  await getSettings(); // applique les prix et limites réglés par l'administrateur
+  const cfg = (await getSettings()).ticketing;
+  // applique les prix et limites réglés par l'administrateur
   return json(
     {
       baseGuests: BASE_GUESTS,
+      commission: commissionLabel(cfg),
       categories: CATEGORIES.map((c) => ({
         id: c.id, label: c.label, tagline: c.tagline, photo: `/api/sample/${c.id}?w=700`,
         prices: c.prices, extraGuestCents: c.extraGuestCents,

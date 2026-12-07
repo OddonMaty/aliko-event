@@ -10,13 +10,15 @@ import { requireUser } from "@/lib/auth";
 import { q } from "@/lib/db";
 import { fmtEventDay } from "@/lib/event-format";
 import { formatUsdCents } from "@/lib/money";
-import { COMMISSION_PERCENT } from "@/lib/ticketing";
+import { commissionLabel } from "@/lib/commission";
+import { getSettings } from "@/lib/settings";
 
 export const metadata: Metadata = { title: "Espace organisateur", robots: { index: false } };
 export const dynamic = "force-dynamic";
 
 export default async function OrganizerPage() {
   const user = await requireUser("/organisateur");
+  const note = commissionLabel((await getSettings()).ticketing);
   const rows = await q<{ id: string; title: string; status: string; startsAt: string; sold: number; gross: number; commission: number }>`
     SELECT e.id::text AS id, e.title, e.status, e.starts_at::text AS "startsAt",
       (SELECT count(*)::int FROM tickets k WHERE k.event_id = e.id AND k.status <> 'void') AS sold,
@@ -32,7 +34,7 @@ export default async function OrganizerPage() {
           <h1 className="text-3xl font-semibold">Espace organisateur</h1>
           <Button asChild><Link href="/organisateur/nouveau"><Plus /> Créer un événement</Link></Button>
         </div>
-        <p className="text-muted-foreground mt-2 text-sm">Vous vendez vos billets, nous retenons {COMMISSION_PERCENT} % du montant des billets vendus.</p>
+        <p className="text-muted-foreground mt-2 text-sm">Vous vendez vos billets, notre commission est de {note}.</p>
         {rows.length === 0 ? (
           <p className="text-muted-foreground mt-10">Vous n&apos;avez pas encore créé d&apos;événement.</p>
         ) : (

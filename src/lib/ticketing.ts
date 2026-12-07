@@ -3,8 +3,6 @@ import { randomBytes } from "node:crypto";
 import { getSql, q } from "./db";
 import { audit, HttpError } from "./security";
 
-import { COMMISSION_PERCENT, MIN_COMMISSION_CENTS, ticketCommission } from "./commission";
-export { COMMISSION_PERCENT, MIN_COMMISSION_CENTS, ticketCommission };
 export const HOLD_MINUTES = 15;
 export const MAX_PER_ORDER = 10;
 

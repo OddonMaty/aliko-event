@@ -2,6 +2,7 @@ import { q } from "@/lib/db";
 import { CATEGORIES, GUEST_LIMITS, TIERS, TIER_INFO, type Tier } from "@/lib/catalog";
 import { isAllowedImageUrl } from "@/lib/content";
 import { SAMPLE_THEMES } from "@/lib/samples";
+import { DEFAULT_COMMISSION, type CommissionConfig } from "@/lib/commission";
 import { DEFAULT_DRINKS, DRINK_PRESETS, MAX_DRINKS } from "@/lib/drinks";
 
 /**
@@ -17,6 +18,8 @@ export interface AppSettings {
   sections: { guestbook: boolean; map: boolean; drinks: boolean };
   /** Photos d'exemple choisies par l'administrateur, par thème (adresses de notre stockage uniquement). */
   samples: Record<string, string>;
+  /** Commission de la billetterie (modifiable dans l'administration). */
+  ticketing: CommissionConfig;
 }
 
 // Photographie des valeurs du code, prise avant toute modification en place.
@@ -28,6 +31,7 @@ const DEFAULTS: AppSettings = {
   rsvp: { maxPartySize: 10 },
   sections: { guestbook: true, map: true, drinks: true },
   samples: {},
+  ticketing: { ...DEFAULT_COMMISSION },
 };
 const BASE_FEATURES: Record<Tier, string[]> = Object.fromEntries(TIERS.map((t) => [t, [...TIER_INFO[t].features]])) as Record<Tier, string[]>;
 
@@ -85,6 +89,10 @@ export function sanitizeSettings(raw: unknown): AppSettings {
   d.sections.guestbook = bool(at(raw, "sections", "guestbook"), true);
   d.sections.map = bool(at(raw, "sections", "map"), true);
   d.sections.drinks = bool(at(raw, "sections", "drinks"), true);
+
+  d.ticketing.percentBps = int(at(raw, "ticketing", "percentBps"), 0, 3000, d.ticketing.percentBps);
+  d.ticketing.fixedCents = int(at(raw, "ticketing", "fixedCents"), 0, 500, d.ticketing.fixedCents);
+  d.ticketing.capCents = int(at(raw, "ticketing", "capCents"), 0, 5000, d.ticketing.capCents);
 
   const samples = at(raw, "samples");
   if (samples && typeof samples === "object") {

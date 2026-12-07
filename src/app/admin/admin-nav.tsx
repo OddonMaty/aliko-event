@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ImageIcon, LayoutDashboard, Receipt, ScrollText, Settings2, ShieldAlert, SlidersHorizontal, Ticket, Users } from "lucide-react";
+import { CalendarDays, ImageIcon, LayoutDashboard, Receipt, ScrollText, Settings2, ShieldAlert, SlidersHorizontal, Ticket, Users } from "lucide-react";
 
 import { useT } from "@/components/lang-provider";
 import { cn } from "@/lib/utils";
@@ -11,6 +11,7 @@ const ITEMS = [
   { href: "/admin", label: "Vue d'ensemble", en: "Overview", icon: LayoutDashboard },
   { href: "/admin/commandes", label: "Commandes", en: "Orders", icon: Receipt },
   { href: "/admin/utilisateurs", label: "Utilisateurs", en: "Users", icon: Users },
+  { href: "/admin/evenements", label: "Événements", en: "Events", icon: CalendarDays },
   { href: "/admin/invitations", label: "Invitations", en: "Invitations", icon: Ticket },
   { href: "/admin/reglages", label: "Réglages", en: "Settings", icon: SlidersHorizontal },
   { href: "/admin/photos", label: "Photos d'exemple", en: "Sample photos", icon: ImageIcon },

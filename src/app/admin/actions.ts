@@ -157,6 +157,14 @@ export async function updateSettings(fd: FormData) {
     next.sections.guestbook = fd.get("guestbook") === "on";
     next.sections.map = fd.get("map") === "on";
     next.sections.drinks = fd.get("drinks") === "on";
+  } else if (section === "billetterie") {
+    const pct = Number(String(fd.get("percent") ?? "").replace(",", "."));
+    const fixed = cents(fd.get("fixed"));
+    const cap = cents(fd.get("cap"));
+    if (!Number.isFinite(pct) || pct < 0 || pct > 30) throw new Error(t("Pourcentage invalide (0 à 30)", "Invalid percentage (0 to 30)"));
+    if (!Number.isFinite(fixed) || fixed < 0 || fixed > 500) throw new Error(t("Montant fixe invalide (0 à 5 $)", "Invalid fixed amount (0 to $5)"));
+    if (!Number.isFinite(cap) || cap < 0 || cap > 5000) throw new Error(t("Plafond invalide (0 à 50 $)", "Invalid cap (0 to $50)"));
+    next.ticketing = { percentBps: Math.round(pct * 100), fixedCents: fixed, capCents: cap };
   } else if (section === "reset") {
     const fresh = defaultSettings();
     fresh.samples = (await getSettings()).samples; // les photos d'exemple ont leur propre page
@@ -172,4 +180,18 @@ export async function updateSettings(fd: FormData) {
   await audit(admin.id, `admin.settings.${section}`, "settings", "app");
   revalidatePath("/", "layout");
   redirect(`/admin/reglages?saved=${section}`);
+}
+
+/** Suspend (annule) ou remet en vente un événement de la billetterie. Les billets déjà vendus restent valables pour l'acheteur. */
+export async function moderateEvent(fd: FormData) {
+  const admin = await requireAdmin();
+  const t = await getT();
+  const eventId = id(fd, "eventId", t);
+  const action = String(fd.get("action") ?? "");
+  if (action === "suspend") await q`UPDATE events SET status = 'cancelled', updated_at = now() WHERE id = ${eventId}`;
+  else if (action === "restore") await q`UPDATE events SET status = 'published', updated_at = now() WHERE id = ${eventId} AND cover_url IS NOT NULL`;
+  else throw new Error(t("Action inconnue", "Unknown action"));
+  await audit(admin.id, `admin.event.${action}`, "event", eventId);
+  revalidatePath("/admin/evenements");
+  revalidatePath("/evenements");
 }

@@ -10,7 +10,9 @@ import { requireUser } from "@/lib/auth";
 import { q } from "@/lib/db";
 import { formatUsdCents } from "@/lib/money";
 import { appUrl } from "@/lib/utils";
-import { COMMISSION_PERCENT, findEvent, ticketTypes, UUID_RE } from "@/lib/ticketing";
+import { commissionLabel } from "@/lib/commission";
+import { getSettings } from "@/lib/settings";
+import { findEvent, ticketTypes, UUID_RE } from "@/lib/ticketing";
 
 export const metadata: Metadata = { title: "Gérer l'événement", robots: { index: false } };
 export const dynamic = "force-dynamic";
@@ -22,6 +24,7 @@ export default async function ManageEvent({ params, searchParams }: { params: Pr
   if (!UUID_RE.test(id)) notFound();
   const ev = await findEvent(id);
   if (!ev || (ev.organizer_id !== user.id && user.role !== "admin")) notFound();
+  const note = commissionLabel((await getSettings()).ticketing);
   const types = await ticketTypes(ev.id);
   const tot = (await q<{ gross: number; commission: number; sold: number; used: number }>`
     SELECT COALESCE((SELECT sum(total_usd_cents) FROM ticket_orders WHERE event_id = ${ev.id} AND status = 'paid'), 0)::int AS gross,
@@ -67,7 +70,7 @@ export default async function ManageEvent({ params, searchParams }: { params: Pr
         )}
 
         <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          {[["Billets vendus", String(tot.sold)], ["Entrées validées", String(tot.used)], ["Ventes", formatUsdCents(tot.gross)], [`À recevoir (après ${COMMISSION_PERCENT} %)`, formatUsdCents(tot.gross - tot.commission)]].map(([l, v]) => (
+          {[["Billets vendus", String(tot.sold)], ["Entrées validées", String(tot.used)], ["Ventes", formatUsdCents(tot.gross)], ["À recevoir (après commission)", formatUsdCents(tot.gross - tot.commission)]].map(([l, v]) => (
             <div key={l} className="bg-card rounded-xl border p-3"><div className="text-muted-foreground text-xs">{l}</div><div className="text-xl font-semibold">{v}</div></div>
           ))}
         </section>
@@ -79,7 +82,7 @@ export default async function ManageEvent({ params, searchParams }: { params: Pr
 
         <section>
           <h2 className="mb-3 text-xl font-semibold">Informations et billets</h2>
-          <EventForm initial={initial} />
+          <EventForm initial={initial} commissionNote={note} />
           {ev.status === "published" && <CancelNote />}
         </section>
 
