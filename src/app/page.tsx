@@ -170,35 +170,42 @@ export default async function HomePage() {
               <Button asChild><Link href="/organisateur/nouveau">{t("Vendre mes billets", "Sell my tickets")}</Link></Button>
             </div>
           </div>
-          {EVENT_KINDS.map((k) => {
-            const real = realEvents.filter((e) => e.kind === k.id);
-            const demo = real.length ? [] : SAMPLE_EVENTS.filter((e) => e.kind === k.id);
-            if (!real.length && !demo.length) return null;
-            return (
-              <div key={k.id}>
-                <h3 className="mb-4 font-serif text-2xl">{k.label}</h3>
-                <div className="-mx-5 flex gap-4 overflow-x-auto px-5 pb-2 [scrollbar-width:none]">
-                  {real.map((e) => (
-                    <Link key={e.slug} href={`/evenements/${e.slug}`} className="w-40 shrink-0 sm:w-52">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={e.cover ?? `/api/m/poster/${e.slug}`} alt={e.title} loading="lazy" className="aspect-[3/4] w-full rounded-sm object-cover ring-1 ring-border" />
-                      <div className="mt-2 truncate font-medium">{e.title}</div>
-                      <div className="text-muted-foreground truncate text-xs">{fmtEventDay(e.startsAt)}{e.city ? ` · ${e.city}` : ""}</div>
-                      <div className="text-primary text-sm">{e.from === 0 ? t("Gratuit", "Free") : `${t("dès", "from")} ${formatUsdCents(e.from)}`}</div>
-                    </Link>
-                  ))}
-                  {demo.map((e) => (
-                    <Link key={e.id} href="/organisateur/nouveau" className="w-40 shrink-0 sm:w-52">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={`/api/m/poster/${e.id}`} alt={e.title} loading="lazy" className="aspect-[3/4] w-full rounded-sm object-cover ring-1 ring-border" />
-                      <div className="mt-2 truncate font-medium">{e.title}</div>
-                      <div className="text-muted-foreground truncate text-xs">{t("Exemple d'affiche", "Sample poster")} · {e.place}</div>
-                    </Link>
-                  ))}
-                </div>
+          {realEvents.length > 0 ? (
+            <div>
+              <h3 className="mb-4 font-serif text-2xl">{t("À l'affiche", "Now showing")}</h3>
+              <div className="-mx-5 flex gap-4 overflow-x-auto px-5 pb-2 [scrollbar-width:none]">
+                {realEvents.map((e) => (
+                  <Link key={e.slug} href={`/evenements/${e.slug}`} className="w-44 shrink-0 sm:w-56">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={e.cover ?? `/api/m/poster/${e.slug}`} alt={e.title} loading="lazy" className="aspect-[3/4] w-full rounded-sm object-cover ring-1 ring-border" />
+                    <div className="mt-2 truncate font-medium">{e.title}</div>
+                    <div className="text-muted-foreground truncate text-xs">{fmtEventDay(e.startsAt)}{e.city ? ` · ${e.city}` : ""}</div>
+                    <div className="text-primary text-sm">{e.from === 0 ? t("Gratuit", "Free") : `${t("dès", "from")} ${formatUsdCents(e.from)}`}</div>
+                  </Link>
+                ))}
               </div>
-            );
-          })}
+            </div>
+          ) : (
+            EVENT_KINDS.map((k) => {
+              const demo = SAMPLE_EVENTS.filter((e) => e.kind === k.id);
+              if (!demo.length) return null;
+              return (
+                <div key={k.id}>
+                  <h3 className="mb-4 font-serif text-2xl">{k.label}</h3>
+                  <div className="-mx-5 flex gap-4 overflow-x-auto px-5 pb-2 [scrollbar-width:none]">
+                    {demo.map((e) => (
+                      <Link key={e.id} href="/organisateur/nouveau" className="w-40 shrink-0 sm:w-52">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={`/api/m/poster/${e.id}`} alt={e.title} loading="lazy" className="aspect-[3/4] w-full rounded-sm object-cover ring-1 ring-border" />
+                        <div className="mt-2 truncate font-medium">{e.title}</div>
+                        <div className="text-muted-foreground truncate text-xs">{t("Exemple d'affiche", "Sample poster")} · {e.place}</div>
+                      </Link>
+                    ))}
+                  </div>
+                </div>
+              );
+            })
+          )}
         </section>
 
         <Separator className="hidden md:block" />

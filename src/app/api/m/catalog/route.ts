@@ -26,7 +26,7 @@ export const GET = handle(async () => {
       eventKinds: EVENT_KINDS,
       events: [
         ...real.map((e) => ({ id: e.slug, slug: e.slug, kind: e.kind, title: e.title, subtitle: e.venue, date: e.day, place: e.city, priceCents: e.from, sample: false, cover: e.cover })),
-        ...SAMPLE_EVENTS.map((e) => ({ ...e, sample: true })),
+        ...(real.length ? [] : SAMPLE_EVENTS.map((e) => ({ ...e, sample: true }))),
       ].map((e) => ({ cover: (e as { cover?: string | null }).cover ?? null, id: e.id, slug: (e as { slug?: string }).slug ?? null, sample: e.sample, kind: e.kind, title: e.title, subtitle: e.subtitle, date: e.date, place: e.place, priceCents: e.priceCents })),
       tiers: TIERS.map((id) => ({ id, label: TIER_INFO[id].label, blurb: TIER_INFO[id].blurb, features: TIER_INFO[id].features.slice(0, 4) })),
     },
