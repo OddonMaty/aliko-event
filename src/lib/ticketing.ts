@@ -3,12 +3,11 @@ import { randomBytes } from "node:crypto";
 import { getSql, q } from "./db";
 import { audit, HttpError } from "./security";
 
-import { COMMISSION_PERCENT } from "./commission";
-export { COMMISSION_PERCENT };
+import { COMMISSION_PERCENT, MIN_COMMISSION_CENTS, ticketCommission } from "./commission";
+export { COMMISSION_PERCENT, MIN_COMMISSION_CENTS, ticketCommission };
 export const HOLD_MINUTES = 15;
 export const MAX_PER_ORDER = 10;
 
-export const commissionCents = (totalUsdCents: number) => Math.round((totalUsdCents * COMMISSION_PERCENT) / 100);
 
 export const newTicketCode = () => `AT-${randomBytes(9).toString("hex").toUpperCase()}`;
 export const isTicketCode = (s: string) => /^AT-[0-9A-F]{18}$/.test(s);

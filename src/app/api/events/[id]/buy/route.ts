@@ -7,7 +7,8 @@ import { handle, json, readJson } from "@/lib/http";
 import { toMinorAmount } from "@/lib/money";
 import { assertSameOrigin, HttpError, rateLimit } from "@/lib/security";
 import { isTestPayments } from "@/lib/testmode";
-import { commissionCents, findEvent, markTicketOrderPaid, MAX_PER_ORDER, ticketTypes } from "@/lib/ticketing";
+import { ticketCommission } from "@/lib/commission";
+import { findEvent, markTicketOrderPaid, MAX_PER_ORDER, ticketTypes } from "@/lib/ticketing";
 
 
 const schema = z.object({
@@ -30,13 +31,14 @@ export const POST = handle(async (req, ctx) => {
   const types = await ticketTypes(ev.id);
   const merged = new Map<string, number>();
   for (const it of b.items) merged.set(it.typeId, (merged.get(it.typeId) ?? 0) + it.qty);
-  let total = 0, count = 0;
+  let total = 0, count = 0, commission = 0;
   const items: { typeId: string; qty: number }[] = [];
   for (const [typeId, qty] of merged) {
     const t = types.find((x) => x.id === typeId);
     if (!t) throw new HttpError(400, "Billet inconnu");
     if (qty > t.left) throw new HttpError(409, t.left === 0 ? `« ${t.name} » est épuisé` : `« ${t.name} » : il ne reste que ${t.left} place(s)`);
     total += t.price_usd_cents * qty;
+    commission += ticketCommission(t.price_usd_cents) * qty;
     count += qty;
     items.push({ typeId, qty });
   }
@@ -52,7 +54,6 @@ export const POST = handle(async (req, ctx) => {
   if (!free && !isTestPayments()) throw new HttpError(503, "Le paiement des billets sera bientôt disponible");
 
   const reference = `AT-${Date.now().toString(36)}-${randomBytes(4).toString("hex")}`.toUpperCase();
-  const commission = commissionCents(total);
   const rows = await q<{ id: string }>`
     INSERT INTO ticket_orders (event_id, buyer_id, items, holders, total_usd_cents, commission_usd_cents, currency, amount, payment_method, reference)
     VALUES (${ev.id}, ${user.id}, ${JSON.stringify(items)}::jsonb, ${JSON.stringify(holders)}::jsonb, ${total}, ${commission}, ${b.currency}, ${toMinorAmount(total, b.currency)}, 'test', ${reference})
