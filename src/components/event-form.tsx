@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
 import { EVENT_KIND_LABELS } from "@/lib/event-format";
+import { COMMISSION_PERCENT } from "@/lib/commission";
 
 export interface EventFormValues {
   id?: string; title: string; description: string; kind: string; venue: string; city: string;
@@ -131,7 +132,7 @@ export function EventForm({ initial }: { initial: EventFormValues }) {
           </div>
         ))}
         {v.types.length < 8 && <Button type="button" variant="outline" size="sm" onClick={() => setV((s) => ({ ...s, types: [...s.types, { name: "", price: "10", quantity: "50" }] }))}><Plus /> Ajouter un type de billet (VIP, couple…)</Button>}
-        <p className="text-muted-foreground text-xs">Mettez 0 pour un billet gratuit. Aliko Event retient 1 % du montant des billets vendus.</p>
+        <p className="text-muted-foreground text-xs">Mettez 0 pour un billet gratuit. Aliko Event retient {COMMISSION_PERCENT} % du montant des billets vendus.</p>
       </fieldset>
 
       <label className="flex items-start gap-3 text-sm">

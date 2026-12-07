@@ -3,8 +3,8 @@ import { randomBytes } from "node:crypto";
 import { getSql, q } from "./db";
 import { audit, HttpError } from "./security";
 
-/** Commission d'Aliko Event : 1 % du prix des billets, retenue sur la part de l'organisateur. */
-export const COMMISSION_PERCENT = 1;
+import { COMMISSION_PERCENT } from "./commission";
+export { COMMISSION_PERCENT };
 export const HOLD_MINUTES = 15;
 export const MAX_PER_ORDER = 10;
 
