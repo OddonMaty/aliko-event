@@ -7,7 +7,7 @@ export const eventSchema = z.object({
   venue: z.string().trim().max(160).default(""),
   city: z.string().trim().max(80).default(""),
   startsAt: z.string().refine((s) => !Number.isNaN(Date.parse(s)), "Date invalide"),
-  coverUrl: z.string().url().max(500).nullable().optional(),
+  coverUrl: z.string().url({ message: "L'affiche de l'événement est obligatoire" }).max(500),
   nominative: z.boolean().default(false),
   types: z.array(z.object({
     id: z.string().uuid().optional(),

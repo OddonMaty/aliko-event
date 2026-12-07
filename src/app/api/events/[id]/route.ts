@@ -22,7 +22,7 @@ export const GET = handle(async (_req, ctx) => {
   });
 });
 
-const patch = eventSchema.partial({ title: true, kind: true, startsAt: true, types: true }).extend({ status: z.enum(["draft", "published", "cancelled"]).optional() });
+const patch = eventSchema.partial({ title: true, kind: true, startsAt: true, types: true, coverUrl: true }).extend({ status: z.enum(["draft", "published", "cancelled"]).optional() });
 
 // Modification par l'organisateur : infos, types de billets, publication.
 export const PUT = handle(async (req, ctx) => {
@@ -54,6 +54,7 @@ export const PUT = handle(async (req, ctx) => {
     if (stmts.length) await sql.transaction(stmts);
   }
 
+  if ((b.status ?? ev.status) === "published" && !(b.coverUrl ?? ev.cover_url)) throw new HttpError(400, "Ajoutez l'affiche de l'événement avant de le publier");
   if (b.status === "published") {
     const n = await q<{ c: number }>`SELECT count(*)::int AS c FROM ticket_types WHERE event_id = ${ev.id}`;
     if (!n[0].c) throw new HttpError(400, "Ajoutez au moins un type de billet avant de publier");
@@ -70,7 +71,7 @@ export const PUT = handle(async (req, ctx) => {
   await q`UPDATE events SET
       title = ${b.title ?? ev.title}, description = ${b.description ?? ev.description}, kind = ${b.kind ?? ev.kind},
       venue = ${b.venue ?? ev.venue}, city = ${b.city ?? ev.city},
-      starts_at = ${b.startsAt ?? ev.starts_at}, cover_url = ${b.coverUrl === undefined ? ev.cover_url : b.coverUrl},
+      starts_at = ${b.startsAt ?? ev.starts_at}, cover_url = ${b.coverUrl ?? ev.cover_url},
       nominative = ${nominative}, status = ${b.status ?? ev.status}, updated_at = now()
     WHERE id = ${ev.id}`;
   return json({ ok: true });

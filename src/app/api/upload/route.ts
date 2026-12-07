@@ -43,6 +43,15 @@ export const POST = handle(async (req) => {
   const form = await req.formData();
   const file = form.get("file");
   const invitationId = String(form.get("invitationId") ?? "");
+  if (form.get("kind") === "poster") {
+    // Affiche d'un événement : image seule, pas liée à une invitation.
+    if (file.size === 0 || file.size > MAX_BYTES) throw new HttpError(400, t("Image trop lourde (4 Mo maximum)", "Image too large (4 MB maximum)"));
+    const pb = new Uint8Array(await file.arrayBuffer());
+    const pt = detectType(pb);
+    if (!pt) throw new HttpError(400, t("Format non supporté (JPEG, PNG ou WebP)", "Unsupported format (JPEG, PNG or WebP)"));
+    const pblob = await put(`events/${user.id}/${randomUUID()}.${pt.ext}`, Buffer.from(pb), { access: "public", contentType: pt.mime, addRandomSuffix: false });
+    return json({ url: pblob.url });
+  }
   if (!(file instanceof File)) throw new HttpError(400, t("Fichier manquant", "Missing file"));
   const isMusic = form.get("kind") === "music";
   if (isMusic) {

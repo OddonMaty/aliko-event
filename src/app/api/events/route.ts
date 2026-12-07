@@ -17,7 +17,7 @@ export const GET = handle(async () => {
   return json({ events: rows }, 200, { "Cache-Control": "public, max-age=30, s-maxage=30" });
 });
 
-// Création d'un événement par un organisateur (brouillon).
+// Création d'un événement par un organisateur : l'affiche est obligatoire, la vente s'ouvre aussitôt (publié).
 export const POST = handle(async (req) => {
   assertSameOrigin(req);
   const user = await requireApiUser();
@@ -26,8 +26,8 @@ export const POST = handle(async (req) => {
   const slug = `${slugify(b.title)}-${randomBytes(3).toString("hex")}`;
   const sql = getSql();
   const [ins] = await sql.transaction([
-    sql`INSERT INTO events (organizer_id, slug, title, description, kind, venue, city, starts_at, cover_url, nominative)
-        VALUES (${user.id}, ${slug}, ${b.title}, ${b.description}, ${b.kind}, ${b.venue}, ${b.city}, ${b.startsAt}, ${b.coverUrl ?? null}, ${b.nominative}) RETURNING id::text AS id`,
+    sql`INSERT INTO events (organizer_id, slug, title, description, kind, venue, city, starts_at, cover_url, nominative, status)
+        VALUES (${user.id}, ${slug}, ${b.title}, ${b.description}, ${b.kind}, ${b.venue}, ${b.city}, ${b.startsAt}, ${b.coverUrl}, ${b.nominative}, 'published') RETURNING id::text AS id`,
   ]);
   const id = (ins as { id: string }[])[0].id;
   await sql.transaction(b.types.map((t, i) => sql`INSERT INTO ticket_types (event_id, name, price_usd_cents, quantity, position) VALUES (${id}, ${t.name}, ${t.priceUsdCents}, ${t.quantity}, ${i})`));

@@ -15,6 +15,7 @@ export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> 
   if (!e) {
     const ev = await findEvent(id);
     if (!ev || ev.status === "cancelled") return new Response("Not found", { status: 404 });
+    if (ev.cover_url) return Response.redirect(ev.cover_url, 302); // affiche envoyée par l'organisateur
     const base = SAMPLE_EVENTS.find((x) => x.kind === ev.kind) ?? SAMPLE_EVENTS[0];
     const from = await q<{ p: number }>`SELECT COALESCE(min(price_usd_cents), 0)::int AS p FROM ticket_types WHERE event_id = ${ev.id}`;
     e = { ...base, id: ev.id, title: ev.title, subtitle: ev.venue, date: ev.starts_at.slice(0, 10), place: ev.city, priceCents: from[0]?.p ?? 0 };

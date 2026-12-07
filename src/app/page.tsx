@@ -14,6 +14,9 @@ import { Separator } from "@/components/ui/separator";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { BASE_GUESTS, CATEGORIES, getCategory, minPriceForTier, priceUsdCents, TIERS, TIER_INFO } from "@/lib/catalog";
 import { sampleContent } from "@/lib/content";
+import { q } from "@/lib/db";
+import { fmtEventDay } from "@/lib/event-format";
+import { EVENT_KINDS, SAMPLE_EVENTS } from "@/lib/m-events";
 import { loadCatalog } from "@/lib/settings";
 import { formatUsdCents } from "@/lib/money";
 import { getT } from "@/lib/i18n-server";
@@ -45,7 +48,10 @@ export default async function HomePage() {
     { title: t("Lien impossible à deviner", "Link impossible to guess"), text: t("Personne ne peut tomber sur votre invitation par hasard, ni la retrouver sur Google.", "No one can stumble upon your invitation by chance, or find it on Google.") },
     { title: t("Réponses privées", "Private replies"), text: t("Vous seul voyez qui vient. Les réponses sont supprimées après l'événement.", "Only you can see who is coming. Replies are deleted after the event.") },
   ];
-  const featured = TEMPLATES.slice(0, 6);
+  const realEvents = await q<{ slug: string; kind: string; title: string; city: string; startsAt: string; from: number }>`
+    SELECT e.slug, e.kind, e.title, e.city, e.starts_at::text AS "startsAt",
+      COALESCE((SELECT min(price_usd_cents) FROM ticket_types tt WHERE tt.event_id = e.id), 0)::int AS "from"
+    FROM events e WHERE e.status = 'published' AND e.starts_at > now() - interval '1 day' ORDER BY e.starts_at LIMIT 40`;
   const heroTemplate = getTemplate("recit-nuit") ?? TEMPLATES[0];
   const heroContent = sampleContent("mariage", undefined, lang);
   return (
@@ -125,19 +131,74 @@ export default async function HomePage() {
 
         <Separator />
 
-        {/* Designs */}
-        <section className="mx-auto max-w-6xl px-5 py-10 lg:py-28">
-          <div className="mb-8 lg:mb-12 flex flex-wrap items-end justify-between gap-4">
-            <h2 className="text-3xl sm:text-5xl">{t("Nos designs", "Our designs")}</h2>
-            <Button asChild variant="outline">
-              <Link href="/modeles">{t("Voir tous les modèles", "See all templates")}</Link>
-            </Button>
+        {/* Invitations classées par catégorie */}
+        <section className="mx-auto max-w-6xl space-y-12 px-5 py-10 lg:py-24">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <h2 className="text-3xl sm:text-5xl">{t("Nos invitations", "Our invitations")}</h2>
+            <Button asChild variant="outline"><Link href="/modeles">{t("Voir tous les modèles", "See all templates")}</Link></Button>
           </div>
-          <div className="grid grid-cols-2 gap-x-3 gap-y-7 sm:gap-x-8 sm:gap-y-10 lg:grid-cols-3 lg:gap-y-14">
-            {featured.map((tpl) => (
-              <TemplateCard key={tpl.id} template={tpl} />
-            ))}
+          {CATEGORIES.map((c) => {
+            const list = templatesForCategory(c.id).slice(0, 5);
+            if (!list.length) return null;
+            return (
+              <div key={c.id}>
+                <div className="mb-4 flex items-baseline justify-between gap-3">
+                  <h3 className="font-serif text-2xl">{td(lang, c.label)}</h3>
+                  <Link href={`/modeles?categorie=${c.id}`} className="text-primary text-sm hover:underline">{t("Voir tout", "See all")}</Link>
+                </div>
+                <div className="-mx-5 flex gap-4 overflow-x-auto px-5 pb-2 [scrollbar-width:none]">
+                  {list.map((tpl) => (
+                    <div key={tpl.id} className="w-40 shrink-0 sm:w-52"><TemplateCard template={tpl} category={c.id} compact /></div>
+                  ))}
+                </div>
+              </div>
+            );
+          })}
+        </section>
+
+        <Separator />
+
+        {/* Événements : billets en ligne */}
+        <section className="mx-auto max-w-6xl space-y-10 px-5 py-10 lg:py-24">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div className="max-w-xl">
+              <h2 className="text-3xl sm:text-5xl">{t("Événements", "Events")}</h2>
+              <p className="text-muted-foreground mt-4">{t("Concerts, soirées, conférences : achetez votre billet en ligne et entrez avec votre QR code.", "Concerts, parties, conferences: buy your ticket online and get in with your QR code.")}</p>
+            </div>
+            <div className="flex gap-2">
+              <Button asChild variant="outline"><Link href="/evenements">{t("Tous les événements", "All events")}</Link></Button>
+              <Button asChild><Link href="/organisateur/nouveau">{t("Vendre mes billets", "Sell my tickets")}</Link></Button>
+            </div>
           </div>
+          {EVENT_KINDS.map((k) => {
+            const real = realEvents.filter((e) => e.kind === k.id);
+            const demo = real.length ? [] : SAMPLE_EVENTS.filter((e) => e.kind === k.id);
+            if (!real.length && !demo.length) return null;
+            return (
+              <div key={k.id}>
+                <h3 className="mb-4 font-serif text-2xl">{k.label}</h3>
+                <div className="-mx-5 flex gap-4 overflow-x-auto px-5 pb-2 [scrollbar-width:none]">
+                  {real.map((e) => (
+                    <Link key={e.slug} href={`/evenements/${e.slug}`} className="w-40 shrink-0 sm:w-52">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={`/api/m/poster/${e.slug}`} alt={e.title} loading="lazy" className="aspect-[3/4] w-full rounded-sm object-cover ring-1 ring-border" />
+                      <div className="mt-2 truncate font-medium">{e.title}</div>
+                      <div className="text-muted-foreground truncate text-xs">{fmtEventDay(e.startsAt)}{e.city ? ` · ${e.city}` : ""}</div>
+                      <div className="text-primary text-sm">{e.from === 0 ? t("Gratuit", "Free") : `${t("dès", "from")} ${formatUsdCents(e.from)}`}</div>
+                    </Link>
+                  ))}
+                  {demo.map((e) => (
+                    <Link key={e.id} href="/organisateur/nouveau" className="w-40 shrink-0 sm:w-52">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={`/api/m/poster/${e.id}`} alt={e.title} loading="lazy" className="aspect-[3/4] w-full rounded-sm object-cover ring-1 ring-border" />
+                      <div className="mt-2 truncate font-medium">{e.title}</div>
+                      <div className="text-muted-foreground truncate text-xs">{t("Exemple d'affiche", "Sample poster")} · {e.place}</div>
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            );
+          })}
         </section>
 
         <Separator className="hidden md:block" />

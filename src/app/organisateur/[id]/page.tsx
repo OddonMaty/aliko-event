@@ -2,19 +2,22 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { CopyButton } from "@/components/copy-button";
 import { EventForm, type EventFormValues } from "@/components/event-form";
 import { SiteHeader } from "@/components/site-header";
 import { TicketScanner } from "@/components/ticket-scanner";
 import { requireUser } from "@/lib/auth";
 import { q } from "@/lib/db";
 import { formatUsdCents } from "@/lib/money";
+import { appUrl } from "@/lib/utils";
 import { COMMISSION_PERCENT, findEvent, ticketTypes, UUID_RE } from "@/lib/ticketing";
 
 export const metadata: Metadata = { title: "Gérer l'événement", robots: { index: false } };
 export const dynamic = "force-dynamic";
 
-export default async function ManageEvent({ params }: { params: Promise<{ id: string }> }) {
+export default async function ManageEvent({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ cree?: string }> }) {
   const { id } = await params;
+  const { cree } = await searchParams;
   const user = await requireUser(`/organisateur/${id}`);
   if (!UUID_RE.test(id)) notFound();
   const ev = await findEvent(id);
@@ -32,7 +35,7 @@ export default async function ManageEvent({ params }: { params: Promise<{ id: st
 
   const initial: EventFormValues = {
     id: ev.id, title: ev.title, description: ev.description, kind: ev.kind, venue: ev.venue, city: ev.city,
-    startsAt: new Date(ev.starts_at).toISOString(), nominative: ev.nominative, lockNominative: tot.sold > 0,
+    startsAt: new Date(ev.starts_at).toISOString(), coverUrl: ev.cover_url ?? "", status: ev.status, nominative: ev.nominative, lockNominative: tot.sold > 0,
     types: types.map((t) => ({ id: t.id, name: t.name, price: String(t.price_usd_cents / 100), quantity: String(t.quantity) })),
   };
 
@@ -48,6 +51,21 @@ export default async function ManageEvent({ params }: { params: Promise<{ id: st
           </p>
         </div>
 
+        {ev.status === "published" && (
+          <section className="bg-card border-primary/40 space-y-3 rounded-xl border p-5">
+            <h2 className="text-lg font-semibold">{cree ? "Votre événement est en vente 🎉" : "Votre événement est en vente"}</h2>
+            <ol className="text-muted-foreground list-decimal space-y-1 pl-5 text-sm">
+              <li><strong className="text-foreground">Partagez le lien</strong> de la page ci-dessous (WhatsApp, réseaux sociaux, affiches).</li>
+              <li>Le visiteur choisit son billet, le paie, et reçoit <strong className="text-foreground">son QR code</strong> dans « Mes billets ».</li>
+              <li><strong className="text-foreground">Le jour J</strong>, scannez les QR codes avec la section « Contrôle d&apos;entrée » : chaque billet authentique n&apos;est accepté qu&apos;une seule fois.</li>
+            </ol>
+            <div className="flex flex-wrap items-center gap-2">
+              <code className="bg-muted max-w-full truncate rounded px-2 py-1 text-xs">{appUrl()}/evenements/{ev.slug}</code>
+              <CopyButton value={`${appUrl()}/evenements/${ev.slug}`} label="Copier le lien" />
+            </div>
+          </section>
+        )}
+
         <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           {[["Billets vendus", String(tot.sold)], ["Entrées validées", String(tot.used)], ["Ventes", formatUsdCents(tot.gross)], [`À recevoir (après ${COMMISSION_PERCENT} %)`, formatUsdCents(tot.gross - tot.commission)]].map(([l, v]) => (
             <div key={l} className="bg-card rounded-xl border p-3"><div className="text-muted-foreground text-xs">{l}</div><div className="text-xl font-semibold">{v}</div></div>
@@ -55,7 +73,7 @@ export default async function ManageEvent({ params }: { params: Promise<{ id: st
         </section>
 
         <section>
-          <h2 className="mb-3 text-xl font-semibold">Contrôle d&apos;entrée</h2>
+          <h2 className="mb-3 text-xl font-semibold">Contrôle d&apos;entrée (le jour de l&apos;événement)</h2>
           <TicketScanner eventId={ev.id} />
         </section>
 
