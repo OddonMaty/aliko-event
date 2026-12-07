@@ -42,7 +42,7 @@ export default function Evenements() {
           <ScrollView contentContainerStyle={{ paddingVertical: 14, paddingBottom: 28, gap: 24 }}>
             <Pressable onPress={() => openWeb("/organisateur", "Espace organisateur")} style={s.sell}>
               <Text style={s.sellT}>Vous organisez un événement ?</Text>
-              <Text style={s.sellS}>Vendez vos billets avec QR code d'entrée — commission de 6 % par billet (minimum 0,70 $).</Text>
+              <Text style={s.sellS}>Vendez vos billets avec QR code d'entrée — commission de 6 % par billet (minimum 0,40 $ sous 5 $, 0,70 $ dès 5 $).</Text>
             </Pressable>
             {catalog.eventKinds.filter((k) => !kind || k.id === kind).map((k) => {
               const list = catalog.events.filter((e) => e.kind === k.id);

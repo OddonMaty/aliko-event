@@ -132,7 +132,7 @@ export function EventForm({ initial }: { initial: EventFormValues }) {
           </div>
         ))}
         {v.types.length < 8 && <Button type="button" variant="outline" size="sm" onClick={() => setV((s) => ({ ...s, types: [...s.types, { name: "", price: "10", quantity: "50" }] }))}><Plus /> Ajouter un type de billet (VIP, couple…)</Button>}
-        <p className="text-muted-foreground text-xs">Mettez 0 pour un billet gratuit. Aliko Event retient {COMMISSION_PERCENT} % par billet vendu, avec un minimum de 0,70 $ par billet payant.</p>
+        <p className="text-muted-foreground text-xs">Mettez 0 pour un billet gratuit. Aliko Event retient {COMMISSION_PERCENT} % par billet vendu, avec un minimum de 0,40 $ pour un billet de moins de 5 $ et de 0,70 $ à partir de 5 $.</p>
       </fieldset>
 
       <label className="flex items-start gap-3 text-sm">
