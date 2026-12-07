@@ -1,5 +1,5 @@
 export const EVENT_KIND_LABELS: Record<string, string> = {
-  concert: "Concert", soiree: "Soirée", festival: "Festival", conference: "Conférence", humour: "Humour et théâtre", sport: "Sport",
+  concert: "Concert", soiree: "Soirée", festival: "Festival", conference: "Conférence", formation: "Formation / atelier", autre: "Autre", humour: "Humour et théâtre", sport: "Sport",
 };
 const TZ = "Africa/Lubumbashi";
 export const fmtEventDate = (iso: string) =>

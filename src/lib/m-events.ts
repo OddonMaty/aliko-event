@@ -16,6 +16,7 @@ export const EVENT_KINDS: { id: string; label: string }[] = [
   { id: "soiree", label: "Soirées" },
   { id: "festival", label: "Festivals" },
   { id: "conference", label: "Conférences" },
+  { id: "formation", label: "Formations et ateliers" },
   { id: "humour", label: "Humour et théâtre" },
   { id: "sport", label: "Sport" },
 ];
@@ -31,6 +32,8 @@ export const SAMPLE_EVENTS: SampleEvent[] = [
   { id: "culture-vive", kind: "festival", title: "Culture Vive", subtitle: "Danse, art et gastronomie", date: "2027-08-21", place: "Bukavu", priceCents: 1200, colors: ["#3a1f00", "#d98a1c"], accent: "#fff7e0" },
   { id: "forum-entrepreneurs", kind: "conference", title: "Forum des Entrepreneurs", subtitle: "Conférences et réseautage", date: "2027-03-04", place: "Goma", priceCents: 2000, colors: ["#0a0a0a", "#243447"], accent: "#d4af37" },
   { id: "tech-summit", kind: "conference", title: "Tech Summit", subtitle: "Innovation et numérique", date: "2027-04-17", place: "Kinshasa", priceCents: 2500, colors: ["#06121f", "#0a4a7a"], accent: "#7ee0ff" },
+  { id: "formation-compta", kind: "formation", title: "Formation Comptabilité", subtitle: "Centre de formation — 3 jours", date: "2027-03-10", place: "Goma", priceCents: 4000, colors: ["#0b1d2a", "#1d6f8c"], accent: "#ffe08a" },
+  { id: "atelier-couture", kind: "formation", title: "Atelier Couture", subtitle: "Initiation pour débutants", date: "2027-04-03", place: "Kinshasa", priceCents: 1500, colors: ["#2a0f1e", "#a8325e"], accent: "#ffd9e6" },
   { id: "rire-en-scene", kind: "humour", title: "Rire en Scène", subtitle: "Soirée d'humour", date: "2027-02-20", place: "Kinshasa", priceCents: 1000, colors: ["#2d0a2f", "#b5338a"], accent: "#ffe08a" },
   { id: "theatre-memoire", kind: "humour", title: "Pièce « Mémoire »", subtitle: "Théâtre", date: "2027-03-27", place: "Goma", priceCents: 700, colors: ["#1c0f0a", "#6e3b24"], accent: "#f3d9b1" },
   { id: "derby", kind: "sport", title: "Grand Derby", subtitle: "Match de football", date: "2027-02-28", place: "Kinshasa", priceCents: 300, colors: ["#052e12", "#1f8f3f"], accent: "#ffffff" },

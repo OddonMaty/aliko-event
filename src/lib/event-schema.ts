@@ -3,7 +3,7 @@ import { z } from "zod";
 export const eventSchema = z.object({
   title: z.string().trim().min(3, "Titre trop court").max(120),
   description: z.string().trim().max(3000).default(""),
-  kind: z.enum(["concert", "soiree", "festival", "conference", "humour", "sport"]),
+  kind: z.enum(["concert", "soiree", "festival", "conference", "formation", "humour", "sport", "autre"]),
   venue: z.string().trim().max(160).default(""),
   city: z.string().trim().max(80).default(""),
   startsAt: z.string().refine((s) => !Number.isNaN(Date.parse(s)), "Date invalide"),
