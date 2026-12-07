@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Download } from "lucide-react";
 
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
@@ -36,6 +37,9 @@ export default async function MyTickets() {
                   <div className="text-sm">{k.type}{k.holder ? ` · ${k.holder}` : ""}</div>
                   <div className={`text-sm font-medium ${k.status === "used" ? "text-muted-foreground" : "text-primary"}`}>{k.status === "used" ? "Déjà utilisé" : "Valable — présentez ce QR code à l'entrée"}</div>
                   <div className="text-muted-foreground font-mono text-xs">{k.code}</div>
+                  <a href={`/api/tickets/${k.code}/pdf`} download className="border-input hover:bg-accent mt-2 inline-flex h-9 items-center gap-2 rounded-md border px-3 text-sm">
+                    <Download className="size-4" /> Télécharger en PDF
+                  </a>
                 </div>
               </div>
             ))}

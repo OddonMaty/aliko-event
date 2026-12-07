@@ -1,8 +1,8 @@
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Image, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Image, Linking, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
-import { API_URL, getToken } from "../lib/api";
+import { API_URL, getToken, webUrl } from "../lib/api";
 import { useMyTickets } from "../lib/data";
 import { C, R, themed, useTheme } from "../lib/theme";
 import { Button, Empty } from "../lib/ui";
@@ -44,6 +44,9 @@ export default function MesBillets() {
           <Text style={s.type}>{k.type}{k.holder ? ` · ${k.holder}` : ""}</Text>
           <Text style={[s.state, { color: k.status === "used" ? C.muted : C.ok }]}>{k.status === "used" ? "Déjà utilisé" : "Valable — présentez ce QR code à l'entrée"}</Text>
           <Text style={s.code}>{k.code}</Text>
+          <Pressable style={s.pdf} onPress={async () => { try { await Linking.openURL(await webUrl(`/api/tickets/${k.code}/pdf`)); } catch { /* réseau */ } }}>
+            <Text style={s.pdfT}>Télécharger en PDF</Text>
+          </Pressable>
         </View>
       ))}
     </ScrollView>
@@ -60,4 +63,6 @@ const s = themed(() => StyleSheet.create({
   type: { color: C.text, fontSize: 14, fontWeight: "600" },
   state: { fontSize: 13, textAlign: "center" },
   code: { color: C.muted, fontSize: 11, marginTop: 4 },
+  pdf: { marginTop: 10, borderWidth: 1, borderColor: C.gold, borderRadius: R.btn, paddingVertical: 9, paddingHorizontal: 16 },
+  pdfT: { color: C.gold, fontSize: 13, fontWeight: "700" },
 }));
