@@ -29,7 +29,7 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
       <SiteHeader />
       <main className="mx-auto grid max-w-5xl gap-8 px-4 py-10 md:grid-cols-[1fr_1.1fr]">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={`/api/m/poster/${ev.slug}`} alt={ev.title} className="w-full rounded-xl border object-cover" />
+        <img src={ev.cover_url ?? `/api/m/poster/${ev.slug}`} alt={ev.title} className="w-full rounded-xl border object-cover" />
         <div>
           {ev.status !== "published" && <p className="text-primary mb-2 text-sm">Aperçu — événement non publié</p>}
           <div className="text-primary text-sm">{EVENT_KIND_LABELS[ev.kind] ?? ev.kind}</div>

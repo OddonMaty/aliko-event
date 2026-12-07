@@ -48,8 +48,8 @@ export default async function HomePage() {
     { title: t("Lien impossible à deviner", "Link impossible to guess"), text: t("Personne ne peut tomber sur votre invitation par hasard, ni la retrouver sur Google.", "No one can stumble upon your invitation by chance, or find it on Google.") },
     { title: t("Réponses privées", "Private replies"), text: t("Vous seul voyez qui vient. Les réponses sont supprimées après l'événement.", "Only you can see who is coming. Replies are deleted after the event.") },
   ];
-  const realEvents = await q<{ slug: string; kind: string; title: string; city: string; startsAt: string; from: number }>`
-    SELECT e.slug, e.kind, e.title, e.city, e.starts_at::text AS "startsAt",
+  const realEvents = await q<{ slug: string; kind: string; title: string; city: string; startsAt: string; from: number; cover: string | null }>`
+    SELECT e.slug, e.cover_url AS cover, e.kind, e.title, e.city, e.starts_at::text AS "startsAt",
       COALESCE((SELECT min(price_usd_cents) FROM ticket_types tt WHERE tt.event_id = e.id), 0)::int AS "from"
     FROM events e WHERE e.status = 'published' AND e.starts_at > now() - interval '1 day' ORDER BY e.starts_at LIMIT 40`;
   const heroTemplate = getTemplate("recit-nuit") ?? TEMPLATES[0];
@@ -181,7 +181,7 @@ export default async function HomePage() {
                   {real.map((e) => (
                     <Link key={e.slug} href={`/evenements/${e.slug}`} className="w-40 shrink-0 sm:w-52">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={`/api/m/poster/${e.slug}`} alt={e.title} loading="lazy" className="aspect-[3/4] w-full rounded-sm object-cover ring-1 ring-border" />
+                      <img src={e.cover ?? `/api/m/poster/${e.slug}`} alt={e.title} loading="lazy" className="aspect-[3/4] w-full rounded-sm object-cover ring-1 ring-border" />
                       <div className="mt-2 truncate font-medium">{e.title}</div>
                       <div className="text-muted-foreground truncate text-xs">{fmtEventDay(e.startsAt)}{e.city ? ` · ${e.city}` : ""}</div>
                       <div className="text-primary text-sm">{e.from === 0 ? t("Gratuit", "Free") : `${t("dès", "from")} ${formatUsdCents(e.from)}`}</div>

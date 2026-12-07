@@ -34,7 +34,7 @@ export function TemplateCard({ template, category, price, onPress, width = CARD_
 export function PosterCard({ event, onPress, width = CARD_W }: { event: CatalogEvent; onPress: () => void; width?: number }) {
   return (
     <Pressable onPress={onPress} style={({ pressed }) => [{ width }, pressed && { opacity: 0.8 }]}>
-      <Remote uri={`${API_URL}/api/m/poster/${event.id}`} fallback={C.card2} width={width} />
+      <Remote uri={event.cover ?? `${API_URL}/api/m/poster/${event.id}`} fallback={C.card2} width={width} />
       <Text style={s.name} numberOfLines={1}>{event.title}</Text>
       <Text style={s.sub} numberOfLines={1}>{fmtDate(event.date)} · {event.place}</Text>
       <Text style={s.price}>dès {usd(event.priceCents)}</Text>

@@ -11,8 +11,8 @@ export const metadata: Metadata = { title: "Événements et billets", descriptio
 export const dynamic = "force-dynamic";
 
 export default async function EventsPage() {
-  const rows = await q<{ slug: string; title: string; kind: string; venue: string; city: string; startsAt: string; from: number }>`
-    SELECT e.slug, e.title, e.kind, e.venue, e.city, e.starts_at::text AS "startsAt",
+  const rows = await q<{ slug: string; title: string; kind: string; venue: string; city: string; startsAt: string; from: number; cover: string | null }>`
+    SELECT e.slug, e.cover_url AS cover, e.title, e.kind, e.venue, e.city, e.starts_at::text AS "startsAt",
       COALESCE((SELECT min(price_usd_cents) FROM ticket_types t WHERE t.event_id = e.id), 0)::int AS "from"
     FROM events e WHERE e.status = 'published' AND e.starts_at > now() - interval '1 day' ORDER BY e.starts_at LIMIT 100`;
   return (
@@ -28,7 +28,7 @@ export default async function EventsPage() {
             {rows.map((e) => (
               <Link key={e.slug} href={`/evenements/${e.slug}`} className="group bg-card overflow-hidden rounded-xl border">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={`/api/m/poster/${e.slug}`} alt={e.title} className="aspect-[3/4] w-full object-cover" loading="lazy" />
+                <img src={e.cover ?? `/api/m/poster/${e.slug}`} alt={e.title} className="aspect-[3/4] w-full object-cover" loading="lazy" />
                 <div className="p-4">
                   <div className="text-primary text-xs">{EVENT_KIND_LABELS[e.kind] ?? e.kind}</div>
                   <div className="font-semibold">{e.title}</div>
