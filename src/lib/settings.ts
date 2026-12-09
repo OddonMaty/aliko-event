@@ -20,6 +20,8 @@ export interface AppSettings {
   samples: Record<string, string>;
   /** Commission de la billetterie (modifiable dans l'administration). */
   ticketing: CommissionConfig;
+  /** Reversement aux organisateurs : délai de sécurité après la date de l'événement. */
+  payouts: { delayDays: number };
 }
 
 // Photographie des valeurs du code, prise avant toute modification en place.
@@ -32,6 +34,7 @@ const DEFAULTS: AppSettings = {
   sections: { guestbook: true, map: true, drinks: true },
   samples: {},
   ticketing: { ...DEFAULT_COMMISSION },
+  payouts: { delayDays: 1 },
 };
 const BASE_FEATURES: Record<Tier, string[]> = Object.fromEntries(TIERS.map((t) => [t, [...TIER_INFO[t].features]])) as Record<Tier, string[]>;
 
@@ -93,6 +96,8 @@ export function sanitizeSettings(raw: unknown): AppSettings {
   d.ticketing.percentBps = int(at(raw, "ticketing", "percentBps"), 0, 3000, d.ticketing.percentBps);
   d.ticketing.fixedCents = int(at(raw, "ticketing", "fixedCents"), 0, 500, d.ticketing.fixedCents);
   d.ticketing.capCents = int(at(raw, "ticketing", "capCents"), 0, 5000, d.ticketing.capCents);
+
+  d.payouts.delayDays = int(at(raw, "payouts", "delayDays"), 0, 30, d.payouts.delayDays);
 
   const samples = at(raw, "samples");
   if (samples && typeof samples === "object") {

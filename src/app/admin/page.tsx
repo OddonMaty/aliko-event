@@ -6,6 +6,7 @@ import { q } from "@/lib/db";
 import { td } from "@/lib/i18n";
 import { getT } from "@/lib/i18n-server";
 import { formatMoney, formatUsdCents } from "@/lib/money";
+import { allBalances } from "@/lib/payouts";
 import { isTestPayments } from "@/lib/testmode";
 import { Bars, HBar, orderStatus, Panel, PageTitle, Stat, StatusBadge } from "./ui";
 
@@ -51,6 +52,7 @@ export default async function AdminHome() {
            COALESCE((SELECT sum(total_usd_cents) FROM ticket_orders WHERE status = 'paid'), 0)::int AS gross,
            COALESCE((SELECT sum(commission_usd_cents) FROM ticket_orders WHERE status = 'paid'), 0)::int AS commission,
            (SELECT count(*)::int FROM events WHERE status = 'published') AS live`)[0]!;
+  const toPay = (await allBalances().catch(() => [])).reduce((s, b) => s + b.due, 0);
   const catLabel = (id: string) => { const c = getCategory(id); return c ? td(lang, c.label) : id; };
   const s = k[0]!;
   const growth = s.revenue_prev ? Math.round(((s.revenue30! - s.revenue_prev) / s.revenue_prev) * 100) : null;
@@ -94,6 +96,7 @@ export default async function AdminHome() {
           <Stat label={t("Billets vendus", "Tickets sold")} value={tk.sold} />
           <Stat label={t("Ventes de billets", "Ticket sales")} value={formatUsdCents(tk.gross)} />
           <Stat label={t("Commission billets", "Ticket commission")} value={formatUsdCents(tk.commission)} tone="good" />
+          <Stat label={t("À verser aux organisateurs", "Owed to organizers")} value={formatUsdCents(toPay)} tone={toPay > 0 ? "warn" : undefined} />
         </div>
       </div>
 

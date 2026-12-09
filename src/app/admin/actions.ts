@@ -13,6 +13,7 @@ import { settleOrder, type OrderRow } from "@/lib/orders";
 import { deletePhotos } from "@/lib/purge";
 import { audit } from "@/lib/security";
 import { TIERS } from "@/lib/catalog";
+import { organizerBalance } from "@/lib/payouts";
 import { defaultSettings, getSettings, saveSettings } from "@/lib/settings";
 
 function id(fd: FormData, key: string, t: Awaited<ReturnType<typeof getT>>): string {
@@ -165,6 +166,9 @@ export async function updateSettings(fd: FormData) {
     if (!Number.isFinite(fixed) || fixed < 0 || fixed > 500) throw new Error(t("Montant fixe invalide (0 à 5 $)", "Invalid fixed amount (0 to $5)"));
     if (!Number.isFinite(cap) || cap < 0 || cap > 5000) throw new Error(t("Plafond invalide (0 à 50 $)", "Invalid cap (0 to $50)"));
     next.ticketing = { percentBps: Math.round(pct * 100), fixedCents: fixed, capCents: cap };
+    const delay = num(fd.get("delay"));
+    if (!Number.isFinite(delay) || delay < 0 || delay > 30) throw new Error(t("Délai invalide (0 à 30 jours)", "Invalid delay (0 to 30 days)"));
+    next.payouts = { delayDays: Math.round(delay) };
   } else if (section === "reset") {
     const fresh = defaultSettings();
     fresh.samples = (await getSettings()).samples; // les photos d'exemple ont leur propre page
@@ -194,4 +198,31 @@ export async function moderateEvent(fd: FormData) {
   await audit(admin.id, `admin.event.${action}`, "event", eventId);
   revalidatePath("/admin/evenements");
   revalidatePath("/evenements");
+}
+
+/** Consigne un versement fait à un organisateur (le virement lui-même se fait chez l'opérateur). Jamais plus que le solde disponible. */
+export async function recordPayout(fd: FormData) {
+  const admin = await requireAdmin();
+  const t = await getT();
+  const organizerId = id(fd, "organizerId", t);
+  const amount = cents(fd.get("amount"));
+  if (!Number.isFinite(amount) || amount <= 0) throw new Error(t("Montant invalide", "Invalid amount"));
+  const bal = await organizerBalance(organizerId);
+  if (amount > bal.due) throw new Error(t(`Montant supérieur au solde à verser (${(bal.due / 100).toFixed(2)} $)`, `Amount above the balance due ($${(bal.due / 100).toFixed(2)})`));
+  const info = (await q<{ operator: string; phone: string; holder_name: string; email: string; name: string }>`
+    SELECT i.operator, i.phone, i.holder_name, u.email, u.name FROM users u LEFT JOIN organizer_payout_info i ON i.user_id = u.id WHERE u.id = ${organizerId}`)[0];
+  const reference = String(fd.get("reference") ?? "").trim().slice(0, 80) || null;
+  const note = String(fd.get("note") ?? "").trim().slice(0, 300) || null;
+  await q`INSERT INTO payouts (organizer_id, amount_usd_cents, operator, destination, reference, note, created_by)
+          VALUES (${organizerId}, ${amount}, ${info?.operator ?? null}, ${info?.phone ?? null}, ${reference}, ${note}, ${admin.id})`;
+  await audit(admin.id, "admin.payout.record", "user", organizerId, { amount });
+  if (info?.email) {
+    await sendEmail(
+      info.email,
+      "Votre reversement Aliko Event",
+      layout("Reversement effectué", `<p>Bonjour ${esc(info.name)}, nous venons de vous verser <strong>${(amount / 100).toFixed(2)} $</strong> pour vos ventes de billets${reference ? ` (réf. ${esc(reference)})` : ""}. Le délai d'arrivée dépend de votre opérateur.</p>`, "fr"),
+    ).catch(() => undefined);
+  }
+  revalidatePath("/admin/versements");
+  revalidatePath("/organisateur/versements");
 }

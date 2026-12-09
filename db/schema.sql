@@ -255,3 +255,21 @@ CREATE TABLE tickets (
 );
 CREATE INDEX tickets_event_idx ON tickets (event_id);
 CREATE INDEX tickets_buyer_idx ON tickets (buyer_id, created_at DESC);
+
+-- Reversement aux organisateurs : coordonnées de paiement et journal des versements effectués par l'administrateur.
+CREATE TABLE organizer_payout_info (
+  user_id uuid PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  operator text NOT NULL CHECK (operator IN ('airtel','orange','mpesa','banque')),
+  phone text NOT NULL,
+  holder_name text NOT NULL,
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE TABLE payouts (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  organizer_id uuid NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+  amount_usd_cents integer NOT NULL CHECK (amount_usd_cents > 0),
+  operator text, destination text, reference text, note text,
+  created_by uuid REFERENCES users(id) ON DELETE SET NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX payouts_org_idx ON payouts (organizer_id, created_at DESC);
