@@ -273,3 +273,12 @@ CREATE TABLE payouts (
   created_at timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX payouts_org_idx ON payouts (organizer_id, created_at DESC);
+
+-- Annulation d'événement et remboursement des billets.
+ALTER TABLE events ADD COLUMN IF NOT EXISTS cancelled_at timestamptz;      -- renseigné = annulé avec remboursement (sinon « suspendu » par l'admin)
+ALTER TABLE events ADD COLUMN IF NOT EXISTS cancel_reason text;
+ALTER TABLE ticket_orders ADD COLUMN IF NOT EXISTS refunded_at timestamptz; -- commande remboursée (billets annulés)
+ALTER TABLE ticket_orders ADD COLUMN IF NOT EXISTS refund_reason text;
+ALTER TABLE ticket_orders ADD COLUMN IF NOT EXISTS refund_done_at timestamptz; -- argent effectivement rendu à l'acheteur
+ALTER TABLE ticket_orders ADD COLUMN IF NOT EXISTS refund_note text;
+CREATE INDEX IF NOT EXISTS ticket_orders_refund_idx ON ticket_orders (status, refund_done_at);

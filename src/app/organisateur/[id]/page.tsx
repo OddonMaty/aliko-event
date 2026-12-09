@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { CancelEventPanel } from "@/components/cancel-event-panel";
 import { CopyButton } from "@/components/copy-button";
 import { EventForm, type EventFormValues } from "@/components/event-form";
 import { SiteHeader } from "@/components/site-header";
@@ -24,6 +25,12 @@ export default async function ManageEvent({ params, searchParams }: { params: Pr
   if (!UUID_RE.test(id)) notFound();
   const ev = await findEvent(id);
   if (!ev || (ev.organizer_id !== user.id && user.role !== "admin")) notFound();
+  const cx = (await q<{ cancelled_at: string | null; cancel_reason: string | null; refunded: number; refunded_cents: number }>`
+    SELECT e.cancelled_at::text AS cancelled_at, e.cancel_reason,
+      (SELECT count(*)::int FROM ticket_orders WHERE event_id = e.id AND status = 'refunded') AS refunded,
+      COALESCE((SELECT sum(total_usd_cents) FROM ticket_orders WHERE event_id = e.id AND status = 'refunded'), 0)::int AS refunded_cents
+    FROM events e WHERE e.id = ${ev.id}`)[0];
+  const cancelled = !!cx?.cancelled_at;
   const note = commissionLabel((await getSettings()).ticketing);
   const types = await ticketTypes(ev.id);
   const tot = (await q<{ gross: number; commission: number; sold: number; used: number }>`
@@ -50,9 +57,16 @@ export default async function ManageEvent({ params, searchParams }: { params: Pr
           <Link href="/organisateur" className="text-muted-foreground text-sm hover:underline">← Mes événements</Link>
           <h1 className="mt-1 text-3xl font-semibold">{ev.title}</h1>
           <p className="text-muted-foreground mt-1 text-sm">
-            {ev.status === "published" ? <>En vente · <Link className="text-primary underline" href={`/evenements/${ev.slug}`}>voir la page publique</Link></> : ev.status === "draft" ? <>Brouillon · <Link className="text-primary underline" href={`/evenements/${ev.slug}`}>aperçu</Link> · publiez pour ouvrir la vente</> : "Annulé"}
+            {ev.status === "published" ? <>En vente · <Link className="text-primary underline" href={`/evenements/${ev.slug}`}>voir la page publique</Link></> : ev.status === "draft" ? <>Brouillon · <Link className="text-primary underline" href={`/evenements/${ev.slug}`}>aperçu</Link> · publiez pour ouvrir la vente</> : cancelled ? "Annulé" : "Suspendu par Aliko Event"}
           </p>
         </div>
+
+        {cancelled && (
+          <section role="status" className="border-destructive/40 rounded-xl border p-5 text-sm">
+            <h2 className="text-lg font-semibold">Événement annulé</h2>
+            <p className="text-muted-foreground mt-1">{cx.cancel_reason ? `Motif : ${cx.cancel_reason}. ` : ""}{cx.refunded} commande(s) remboursée(s) pour {formatUsdCents(cx.refunded_cents)}. Aucune commission ni versement n'est dû sur ces ventes.</p>
+          </section>
+        )}
 
         {ev.status === "published" && (
           <section className="bg-card border-primary/40 space-y-3 rounded-xl border p-5">
@@ -82,8 +96,8 @@ export default async function ManageEvent({ params, searchParams }: { params: Pr
 
         <section>
           <h2 className="mb-3 text-xl font-semibold">Informations et billets</h2>
-          <EventForm initial={initial} commissionNote={note} />
-          {ev.status === "published" && <CancelNote />}
+          {cancelled ? <p className="text-muted-foreground text-sm">Cet événement est annulé : les informations ne sont plus modifiables.</p> : <EventForm initial={initial} commissionNote={note} />}
+          {!cancelled && ev.status !== "cancelled" && (ev.status === "published" || tot.sold > 0) && new Date(ev.starts_at).getTime() > Date.now() && <CancelEventPanel eventId={ev.id} sold={tot.sold} />}
         </section>
 
         <section>
@@ -104,4 +118,3 @@ export default async function ManageEvent({ params, searchParams }: { params: Pr
   );
 }
 
-function CancelNote() { return <p className="text-muted-foreground mt-3 text-xs">Pour annuler un événement déjà vendu ou rembourser des billets, contactez le support Aliko Event.</p>; }

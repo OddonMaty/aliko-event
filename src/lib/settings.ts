@@ -22,6 +22,7 @@ export interface AppSettings {
   ticketing: CommissionConfig;
   /** Reversement aux organisateurs : délai de sécurité après la date de l'événement. */
   payouts: { delayDays: number };
+  refunds: { windowHours: number }; // l'acheteur peut annuler son billet jusqu'à N h avant l'événement (0 = désactivé)
 }
 
 // Photographie des valeurs du code, prise avant toute modification en place.
@@ -35,6 +36,7 @@ const DEFAULTS: AppSettings = {
   samples: {},
   ticketing: { ...DEFAULT_COMMISSION },
   payouts: { delayDays: 1 },
+  refunds: { windowHours: 72 },
 };
 const BASE_FEATURES: Record<Tier, string[]> = Object.fromEntries(TIERS.map((t) => [t, [...TIER_INFO[t].features]])) as Record<Tier, string[]>;
 
@@ -98,6 +100,7 @@ export function sanitizeSettings(raw: unknown): AppSettings {
   d.ticketing.capCents = int(at(raw, "ticketing", "capCents"), 0, 5000, d.ticketing.capCents);
 
   d.payouts.delayDays = int(at(raw, "payouts", "delayDays"), 0, 30, d.payouts.delayDays);
+  d.refunds.windowHours = int(at(raw, "refunds", "windowHours"), 0, 720, d.refunds.windowHours);
 
   const samples = at(raw, "samples");
   if (samples && typeof samples === "object") {

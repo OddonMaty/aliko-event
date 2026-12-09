@@ -8,7 +8,7 @@ import { q } from "@/lib/db";
 import { getT } from "@/lib/i18n-server";
 import { formatUsdCents } from "@/lib/money";
 import { getSettings } from "@/lib/settings";
-import { moderateEvent } from "../actions";
+import { adminCancelEvent, moderateEvent } from "../actions";
 import { ConfirmButton } from "../confirm-button";
 import { PageTitle, Panel, Stat } from "../ui";
 
@@ -23,8 +23,8 @@ export default async function AdminEvents() {
              (SELECT count(*)::int FROM tickets WHERE status = 'used') AS used,
              COALESCE((SELECT sum(total_usd_cents) FROM ticket_orders WHERE status = 'paid'), 0)::int AS gross,
              COALESCE((SELECT sum(commission_usd_cents) FROM ticket_orders WHERE status = 'paid'), 0)::int AS commission`,
-    q<{ id: string; slug: string; title: string; status: string; starts_at: string; cover_url: string | null; organizer: string; email: string; capacity: number; sold: number; used: number; gross: number; commission: number }>`
-      SELECT e.id::text AS id, e.slug, e.title, e.status, e.starts_at::text AS starts_at, e.cover_url, u.name AS organizer, u.email,
+    q<{ id: string; slug: string; title: string; status: string; starts_at: string; cover_url: string | null; cancelled_at: string | null; organizer: string; email: string; capacity: number; sold: number; used: number; gross: number; commission: number }>`
+      SELECT e.id::text AS id, e.slug, e.title, e.status, e.starts_at::text AS starts_at, e.cover_url, e.cancelled_at::text AS cancelled_at, u.name AS organizer, u.email,
         COALESCE((SELECT sum(quantity) FROM ticket_types WHERE event_id = e.id), 0)::int AS capacity,
         (SELECT count(*)::int FROM tickets k WHERE k.event_id = e.id AND k.status <> 'void') AS sold,
         (SELECT count(*)::int FROM tickets k WHERE k.event_id = e.id AND k.status = 'used') AS used,
@@ -58,7 +58,7 @@ export default async function AdminEvents() {
           <div key={e.id} className="bg-card rounded-xl border p-4">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="min-w-0">
-                <p className="font-medium">{e.title} <span className="text-muted-foreground font-normal">· {label[e.status] ?? e.status}</span></p>
+                <p className="font-medium">{e.title} <span className="text-muted-foreground font-normal">· {e.cancelled_at ? t("Annulé", "Cancelled") : (label[e.status] ?? e.status)}</span></p>
                 <p className="text-muted-foreground mt-0.5 text-xs">{e.organizer} · {e.email} · {fmtDate(e.starts_at, t.lang)}{e.cover_url ? "" : ` · ${t("sans affiche", "no poster")}`}</p>
                 <p className="text-muted-foreground mt-0.5 text-xs">{e.sold}/{e.capacity} {t("billets", "tickets")} · {e.used} {t("entrée(s)", "entry(ies)")} · {t("ventes", "sales")} {formatUsdCents(e.gross)} · {t("commission", "commission")} {formatUsdCents(e.commission)}</p>
               </div>
@@ -67,10 +67,17 @@ export default async function AdminEvents() {
                 <Button asChild variant="outline" size="sm"><Link href={`/evenements/${e.slug}`}>{t("Voir", "View")}</Link></Button>
                 {e.status === "published" ? (
                   <ConfirmButton message={t("Suspendre cet événement ? Il disparaît du site et de l'app ; les billets déjà vendus restent valables.", "Suspend this event? It disappears from the site and the app; tickets already sold stay valid.")} name="action" value="suspend" variant="outline" size="sm"><Ban className="size-4" />{t("Suspendre", "Suspend")}</ConfirmButton>
-                ) : e.status === "cancelled" && e.cover_url ? (
+                ) : e.status === "cancelled" && e.cover_url && !e.cancelled_at ? (
                   <Button type="submit" name="action" value="restore" variant="outline" size="sm"><RotateCcw className="size-4" />{t("Remettre en vente", "Put back on sale")}</Button>
                 ) : null}
               </form>
+              {!e.cancelled_at && new Date(e.starts_at).getTime() > Date.now() && (
+                <form action={adminCancelEvent}>
+                  <input type="hidden" name="eventId" value={e.id} />
+                  <input type="hidden" name="reason" value="Annulé par Aliko Event" />
+                  <ConfirmButton message={t("Annuler cet événement et rembourser tous les acheteurs ? Action définitive.", "Cancel this event and refund all buyers? This cannot be undone.")} variant="destructive" size="sm">{t("Annuler et rembourser", "Cancel and refund")}</ConfirmButton>
+                </form>
+              )}
             </div>
           </div>
         ))}

@@ -22,7 +22,7 @@ export const GET = handle(async (_req, ctx) => {
   });
 });
 
-const patch = eventSchema.partial({ title: true, kind: true, startsAt: true, types: true, coverUrl: true }).extend({ status: z.enum(["draft", "published", "cancelled"]).optional() });
+const patch = eventSchema.partial({ title: true, kind: true, startsAt: true, types: true, coverUrl: true }).extend({ status: z.enum(["draft", "published"]).optional() });
 
 // Modification par l'organisateur : infos, types de billets, publication.
 export const PUT = handle(async (req, ctx) => {
@@ -32,6 +32,7 @@ export const PUT = handle(async (req, ctx) => {
   const ev = await assertOwner(id, user.id, user.role);
   const b = patch.parse(await readJson(req));
   const sql = getSql();
+  if (ev.status === "cancelled" && (await q<{ c: Date | null }>`SELECT cancelled_at AS c FROM events WHERE id = ${ev.id}`)[0]?.c) throw new HttpError(400, "Cet événement est annulé : il ne peut plus être modifié");
 
   if (b.types) {
     const current = await ticketTypes(ev.id);

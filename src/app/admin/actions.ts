@@ -14,6 +14,7 @@ import { deletePhotos } from "@/lib/purge";
 import { audit } from "@/lib/security";
 import { TIERS } from "@/lib/catalog";
 import { organizerBalance } from "@/lib/payouts";
+import { cancelEvent, RefundError } from "@/lib/refunds";
 import { defaultSettings, getSettings, saveSettings } from "@/lib/settings";
 
 function id(fd: FormData, key: string, t: Awaited<ReturnType<typeof getT>>): string {
@@ -169,6 +170,9 @@ export async function updateSettings(fd: FormData) {
     const delay = num(fd.get("delay"));
     if (!Number.isFinite(delay) || delay < 0 || delay > 30) throw new Error(t("Délai invalide (0 à 30 jours)", "Invalid delay (0 to 30 days)"));
     next.payouts = { delayDays: Math.round(delay) };
+    const win = num(fd.get("refundHours"));
+    if (!Number.isFinite(win) || win < 0 || win > 720) throw new Error(t("Délai de remboursement invalide (0 à 720 h)", "Invalid refund window (0 to 720 h)"));
+    next.refunds = { windowHours: Math.round(win) };
   } else if (section === "reset") {
     const fresh = defaultSettings();
     fresh.samples = (await getSettings()).samples; // les photos d'exemple ont leur propre page
@@ -193,11 +197,39 @@ export async function moderateEvent(fd: FormData) {
   const eventId = id(fd, "eventId", t);
   const action = String(fd.get("action") ?? "");
   if (action === "suspend") await q`UPDATE events SET status = 'cancelled', updated_at = now() WHERE id = ${eventId}`;
-  else if (action === "restore") await q`UPDATE events SET status = 'published', updated_at = now() WHERE id = ${eventId} AND cover_url IS NOT NULL`;
+  else if (action === "restore") await q`UPDATE events SET status = 'published', updated_at = now() WHERE id = ${eventId} AND cover_url IS NOT NULL AND cancelled_at IS NULL`;
   else throw new Error(t("Action inconnue", "Unknown action"));
   await audit(admin.id, `admin.event.${action}`, "event", eventId);
   revalidatePath("/admin/evenements");
   revalidatePath("/evenements");
+}
+
+/** Annule un événement (avant son début) et rembourse tous les acheteurs. */
+export async function adminCancelEvent(fd: FormData) {
+  const admin = await requireAdmin();
+  const t = await getT();
+  const eventId = id(fd, "eventId", t);
+  try {
+    await cancelEvent(eventId, String(fd.get("reason") ?? "Annulé par Aliko Event"), admin.id);
+  } catch (e) {
+    if (e instanceof RefundError) throw new Error(e.message);
+    throw e;
+  }
+  revalidatePath("/admin/evenements");
+  revalidatePath("/admin/remboursements");
+  revalidatePath("/evenements");
+}
+
+/** Consigne qu'un remboursement a bien été rendu à l'acheteur (le virement se fait chez l'opérateur / FlexPay). */
+export async function markRefundDone(fd: FormData) {
+  const admin = await requireAdmin();
+  const t = await getT();
+  const orderId = id(fd, "orderId", t);
+  const note = String(fd.get("note") ?? "").trim().slice(0, 200) || null;
+  await q`UPDATE ticket_orders SET refund_done_at = now(), refund_note = ${note} WHERE id = ${orderId} AND status = 'refunded' AND refund_done_at IS NULL`;
+  await audit(admin.id, "admin.refund.done", "ticket_order", orderId);
+  revalidatePath("/admin/remboursements");
+  revalidatePath("/admin");
 }
 
 /** Consigne un versement fait à un organisateur (le virement lui-même se fait chez l'opérateur). Jamais plus que le solde disponible. */

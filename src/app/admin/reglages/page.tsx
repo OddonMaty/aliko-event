@@ -166,6 +166,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           <Panel title={t("Billetterie : commission", "Ticketing: commission")} hint={t("Retenue sur chaque billet payant vendu par un organisateur : un pourcentage du prix plus un petit montant fixe. Elle s'applique aux nouvelles ventes ; les ventes déjà faites gardent leur commission.", "Withheld on each paid ticket sold by an organizer: a percentage of the price plus a small fixed amount. It applies to new sales; past sales keep their commission.")}>
             <div className="grid gap-3 sm:grid-cols-4">
               <Num name="delay" label={t("Reversement : jours après l'événement", "Payout: days after the event")} defaultValue={s.payouts.delayDays} min={0} max={30} />
+              <Num name="refundHours" label={t("Remboursement par l'acheteur : heures avant l'événement (0 = non)", "Buyer refund: hours before the event (0 = off)")} defaultValue={s.refunds.windowHours} min={0} max={720} />
               <Num name="percent" label={t("Pourcentage du prix (0 à 30 %)", "Percentage of price (0 to 30%)")} defaultValue={s.ticketing.percentBps / 100} step="0.1" min={0} max={30} />
               <Num name="fixed" label={t("Montant fixe par billet ($)", "Fixed amount per ticket ($)")} defaultValue={usd(s.ticketing.fixedCents)} step="0.01" min={0} max={5} />
               <Num name="cap" label={t("Plafond par billet ($, 0 = aucun)", "Cap per ticket ($, 0 = none)")} defaultValue={usd(s.ticketing.capCents)} step="0.01" min={0} max={50} />

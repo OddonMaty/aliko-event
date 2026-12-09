@@ -53,6 +53,7 @@ export default async function AdminHome() {
            COALESCE((SELECT sum(commission_usd_cents) FROM ticket_orders WHERE status = 'paid'), 0)::int AS commission,
            (SELECT count(*)::int FROM events WHERE status = 'published') AS live`)[0]!;
   const toPay = (await allBalances().catch(() => [])).reduce((s, b) => s + b.due, 0);
+  const rf = (await q<{ c: number; s: number }>`SELECT count(*)::int AS c, COALESCE(sum(total_usd_cents), 0)::int AS s FROM ticket_orders WHERE status = 'refunded' AND refund_done_at IS NULL`.catch(() => []))[0] ?? { c: 0, s: 0 };
   const catLabel = (id: string) => { const c = getCategory(id); return c ? td(lang, c.label) : id; };
   const s = k[0]!;
   const growth = s.revenue_prev ? Math.round(((s.revenue30! - s.revenue_prev) / s.revenue_prev) * 100) : null;
@@ -97,6 +98,7 @@ export default async function AdminHome() {
           <Stat label={t("Ventes de billets", "Ticket sales")} value={formatUsdCents(tk.gross)} />
           <Stat label={t("Commission billets", "Ticket commission")} value={formatUsdCents(tk.commission)} tone="good" />
           <Stat label={t("À verser aux organisateurs", "Owed to organizers")} value={formatUsdCents(toPay)} tone={toPay > 0 ? "warn" : undefined} />
+          <Stat label={t("Remboursements à rendre", "Refunds to pay back")} value={formatUsdCents(rf.s)} sub={t(`${rf.c} commande(s)`, `${rf.c} order(s)`)} tone={rf.c > 0 ? "warn" : undefined} />
         </div>
       </div>
 
