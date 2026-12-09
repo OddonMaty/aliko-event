@@ -59,4 +59,4 @@ export function usd(cents: number): string {
   return `${Number.isInteger(v) ? v : v.toFixed(2).replace(".", ",")} $`;
 }
 
-export interface MyTicket { code: string; holder: string | null; status: string; type: string; title: string; venue: string; city: string; startsAt: string; slug: string }
+export interface MyTicket { code: string; holder: string | null; status: string; type: string; title: string; venue: string; city: string; startsAt: string; slug: string; orderId?: string; total?: number; eventCancelled?: boolean; canRefund?: boolean }
