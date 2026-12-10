@@ -61,6 +61,18 @@ export const POST = handle(async (req, ctx) => {
     VALUES (${ev.id}, ${user.id}, ${JSON.stringify(items)}::jsonb, ${JSON.stringify(holders)}::jsonb, ${total}, ${commission}, ${b.currency}, ${toMinorAmount(total, b.currency)}, 'test', ${reference})
     RETURNING id::text AS id`;
   const orderId = rows[0].id;
+  // Garde anti-surbooking : deux acheteurs simultanés peuvent passer le contrôle ci-dessus pour les dernières places.
+  // Après insertion, on recompte (ventes + réservations en cours, dont la nôtre) ; si on dépasse, on annule notre commande.
+  const over = await q<{ name: string }>`
+    SELECT tt.name FROM ticket_types tt
+    WHERE tt.event_id = ${ev.id} AND tt.id::text = ANY(${items.map((i) => i.typeId)}::text[])
+      AND tt.quantity < (SELECT count(*) FROM tickets k WHERE k.ticket_type_id = tt.id AND k.status <> 'void')
+        + (SELECT COALESCE(sum((i->>'qty')::int), 0) FROM ticket_orders o, jsonb_array_elements(o.items) i
+           WHERE o.event_id = tt.event_id AND o.status = 'pending' AND o.created_at > now() - interval '15 minutes' AND i->>'typeId' = tt.id::text)`;
+  if (over[0]) {
+    await q`UPDATE ticket_orders SET status = 'cancelled' WHERE id = ${orderId} AND status = 'pending'`;
+    throw new HttpError(409, `« ${over[0].name} » : les dernières places viennent d'être prises`);
+  }
   if (free) await markTicketOrderPaid(orderId, "FREE");
   return json({ orderId, free, totalUsdCents: total });
 });
