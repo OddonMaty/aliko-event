@@ -5,6 +5,7 @@ import { assertSameOrigin, HttpError } from "@/lib/security";
 import { assertOwner, findEvent, ticketTypes } from "@/lib/ticketing";
 import { z } from "zod";
 import { eventSchema } from "@/lib/event-schema";
+import { notifyEventChanged } from "@/lib/refunds";
 
 // Détail public d'un événement publié (le propriétaire voit aussi ses brouillons).
 export const GET = handle(async (_req, ctx) => {
@@ -75,5 +76,11 @@ export const PUT = handle(async (req, ctx) => {
       starts_at = ${b.startsAt ?? ev.starts_at}, cover_url = ${b.coverUrl ?? ev.cover_url},
       nominative = ${nominative}, status = ${b.status ?? ev.status}, updated_at = now()
     WHERE id = ${ev.id}`;
+  // Billets déjà vendus : on prévient les acheteurs si la date ou le lieu change.
+  const changed: string[] = [];
+  if (b.startsAt && Date.parse(b.startsAt) !== Date.parse(ev.starts_at)) changed.push("la date");
+  if (b.venue !== undefined && b.venue !== ev.venue) changed.push("le lieu");
+  if (b.city !== undefined && b.city !== ev.city) changed.push("la ville");
+  if (changed.length && (b.status ?? ev.status) === "published") void notifyEventChanged(ev.id, changed);
   return json({ ok: true });
 });

@@ -1,0 +1,63 @@
+name: Android APK
+
+# Construit l'application Android (fichier .apk installable) et la publie dans la release « mobile-latest ».
+# Lancement automatique à chaque modification du dossier mobile/, ou à la main (onglet Actions → Run workflow).
+on:
+  push:
+    branches: [main]
+    paths: ["mobile/**", ".github/workflows/android-apk.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-apk
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Numéro de version (chaque build > précédent, pour pouvoir mettre à jour l'app)
+        working-directory: mobile
+        run: |
+          node -e '
+            const fs = require("fs");
+            const app = JSON.parse(fs.readFileSync("app.json", "utf8"));
+            app.expo.android = { ...app.expo.android, versionCode: Number(process.env.GITHUB_RUN_NUMBER) };
+            fs.writeFileSync("app.json", JSON.stringify(app, null, 2));
+          '
+
+      - name: Dépendances
+        working-directory: mobile
+        run: npm install --legacy-peer-deps
+
+      - name: Projet Android natif
+        working-directory: mobile
+        run: npx expo prebuild --platform android --no-install
+
+      - name: Compilation de l'APK
+        working-directory: mobile/android
+        run: ./gradlew assembleRelease --no-daemon -Dorg.gradle.jvmargs="-Xmx3g"
+
+      - name: Publication dans la release mobile-latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp mobile/android/app/build/outputs/apk/release/app-release.apk aliko-event.apk
+          gh release view mobile-latest >/dev/null 2>&1 || gh release create mobile-latest --title "Application Android (dernière version)" --notes "Fichier d'installation de l'application Aliko Event pour Android. Mis à jour automatiquement." --latest=false
+          gh release upload mobile-latest aliko-event.apk --clobber
+          gh release edit mobile-latest --notes "Application Android — build n°${{ github.run_number }} (commit ${GITHUB_SHA::7})."

@@ -13,7 +13,7 @@ import { settleOrder, type OrderRow } from "@/lib/orders";
 import { deletePhotos } from "@/lib/purge";
 import { audit } from "@/lib/security";
 import { TIERS } from "@/lib/catalog";
-import { organizerBalance } from "@/lib/payouts";
+import { insertPayout, organizerBalance } from "@/lib/payouts";
 import { cancelEvent, RefundError } from "@/lib/refunds";
 import { defaultSettings, getSettings, saveSettings } from "@/lib/settings";
 
@@ -245,8 +245,8 @@ export async function recordPayout(fd: FormData) {
     SELECT i.operator, i.phone, i.holder_name, u.email, u.name FROM users u LEFT JOIN organizer_payout_info i ON i.user_id = u.id WHERE u.id = ${organizerId}`)[0];
   const reference = String(fd.get("reference") ?? "").trim().slice(0, 80) || null;
   const note = String(fd.get("note") ?? "").trim().slice(0, 300) || null;
-  await q`INSERT INTO payouts (organizer_id, amount_usd_cents, operator, destination, reference, note, created_by)
-          VALUES (${organizerId}, ${amount}, ${info?.operator ?? null}, ${info?.phone ?? null}, ${reference}, ${note}, ${admin.id})`;
+  const ok = await insertPayout({ organizerId, amount, operator: info?.operator ?? null, destination: info?.phone ?? null, reference, note, createdBy: admin.id });
+  if (!ok) throw new Error(t("Versement refusé : le solde a changé (déjà versé ?). Actualisez la page.", "Payout refused: the balance changed (already paid?). Refresh the page."));
   await audit(admin.id, "admin.payout.record", "user", organizerId, { amount });
   if (info?.email) {
     await sendEmail(

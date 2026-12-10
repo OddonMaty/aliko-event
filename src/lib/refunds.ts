@@ -97,3 +97,28 @@ export async function buyerRefund(orderId: string, userId: string): Promise<void
   await audit(userId, "ticket_order.refunded", "ticket_order", orderId);
   await notifyBuyer(orderId, "buyer");
 }
+
+/** Prévient les acheteurs quand la date ou le lieu d'un événement change après des ventes. */
+export async function notifyEventChanged(eventId: string, changed: string[]): Promise<void> {
+  try {
+    const ev = (await q<{ title: string; slug: string; starts_at: string; venue: string; city: string }>`SELECT title, slug, starts_at::text AS starts_at, venue, city FROM events WHERE id = ${eventId}`)[0];
+    if (!ev) return;
+    const hours = (await getSettings()).refunds.windowHours;
+    const buyers = await q<{ email: string; name: string; lang: string | null }>`
+      SELECT DISTINCT u.email, u.name, u.lang FROM tickets k JOIN users u ON u.id = k.buyer_id
+      WHERE k.event_id = ${eventId} AND k.status = 'valid' LIMIT 1000`;
+    const when = new Date(ev.starts_at).toLocaleString("fr-FR", { dateStyle: "full", timeStyle: "short", timeZone: "Africa/Lubumbashi" });
+    const where = [ev.venue, ev.city].filter(Boolean).join(", ");
+    for (const b of buyers) {
+      const lang = isLang(b.lang) ? b.lang : "fr";
+      const t = makeT(lang);
+      const name = esc(b.name.replace(/[<>&"']/g, ""));
+      const can = hours > 0 ? t(` Si ce changement ne vous convient pas, vous pouvez annuler vos billets et être remboursé depuis « Mes billets » jusqu'à ${hours} h avant l'événement.`, ` If this change does not suit you, you can cancel your tickets and get a refund from “My tickets” up to ${hours} h before the event.`) : "";
+      await sendEmail(b.email, t(`Changement pour « ${ev.title} »`, `Change for “${ev.title}”`),
+        layout(t("Événement modifié", "Event updated"),
+          `<p>${t("Bonjour", "Hello")} ${name},</p><p>${t(`L'organisateur a modifié : ${changed.join(", ")}. Nouvelles informations pour « ${esc(ev.title)} » :`, `The organizer changed: ${changed.join(", ")}. Updated details for “${esc(ev.title)}”:`)}</p><p><strong>${esc(when)}</strong>${where ? `<br>${esc(where)}` : ""}</p><p>${t("Vos billets restent valables.", "Your tickets remain valid.")}${can}</p>${button(`${appUrl()}/billets`, t("Mes billets", "My tickets"))}`, lang));
+    }
+  } catch (e) {
+    console.error("[event-change-email]", e);
+  }
+}

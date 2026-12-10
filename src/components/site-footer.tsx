@@ -26,6 +26,7 @@ export async function SiteFooter() {
           <Link href="/modeles" className="text-muted-foreground hover:text-foreground">{t("Modèles", "Templates")}</Link>
           <Link href="/evenements" className="text-muted-foreground hover:text-foreground">{t("Événements", "Events")}</Link>
           <Link href="/#tarifs" className="text-muted-foreground hover:text-foreground">{t("Tarifs", "Pricing")}</Link>
+          <Link href="/telecharger" className="text-muted-foreground hover:text-foreground">{t("Application mobile", "Mobile app")}</Link>
           <Link href="/#faq" className="text-muted-foreground hover:text-foreground">{t("Questions fréquentes", "FAQ")}</Link>
         </nav>
         <nav className="flex flex-col gap-3 text-sm" aria-label={t("Compte", "Account")}>
