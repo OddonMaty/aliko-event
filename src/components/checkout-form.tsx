@@ -25,12 +25,13 @@ interface Props {
   cdf: number;
   userName: string;
   testMode?: boolean;
+  saspay?: boolean;
 }
 
 export function CheckoutForm(p: Props) {
   const t = useT();
   const lang = useLang();
-  const [method, setMethod] = useState<"mobile" | "card" | "test">(p.testMode ? "test" : "mobile");
+  const [method, setMethod] = useState<"mobile" | "card" | "test">(p.testMode ? "test" : p.saspay ? "card" : "mobile");
   const [currency, setCurrency] = useState<Currency>("USD");
   const [phone, setPhone] = useState("");
   const [loading, setLoading] = useState(false);
@@ -104,6 +105,8 @@ export function CheckoutForm(p: Props) {
               <FlaskConical className="text-primary mt-0.5 size-4 shrink-0" />
               <p>{t("Vous allez accéder à un écran de paiement simulé. Vous choisirez vous-même le résultat (réussi ou échoué).", "You are about to open a simulated payment screen. You will choose the outcome yourself (successful or failed).")}</p>
             </div>
+          ) : p.saspay ? (
+            <p className="text-muted-foreground text-sm">{t("Vous serez redirigé vers la page de paiement sécurisée pour choisir votre réseau (M-Pesa, Airtel Money, Orange Money, Afrimoney…) et confirmer sur votre téléphone.", "You will be redirected to the secure payment page to choose your network (M-Pesa, Airtel Money, Orange Money, Afrimoney…) and confirm on your phone.")}</p>
           ) : (
             <>
           <div className="space-y-2">

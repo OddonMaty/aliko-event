@@ -12,6 +12,7 @@ import { td } from "@/lib/i18n";
 import { getT } from "@/lib/i18n-server";
 import { flexpayAmount, toMinorAmount } from "@/lib/money";
 import { assertSameOrigin, audit, HttpError, rateLimit, randomSlug } from "@/lib/security";
+import { createCheckout, isSaspay, SaspayError } from "@/lib/saspay";
 import { isTestPayments } from "@/lib/testmode";
 import { getTemplate } from "@/lib/templates";
 import { appUrl } from "@/lib/utils";
@@ -34,7 +35,8 @@ export const POST = handle(async (req) => {
 
   const settings = await loadCatalog();
   const body = schema.parse(await readJson(req));
-  if (body.method === "test" && !isTestPayments()) throw new HttpError(403, t("Le mode test est désactivé", "Test mode is disabled"));
+  const saspay = isSaspay();
+  if (body.method === "test" && (saspay || !isTestPayments())) throw new HttpError(403, t("Le mode test est désactivé", "Test mode is disabled"));
   const template = getTemplate(body.templateId);
   if (!template || !template.categories.includes(body.category)) throw new HttpError(400, t("Design indisponible pour cette catégorie", "Design unavailable for this category"));
   const category = getCategory(body.category)!;
@@ -44,7 +46,7 @@ export const POST = handle(async (req) => {
   const amount = toMinorAmount(usdCents, body.currency);
 
   let phone: string | null = null;
-  if (body.method === "mobile") {
+  if (body.method === "mobile" && !saspay) {
     phone = normalizeDrcPhone(body.phone);
     if (!phone) throw new HttpError(400, t("Numéro Mobile Money invalide (ex. 0990000000)", "Invalid Mobile Money number (e.g. 0990000000)"));
   }
@@ -65,6 +67,30 @@ export const POST = handle(async (req) => {
   await audit(user.id, "order.created", "order", orderId, { tier: body.tier, category: body.category, guests: body.guests, currency: body.currency });
 
   if (body.method === "test") return json({ orderId, next: `/acheter/simulation?order=${orderId}` });
+
+  if (saspay) {
+    const returnUrl = `${appUrl()}/acheter/retour?order=${orderId}`;
+    try {
+      const s = await createCheckout({
+        amountMinor: amount,
+        currency: body.currency,
+        description: t(
+          `Invitation ${category.label} (${TIER_INFO[body.tier].label}, ${body.guests} invités) - Aliko Event`,
+          `${td(t.lang, category.label)} invitation (${td(t.lang, TIER_INFO[body.tier].label)}, ${body.guests} guests) - Aliko Event`,
+        ),
+        email: user.email,
+        name: user.name,
+        returnUrl,
+      });
+      await q`UPDATE orders SET saspay_session_id = ${s.id} WHERE id = ${orderId}`;
+      return json({ orderId, redirectUrl: s.url });
+    } catch (e) {
+      await q`UPDATE orders SET status = 'failed' WHERE id = ${orderId} AND status = 'pending'`;
+      await audit(user.id, "order.provider_error", "order", orderId, { message: e instanceof Error ? e.message : String(e) });
+      if (e instanceof SaspayError) console.error("[saspay]", e.message);
+      throw new HttpError(502, t("Le service de paiement est momentanément indisponible. Réessayez.", "The payment service is temporarily unavailable. Please try again."));
+    }
+  }
 
   const callbackSecret = process.env.FLEXPAY_CALLBACK_SECRET;
   if (!callbackSecret) throw new Error("FLEXPAY_CALLBACK_SECRET manquant");

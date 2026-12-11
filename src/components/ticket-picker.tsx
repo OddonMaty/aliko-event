@@ -32,6 +32,7 @@ export function TicketPicker({ eventId, slug, types, nominative, loggedIn }: { e
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error ?? "Achat impossible");
+      if (data.redirectUrl) { window.location.href = data.redirectUrl; return; }
       router.push(data.free ? "/billets" : `/billets/paiement?order=${data.orderId}`);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Achat impossible");

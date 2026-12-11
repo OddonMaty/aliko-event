@@ -7,6 +7,7 @@ import { q } from "@/lib/db";
 import { td } from "@/lib/i18n";
 import { getT } from "@/lib/i18n-server";
 import { formatUsdCents, usdCdfRate } from "@/lib/money";
+import { isSaspay, saspaySandbox } from "@/lib/saspay";
 import { isTestPayments } from "@/lib/testmode";
 import { loadCatalog } from "@/lib/settings";
 import { purgeStaleDrafts } from "../actions";
@@ -29,8 +30,10 @@ export default async function SystemPage() {
   const purge = lastPurge[0];
   const test = isTestPayments();
 
+  const sas = isSaspay();
   const checks: { label: string; ok: boolean; hint: string; critical?: boolean }[] = [
-    { label: t("Paiement FlexPay", "FlexPay payments"), ok: !test && has("FLEXPAY_MERCHANT", "FLEXPAY_TOKEN", "FLEXPAY_CALLBACK_SECRET"), critical: true, hint: test ? t("Mode test actif : aucun vrai paiement.", "Test mode active: no real payments.") : t("Identifiants FlexPay et secret de callback.", "FlexPay credentials and callback secret.") },
+    { label: t("Paiement FlexPay", "FlexPay payments"), ok: (sas || (!test && has("FLEXPAY_MERCHANT", "FLEXPAY_TOKEN", "FLEXPAY_CALLBACK_SECRET"))), critical: !sas, hint: test ? t("Mode test actif : aucun vrai paiement.", "Test mode active: no real payments.") : t("Identifiants FlexPay et secret de callback.", "FlexPay credentials and callback secret.") },
+    { label: t("Paiement SaaSpay", "SaaSpay payments"), ok: sas && has("SASPAY_WEBHOOK_SECRET"), hint: sas ? (saspaySandbox() ? t("Sandbox (clé sk_test) : aucun vrai argent.", "Sandbox (sk_test key): no real money.") : t("Production (clé sk_live).", "Live (sk_live key).")) : t("Ajoutez PAYMENT_PROVIDER=saspay, SASPAY_SECRET_KEY et SASPAY_WEBHOOK_SECRET.", "Add PAYMENT_PROVIDER=saspay, SASPAY_SECRET_KEY and SASPAY_WEBHOOK_SECRET.") },
     { label: t("E-mails (Resend)", "Emails (Resend)"), ok: has("RESEND_API_KEY", "EMAIL_FROM"), hint: t("Code de connexion par e-mail, reçus, mot de passe oublié, notifications de réponses et alertes de remboursement.", "Email sign-in code, receipts, password reset, reply notifications and refund alerts.") },
     { label: t("Connexion avec Google", "Sign in with Google"), ok: has("GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET"), hint: t("Bouton « Continuer avec Google » sur les pages de connexion et d'inscription.", "\"Continue with Google\" button on the sign-in and sign-up pages.") },
     { label: t("Notifications push", "Push notifications"), ok: has("VAPID_PRIVATE_KEY", "NEXT_PUBLIC_VAPID_PUBLIC_KEY"), hint: t("Alertes sur le téléphone de l'organisateur.", "Alerts on the organizer's phone.") },

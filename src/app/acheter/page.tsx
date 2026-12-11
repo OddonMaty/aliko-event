@@ -11,6 +11,7 @@ import { getCategory, isGuestLimit, isTier, priceUsdCents, TIER_INFO } from "@/l
 import { toMinorAmount } from "@/lib/money";
 import { loadCatalog } from "@/lib/settings";
 import { getTemplate } from "@/lib/templates";
+import { isSaspay } from "@/lib/saspay";
 import { isTestPayments } from "@/lib/testmode";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -52,6 +53,7 @@ export default async function CheckoutPage({ searchParams }: Props) {
           cdf={toMinorAmount(usdCents, "CDF")}
           userName={user.name}
           testMode={isTestPayments()}
+          saspay={isSaspay()}
         />
       </main>
       <SiteFooter />

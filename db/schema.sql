@@ -282,3 +282,9 @@ ALTER TABLE ticket_orders ADD COLUMN IF NOT EXISTS refund_reason text;
 ALTER TABLE ticket_orders ADD COLUMN IF NOT EXISTS refund_done_at timestamptz; -- argent effectivement rendu à l'acheteur
 ALTER TABLE ticket_orders ADD COLUMN IF NOT EXISTS refund_note text;
 CREATE INDEX IF NOT EXISTS ticket_orders_refund_idx ON ticket_orders (status, refund_done_at);
+
+-- SaaSpay (agrégateur de paiement) : identifiant de la session de paiement hébergée
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS saspay_session_id text;
+ALTER TABLE ticket_orders ADD COLUMN IF NOT EXISTS saspay_session_id text;
+CREATE INDEX IF NOT EXISTS orders_saspay_idx ON orders (saspay_session_id) WHERE saspay_session_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS ticket_orders_saspay_idx ON ticket_orders (saspay_session_id) WHERE saspay_session_id IS NOT NULL;

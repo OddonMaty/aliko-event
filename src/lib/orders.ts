@@ -14,6 +14,7 @@ export interface OrderRow {
   user_id: string;
   reference: string;
   flexpay_order_number: string | null;
+  saspay_session_id?: string | null;
   amount: number;
   currency: Currency;
   status: "pending" | "paid" | "failed" | "cancelled" | "refunded";
@@ -77,6 +78,11 @@ export async function settleOrder(
   opts: { orderNumber?: string; allowFail?: boolean } = {},
 ): Promise<OrderRow["status"]> {
   if (order.status === "paid") return "paid";
+
+  if (order.saspay_session_id) {
+    const { settleSaspayOrder } = await import("./saspay");
+    return (await settleSaspayOrder({ id: order.id, saspay_session_id: order.saspay_session_id, amount: order.amount, currency: order.currency, status: order.status }, opts.allowFail ?? true)) as OrderRow["status"];
+  }
 
   const orderNumber = order.flexpay_order_number ?? opts.orderNumber;
   if (!orderNumber) return order.status;

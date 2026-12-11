@@ -6,7 +6,9 @@ import { q } from "@/lib/db";
 import { handle, json, readJson } from "@/lib/http";
 import { toMinorAmount } from "@/lib/money";
 import { assertSameOrigin, HttpError, rateLimit } from "@/lib/security";
+import { createCheckout, isSaspay } from "@/lib/saspay";
 import { isTestPayments } from "@/lib/testmode";
+import { appUrl } from "@/lib/utils";
 import { ticketCommission } from "@/lib/commission";
 import { getSettings } from "@/lib/settings";
 import { findEvent, markTicketOrderPaid, MAX_PER_ORDER, ticketTypes } from "@/lib/ticketing";
@@ -53,12 +55,13 @@ export const POST = handle(async (req, ctx) => {
   }
 
   const free = total === 0;
-  if (!free && !isTestPayments()) throw new HttpError(503, "Le paiement des billets sera bientôt disponible");
+  const saspay = isSaspay();
+  if (!free && !saspay && !isTestPayments()) throw new HttpError(503, "Le paiement des billets sera bientôt disponible");
 
   const reference = `AT-${Date.now().toString(36)}-${randomBytes(4).toString("hex")}`.toUpperCase();
   const rows = await q<{ id: string }>`
     INSERT INTO ticket_orders (event_id, buyer_id, items, holders, total_usd_cents, commission_usd_cents, currency, amount, payment_method, reference)
-    VALUES (${ev.id}, ${user.id}, ${JSON.stringify(items)}::jsonb, ${JSON.stringify(holders)}::jsonb, ${total}, ${commission}, ${b.currency}, ${toMinorAmount(total, b.currency)}, 'test', ${reference})
+    VALUES (${ev.id}, ${user.id}, ${JSON.stringify(items)}::jsonb, ${JSON.stringify(holders)}::jsonb, ${total}, ${commission}, ${b.currency}, ${toMinorAmount(total, b.currency)}, ${saspay && !free ? "saspay" : "test"}, ${reference})
     RETURNING id::text AS id`;
   const orderId = rows[0].id;
   // Garde anti-surbooking : deux acheteurs simultanés peuvent passer le contrôle ci-dessus pour les dernières places.
@@ -74,5 +77,23 @@ export const POST = handle(async (req, ctx) => {
     throw new HttpError(409, `« ${over[0].name} » : les dernières places viennent d'être prises`);
   }
   if (free) await markTicketOrderPaid(orderId, "FREE");
+  if (saspay && !free) {
+    try {
+      const s = await createCheckout({
+        amountMinor: toMinorAmount(total, b.currency),
+        currency: b.currency,
+        description: `Billets ${ev.title} - Aliko Event`,
+        email: user.email,
+        name: user.name,
+        returnUrl: `${appUrl()}/billets/retour?order=${orderId}`,
+      });
+      await q`UPDATE ticket_orders SET saspay_session_id = ${s.id} WHERE id = ${orderId}`;
+      return json({ orderId, free, totalUsdCents: total, redirectUrl: s.url });
+    } catch (e) {
+      await q`UPDATE ticket_orders SET status = 'failed' WHERE id = ${orderId} AND status = 'pending'`;
+      console.error("[saspay] billets", e);
+      throw new HttpError(502, "Le service de paiement est momentanément indisponible. Réessayez.");
+    }
+  }
   return json({ orderId, free, totalUsdCents: total });
 });

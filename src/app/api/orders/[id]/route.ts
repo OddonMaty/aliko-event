@@ -17,7 +17,7 @@ export const GET = handle(async (_req, ctx) => {
   await rateLimit(`order-poll:${user.id}`, 120, 600);
 
   const rows = await q<OrderRow>`
-    SELECT id, user_id, reference, flexpay_order_number, amount, currency, status, created_at
+    SELECT id, user_id, reference, flexpay_order_number, saspay_session_id, amount, currency, status, created_at
     FROM orders WHERE id = ${id} AND user_id = ${user.id}`;
   const order = rows[0];
   if (!order) throw new HttpError(404, t("Commande introuvable", "Order not found"));

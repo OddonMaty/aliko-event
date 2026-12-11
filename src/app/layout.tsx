@@ -1,3 +1,4 @@
+import { isSaspay, saspaySandbox } from "@/lib/saspay";
 import { cookies } from "next/headers";
 import type { Metadata, Viewport } from "next";
 import { Inter, Playfair_Display, Cormorant_Garamond, Montserrat } from "next/font/google";
@@ -65,6 +66,11 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           {isTestPayments() && (
             <div className="bg-primary text-primary-foreground px-4 py-1 text-center text-xs font-medium tracking-wide">
               {lang === "en" ? "TEST MODE · payments are simulated, no real money" : "MODE TEST · les paiements sont simulés, aucun argent réel"}
+            </div>
+          )}
+          {isSaspay() && saspaySandbox() && (
+            <div className="bg-primary text-primary-foreground px-4 py-1 text-center text-xs font-medium tracking-wide">
+              {lang === "en" ? "SANDBOX · test payments via SaaSpay, no real money" : "SANDBOX · paiements de test via SaaSpay, aucun argent réel"}
             </div>
           )}
           <LangProvider lang={lang}>
