@@ -54,7 +54,7 @@ jobs:
 
       - name: Compilation de l'APK
         working-directory: mobile/android
-        run: ./gradlew assembleRelease --no-daemon --stacktrace -Dorg.gradle.jvmargs="-Xmx3g" 2>&1 | tee ../../ci-gradle.log
+        run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a -Dorg.gradle.jvmargs="-Xmx3g" 2>&1 | tee ../../ci-gradle.log
 
       - name: En cas d'échec, enregistrer l'extrait d'erreur (branche ci-logs)
         if: failure()
@@ -64,8 +64,8 @@ jobs:
             echo "Build n°${{ github.run_number }} — commit ${GITHUB_SHA::7}"
             for f in ci-npm.log ci-prebuild.log ci-gradle.log; do
               [ -f "$GITHUB_WORKSPACE/$f" ] || continue
-              echo; echo "===== $f (fin) ====="; tail -n 90 "$GITHUB_WORKSPACE/$f"
-              echo; echo "===== $f (lignes d'erreur) ====="; grep -nE "error|Error|FAILED|What went wrong|Caused by|Could not|not found|Exception" "$GITHUB_WORKSPACE/$f" | head -40
+              echo; echo "===== $f (fin) ====="; tail -n 60 "$GITHUB_WORKSPACE/$f"
+              echo; echo "===== $f (lignes d'erreur) ====="; { grep -nE "error|Error|FAILED|What went wrong|Caused by|Could not|not found|Exception" "$GITHUB_WORKSPACE/$f" || true; } | head -40
             done
           } > erreur.txt
           git init -q && git checkout -q -b ci-logs
