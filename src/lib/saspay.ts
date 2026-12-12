@@ -17,7 +17,7 @@ export function saspayUserMessage(e: unknown, fallback: string): string {
 }
 
 function apiKey(): string {
-  return process.env.SASPAY_SECRET_KEY || process.env.SASPAY_API_KEY || "";
+  return (process.env.SASPAY_SECRET_KEY || process.env.SASPAY_API_KEY || "").trim().replace(/^["']|["']$/g, "");
 }
 
 export function isSaspay(): boolean {
@@ -70,7 +70,8 @@ export async function createCheckout(p: {
   if (r.status !== 201 && r.status !== 200) {
     const detail = JSON.stringify(r.data ?? null).slice(0, 400);
     console.error("[saspay] création refusée", r.status, detail);
-    throw new SaspayError(`SaaSpay HTTP ${r.status} : ${detail}`);
+    const hint = r.status === 401 ? ` (clé lue par le serveur : ${apiKey().length} caractères, préfixe ${apiKey().slice(0, 8)}…)` : "";
+    throw new SaspayError(`SaaSpay HTTP ${r.status} : ${detail}${hint}`);
   }
   if (!r.data?.id || !r.data.checkout_url) throw new SaspayError("Réponse SaaSpay inattendue");
   return { id: String(r.data.id), url: r.data.checkout_url };
