@@ -79,6 +79,7 @@ export async function createCheckout(p: {
     customer_email: p.email,
     customer_name: p.name,
     return_url: p.returnUrl,
+    fee_charge_mode: "ADD_ON", // les frais de paiement sont payés par le client, en plus du prix
   });
   if (r.status !== 201 && r.status !== 200) {
     const detail = JSON.stringify(r.data ?? null).slice(0, 400);
