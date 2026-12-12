@@ -10,12 +10,16 @@ import type { Currency } from "./money";
 
 export class SaspayError extends Error {}
 
+function apiKey(): string {
+  return process.env.SASPAY_SECRET_KEY || process.env.SASPAY_API_KEY || "";
+}
+
 export function isSaspay(): boolean {
-  return process.env.PAYMENT_PROVIDER === "saspay" && !!process.env.SASPAY_SECRET_KEY;
+  return process.env.PAYMENT_PROVIDER === "saspay" && !!apiKey();
 }
 
 export function saspaySandbox(): boolean {
-  return (process.env.SASPAY_SECRET_KEY ?? "").startsWith("sk_test");
+  return apiKey().startsWith("sk_test");
 }
 
 function base(): string {
@@ -23,7 +27,7 @@ function base(): string {
 }
 
 async function call<T = Record<string, unknown>>(method: "GET" | "POST", path: string, body?: unknown): Promise<{ status: number; data: T | null }> {
-  const key = process.env.SASPAY_SECRET_KEY;
+  const key = apiKey();
   if (!key) throw new SaspayError("SASPAY_SECRET_KEY manquant");
   const res = await fetch(`${base()}${path}`, {
     method,
