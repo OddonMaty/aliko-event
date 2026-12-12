@@ -288,3 +288,54 @@ ALTER TABLE orders ADD COLUMN IF NOT EXISTS saspay_session_id text;
 ALTER TABLE ticket_orders ADD COLUMN IF NOT EXISTS saspay_session_id text;
 CREATE INDEX IF NOT EXISTS orders_saspay_idx ON orders (saspay_session_id) WHERE saspay_session_id IS NOT NULL;
 CREATE INDEX IF NOT EXISTS ticket_orders_saspay_idx ON ticket_orders (saspay_session_id) WHERE saspay_session_id IS NOT NULL;
+
+-- Hôtellerie : hôtels (ajoutés par l'admin), chambres et demandes de réservation (sans paiement en ligne)
+CREATE TABLE IF NOT EXISTS hotels (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  name text NOT NULL,
+  city text NOT NULL,
+  address text NOT NULL DEFAULT '',
+  description text NOT NULL DEFAULT '',
+  stars int NOT NULL DEFAULT 3 CHECK (stars BETWEEN 1 AND 5),
+  phone text NOT NULL DEFAULT '',
+  whatsapp text NOT NULL DEFAULT '',
+  email text NOT NULL DEFAULT '',
+  amenities jsonb NOT NULL DEFAULT '[]'::jsonb,
+  photos jsonb NOT NULL DEFAULT '[]'::jsonb,
+  published boolean NOT NULL DEFAULT true,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS hotels_city_idx ON hotels (city) WHERE published;
+
+CREATE TABLE IF NOT EXISTS hotel_rooms (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  hotel_id uuid NOT NULL REFERENCES hotels(id) ON DELETE CASCADE,
+  name text NOT NULL,
+  description text NOT NULL DEFAULT '',
+  price_usd_cents int NOT NULL CHECK (price_usd_cents >= 0),
+  capacity int NOT NULL DEFAULT 2 CHECK (capacity BETWEEN 1 AND 20),
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS hotel_rooms_hotel_idx ON hotel_rooms (hotel_id);
+
+CREATE TABLE IF NOT EXISTS hotel_bookings (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  reference text NOT NULL UNIQUE,
+  hotel_id uuid NOT NULL REFERENCES hotels(id) ON DELETE CASCADE,
+  room_id uuid REFERENCES hotel_rooms(id) ON DELETE SET NULL,
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  guest_name text NOT NULL,
+  phone text NOT NULL,
+  check_in date NOT NULL,
+  check_out date NOT NULL,
+  guests int NOT NULL DEFAULT 1 CHECK (guests BETWEEN 1 AND 20),
+  note text NOT NULL DEFAULT '',
+  estimated_usd_cents int NOT NULL DEFAULT 0,
+  status text NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','confirmed','declined','cancelled')),
+  admin_note text NOT NULL DEFAULT '',
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  CHECK (check_out > check_in)
+);
+CREATE INDEX IF NOT EXISTS hotel_bookings_user_idx ON hotel_bookings (user_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS hotel_bookings_status_idx ON hotel_bookings (status, created_at DESC);

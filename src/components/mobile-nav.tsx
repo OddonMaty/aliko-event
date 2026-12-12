@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { CircleHelp, FileText, Home, LayoutGrid, LogOut, Menu, ShieldCheck, Tag, Ticket } from "lucide-react";
+import { BedDouble, CircleHelp, FileText, Home, LayoutGrid, LogOut, Menu, ShieldCheck, Tag, Ticket } from "lucide-react";
 
 import { LangSwitch } from "@/components/lang-switch";
 import { useT } from "@/components/lang-provider";
@@ -85,6 +85,7 @@ export function MobileTabBar({ user }: Props) {
         </div>
 
         <nav className="flex flex-col" aria-label="Menu">
+          <MenuRow href="/hotels" icon={BedDouble}>{t("Hôtels", "Hotels")}</MenuRow>
           <MenuRow href="/#tarifs" icon={Tag}>{t("Tarifs", "Pricing")}</MenuRow>
           <MenuRow href="/#faq" icon={CircleHelp}>{t("Questions fréquentes", "FAQ")}</MenuRow>
           {user?.isAdmin && (
