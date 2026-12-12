@@ -12,7 +12,7 @@ import { td } from "@/lib/i18n";
 import { getT } from "@/lib/i18n-server";
 import { flexpayAmount, toMinorAmount } from "@/lib/money";
 import { assertSameOrigin, audit, HttpError, rateLimit, randomSlug } from "@/lib/security";
-import { createCheckout, isSaspay, SaspayError } from "@/lib/saspay";
+import { createCheckout, isSaspay, saspayUserMessage } from "@/lib/saspay";
 import { isTestPayments } from "@/lib/testmode";
 import { getTemplate } from "@/lib/templates";
 import { appUrl } from "@/lib/utils";
@@ -87,8 +87,7 @@ export const POST = handle(async (req) => {
     } catch (e) {
       await q`UPDATE orders SET status = 'failed' WHERE id = ${orderId} AND status = 'pending'`;
       await audit(user.id, "order.provider_error", "order", orderId, { message: e instanceof Error ? e.message : String(e) });
-      if (e instanceof SaspayError) console.error("[saspay]", e.message);
-      throw new HttpError(502, t("Le service de paiement est momentanément indisponible. Réessayez.", "The payment service is temporarily unavailable. Please try again."));
+      throw new HttpError(502, saspayUserMessage(e, t("Le service de paiement est momentanément indisponible. Réessayez.", "The payment service is temporarily unavailable. Please try again.")));
     }
   }
 

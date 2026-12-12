@@ -5,8 +5,8 @@ import { requireApiUser } from "@/lib/auth";
 import { q } from "@/lib/db";
 import { handle, json, readJson } from "@/lib/http";
 import { toMinorAmount } from "@/lib/money";
-import { assertSameOrigin, HttpError, rateLimit } from "@/lib/security";
-import { createCheckout, isSaspay } from "@/lib/saspay";
+import { assertSameOrigin, audit, HttpError, rateLimit } from "@/lib/security";
+import { createCheckout, isSaspay, saspayUserMessage } from "@/lib/saspay";
 import { isTestPayments } from "@/lib/testmode";
 import { appUrl } from "@/lib/utils";
 import { ticketCommission } from "@/lib/commission";
@@ -92,7 +92,8 @@ export const POST = handle(async (req, ctx) => {
     } catch (e) {
       await q`UPDATE ticket_orders SET status = 'failed' WHERE id = ${orderId} AND status = 'pending'`;
       console.error("[saspay] billets", e);
-      throw new HttpError(502, "Le service de paiement est momentanément indisponible. Réessayez.");
+      await audit(user.id, "order.provider_error", "ticket_order", orderId, { message: e instanceof Error ? e.message : String(e) });
+      throw new HttpError(502, saspayUserMessage(e, "Le service de paiement est momentanément indisponible. Réessayez."));
     }
   }
   return json({ orderId, free, totalUsdCents: total });

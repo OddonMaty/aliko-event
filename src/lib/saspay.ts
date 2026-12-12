@@ -10,6 +10,12 @@ import type { Currency } from "./money";
 
 export class SaspayError extends Error {}
 
+/** Message affiché à l'utilisateur : le détail technique n'est montré qu'en sandbox (clé sk_test). */
+export function saspayUserMessage(e: unknown, fallback: string): string {
+  if (saspaySandbox() && e instanceof Error) return `${fallback} [sandbox] ${e.message}`;
+  return fallback;
+}
+
 function apiKey(): string {
   return process.env.SASPAY_SECRET_KEY || process.env.SASPAY_API_KEY || "";
 }
@@ -62,8 +68,9 @@ export async function createCheckout(p: {
     return_url: p.returnUrl,
   });
   if (r.status !== 201 && r.status !== 200) {
-    console.error("[saspay] création refusée", r.status, JSON.stringify(r.data));
-    throw new SaspayError(`SaaSpay a refusé la création du paiement (${r.status})`);
+    const detail = JSON.stringify(r.data ?? null).slice(0, 400);
+    console.error("[saspay] création refusée", r.status, detail);
+    throw new SaspayError(`SaaSpay HTTP ${r.status} : ${detail}`);
   }
   if (!r.data?.id || !r.data.checkout_url) throw new SaspayError("Réponse SaaSpay inattendue");
   return { id: String(r.data.id), url: r.data.checkout_url };
