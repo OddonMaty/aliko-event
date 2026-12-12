@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { MapPin, MessageCircle, Phone, Star, Users } from "lucide-react";
+import { MapPin, Star, Users } from "lucide-react";
 
 import { HotelBookingForm } from "@/components/hotel-booking-form";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { getCurrentUser } from "@/lib/auth";
 import { q } from "@/lib/db";
-import { type HotelRow, type RoomRow, todayIso, waLink } from "@/lib/hotels";
+import { type HotelRow, type RoomRow, todayIso } from "@/lib/hotels";
 import { getT } from "@/lib/i18n-server";
 import { isUuid } from "@/lib/invitations";
 import { formatUsdCents } from "@/lib/money";
@@ -16,7 +16,7 @@ export const dynamic = "force-dynamic";
 
 async function load(id: string) {
   if (!isUuid(id)) return null;
-  const h = (await q<HotelRow>`SELECT id::text AS id, name, city, address, description, stars, phone, whatsapp, email, amenities, photos, published FROM hotels WHERE id = ${id} AND published`)[0];
+  const h = (await q<HotelRow>`SELECT id::text AS id, name, city, address, description, stars, '' AS phone, '' AS whatsapp, '' AS email, amenities, photos, published FROM hotels WHERE id = ${id} AND published`)[0];
   if (!h) return null;
   const rooms = await q<RoomRow>`SELECT id::text AS id, hotel_id::text AS hotel_id, name, description, price_usd_cents, capacity FROM hotel_rooms WHERE hotel_id = ${id} ORDER BY price_usd_cents`;
   return { h, rooms };
@@ -33,7 +33,6 @@ export default async function HotelPage({ params }: { params: Promise<{ id: stri
   if (!d) notFound();
   const { h, rooms } = d;
   const user = await getCurrentUser();
-  const wa = waLink(h.whatsapp);
 
   return (
     <>
@@ -58,11 +57,6 @@ export default async function HotelPage({ params }: { params: Promise<{ id: stri
             {h.amenities.length > 0 && (
               <div className="mt-5 flex flex-wrap gap-2">{h.amenities.map((a) => <span key={a} className="bg-accent/40 rounded-full border px-3 py-1 text-sm">{a}</span>)}</div>
             )}
-
-            <div className="mt-6 flex flex-wrap gap-2">
-              {h.phone && <a href={`tel:${h.phone.replace(/[^\d+]/g, "")}`} className="hover:bg-accent inline-flex min-h-10 items-center gap-2 rounded-lg border px-3 text-sm"><Phone className="size-4" />{h.phone}</a>}
-              {wa && <a href={wa} target="_blank" rel="noopener noreferrer" className="hover:bg-accent inline-flex min-h-10 items-center gap-2 rounded-lg border px-3 text-sm"><MessageCircle className="size-4" />WhatsApp</a>}
-            </div>
 
             <h2 className="mt-8 text-xl font-semibold">{t("Chambres", "Rooms")}</h2>
             {rooms.length === 0 ? (

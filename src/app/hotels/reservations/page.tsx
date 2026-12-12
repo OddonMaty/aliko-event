@@ -17,9 +17,9 @@ export const dynamic = "force-dynamic";
 export default async function MyHotelBookings() {
   const t = await getT();
   const user = await requireUser("/hotels/reservations");
-  const rows = await q<{ id: string; reference: string; hotel_id: string; hotel: string; city: string; room: string | null; check_in: string; check_out: string; guests: number; status: string; admin_note: string; est: number; address: string; phone: string }>`
+  const rows = await q<{ id: string; reference: string; hotel_id: string; hotel: string; city: string; room: string | null; check_in: string; check_out: string; guests: number; status: string; admin_note: string; est: number; address: string }>`
     SELECT b.id::text AS id, b.reference, h.id::text AS hotel_id, h.name AS hotel, h.city, r.name AS room, b.check_in::text AS check_in, b.check_out::text AS check_out, b.guests,
-           b.status, b.admin_note, b.estimated_usd_cents AS est, h.address, h.phone
+           b.status, b.admin_note, b.estimated_usd_cents AS est, h.address
     FROM hotel_bookings b JOIN hotels h ON h.id = b.hotel_id LEFT JOIN hotel_rooms r ON r.id = b.room_id
     WHERE b.user_id = ${user.id} ORDER BY b.created_at DESC LIMIT 50`;
   const tone: Record<string, string> = { pending: "bg-amber-500/15 text-amber-600", confirmed: "bg-emerald-500/15 text-emerald-600", declined: "bg-destructive/15 text-destructive", cancelled: "bg-muted text-muted-foreground" };
@@ -47,7 +47,7 @@ export default async function MyHotelBookings() {
                 </div>
                 <p className="mt-2 text-sm">{b.check_in} → {b.check_out} · {t(`${b.guests} pers.`, `${b.guests} guest(s)`)}{b.est ? ` · ${t("estimation", "estimate")} ${formatUsdCents(b.est)}` : ""}</p>
                 {b.admin_note && <p className="bg-accent/30 mt-2 rounded-lg border p-2.5 text-sm">{b.admin_note}</p>}
-                {b.status === "confirmed" && <p className="text-muted-foreground mt-2 text-xs">{[b.address, b.phone].filter(Boolean).join(" · ")} — {t("paiement à l'hôtel", "pay at the hotel")}</p>}
+                {b.status === "confirmed" && <p className="text-muted-foreground mt-2 text-xs">{b.address ? `${b.address} — ` : ""}{t("paiement à l'hôtel", "pay at the hotel")}</p>}
                 <div className="mt-3 flex items-center justify-between gap-2">
                   <span className="text-muted-foreground text-xs">{t("Réf.", "Ref.")} {b.reference}</span>
                   {(b.status === "pending" || b.status === "confirmed") && <CancelHotelBooking id={b.id} />}
