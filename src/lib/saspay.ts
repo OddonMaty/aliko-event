@@ -32,16 +32,29 @@ function base(): string {
   return (process.env.SASPAY_BASE_URL || "https://api.saspay.me/api/v1").replace(/\/+$/, "");
 }
 
-async function call<T = Record<string, unknown>>(method: "GET" | "POST", path: string, body?: unknown): Promise<{ status: number; data: T | null }> {
-  const key = apiKey();
-  if (!key) throw new SaspayError("SASPAY_SECRET_KEY manquant");
-  const res = await fetch(`${base()}${path}`, {
+const SANDBOX_BASE = "https://sandbox-api.saspay.me/api/v1";
+let useSandboxHost = false;
+
+async function rawCall(baseUrl: string, key: string, method: "GET" | "POST", path: string, body?: unknown): Promise<Response> {
+  return fetch(`${baseUrl}${path}`, {
     method,
     headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json", Accept: "application/json" },
     body: body === undefined ? undefined : JSON.stringify(body),
     signal: AbortSignal.timeout(15_000),
     cache: "no-store",
   });
+}
+
+async function call<T = Record<string, unknown>>(method: "GET" | "POST", path: string, body?: unknown): Promise<{ status: number; data: T | null }> {
+  const key = apiKey();
+  if (!key) throw new SaspayError("SASPAY_SECRET_KEY manquant");
+  const explicit = !!process.env.SASPAY_BASE_URL;
+  let res = await rawCall(useSandboxHost && !explicit ? SANDBOX_BASE : base(), key, method, path, body);
+  // Une clé sk_test refusée (401) sur l'hôte principal : on tente l'hôte sandbox (seulement si aucune URL n'est imposée).
+  if (res.status === 401 && !explicit && saspaySandbox() && !useSandboxHost) {
+    const retry = await rawCall(SANDBOX_BASE, key, method, path, body);
+    if (retry.status !== 401) { useSandboxHost = true; res = retry; }
+  }
   const json = (await res.json().catch(() => null)) as { data?: T } | null;
   return { status: res.status, data: (json && "data" in json ? (json.data as T) : (json as T | null)) ?? null };
 }
