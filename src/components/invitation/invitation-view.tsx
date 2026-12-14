@@ -45,7 +45,7 @@ function Photo({ src, className, style }: { src: string; className?: string; sty
 
 function dateTime(c: InvitationContent, lang: Lang) {
   const date = formatDateFr(c.date, "full", lang);
-  const time = c.time ? (lang === "en" ? c.time : c.time.replace(":", "h")) : "";
+  const time = c.time ? (lang !== "fr" ? c.time : c.time.replace(":", "h")) : "";
   return { date, time };
 }
 
@@ -405,7 +405,7 @@ function Body({ c, t, guestName, guestParty, lang }: { c: InvitationContent; t: 
             {c.program.map((s, i) => (
               <li key={i} className="flex gap-4 text-sm" style={{ color: p.fg }}>
                 <span className="w-14 shrink-0 tabular-nums" style={{ color: p.accent }}>
-                  {s.time ? (lang === "en" ? s.time : s.time.replace(":", "h")) : ""}
+                  {s.time ? (lang !== "fr" ? s.time : s.time.replace(":", "h")) : ""}
                 </span>
                 <span>{s.label}</span>
               </li>

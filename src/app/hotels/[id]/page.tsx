@@ -8,6 +8,7 @@ import { SiteHeader } from "@/components/site-header";
 import { getCurrentUser } from "@/lib/auth";
 import { q } from "@/lib/db";
 import { type HotelRow, type RoomRow, todayIso } from "@/lib/hotels";
+import { td } from "@/lib/i18n";
 import { getT } from "@/lib/i18n-server";
 import { isUuid } from "@/lib/invitations";
 import { formatUsdCents } from "@/lib/money";
@@ -55,7 +56,7 @@ export default async function HotelPage({ params }: { params: Promise<{ id: stri
             {h.description && <p className="mt-4 whitespace-pre-line">{h.description}</p>}
 
             {h.amenities.length > 0 && (
-              <div className="mt-5 flex flex-wrap gap-2">{h.amenities.map((a) => <span key={a} className="bg-accent/40 rounded-full border px-3 py-1 text-sm">{a}</span>)}</div>
+              <div className="mt-5 flex flex-wrap gap-2">{h.amenities.map((a) => <span key={a} className="bg-accent/40 rounded-full border px-3 py-1 text-sm">{td(t.lang, a)}</span>)}</div>
             )}
 
             <h2 className="mt-8 text-xl font-semibold">{t("Chambres", "Rooms")}</h2>

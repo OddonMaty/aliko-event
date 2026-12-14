@@ -8,7 +8,7 @@ export async function getLang(): Promise<Lang> {
     const c = (await cookies()).get(LANG_COOKIE)?.value;
     if (isLang(c)) return c;
     const al = (await headers()).get("accept-language") ?? "";
-    return /^\s*en\b/i.test(al) ? "en" : "fr";
+    return /^\s*sw\b/i.test(al) ? "sw" : /^\s*en\b/i.test(al) ? "en" : "fr";
   } catch {
     return "fr";
   }

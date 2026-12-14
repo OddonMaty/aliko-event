@@ -85,7 +85,7 @@ export const contentSchema = z.object({
   drinksEnabled: z.boolean().default(false),
   drinks: z.array(z.string().trim().min(1).max(30)).max(20).default([]),
   /** Langue de l'invitation (textes de l'interface vus par les invités). Absente : langue du visiteur. */
-  lang: z.enum(["fr", "en"]).optional(),
+  lang: z.enum(["fr", "en", "sw"]).optional(),
   /** Musique d'ambiance (fichier audio téléversé, formule Premium). Vide : aucune musique. */
   music: z.string().max(300).default(""),
 });

@@ -2,7 +2,7 @@ import { q } from "@/lib/db";
 import { appUrl } from "@/lib/utils";
 import { sendPush } from "@/lib/push";
 import { button, esc, layout, sendEmail } from "@/lib/email";
-import { makeT, type Lang } from "@/lib/i18n";
+import { makeT, toLang, type Lang } from "@/lib/i18n";
 
 export interface RsvpPayload {
   name: string;
@@ -25,7 +25,7 @@ async function owner(invitationId: string) {
     FROM invitations i JOIN users u ON u.id = i.user_id WHERE i.id = ${invitationId}`;
   if (!r[0]) return undefined;
   // E-mail dans la langue du destinataire (le propriétaire de l'invitation), repli français.
-  const lang: Lang = r[0].lang === "en" ? "en" : "fr";
+  const lang: Lang = toLang(r[0].lang);
   return { ...r[0], lang, title: r[0].title ?? makeT(lang)("Votre invitation", "Your invitation") };
 }
 

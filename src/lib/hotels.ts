@@ -1,6 +1,6 @@
 import { esc, layout, sendEmail, button } from "@/lib/email";
 import { q } from "@/lib/db";
-import { makeT, type Lang } from "@/lib/i18n";
+import { makeT, toLang, type Lang } from "@/lib/i18n";
 import { appUrl } from "@/lib/utils";
 
 export const MAX_HOTEL_PHOTOS = 8;
@@ -68,7 +68,7 @@ export async function emailGuestDecision(bookingId: string) {
       FROM hotel_bookings b JOIN users u ON u.id = b.user_id JOIN hotels h ON h.id = b.hotel_id WHERE b.id = ${bookingId}`;
     const b = r[0];
     if (!b || (b.status !== "confirmed" && b.status !== "declined")) return;
-    const lang: Lang = b.lang === "en" ? "en" : "fr";
+    const lang: Lang = toLang(b.lang);
     const t = makeT(lang);
     const ok = b.status === "confirmed";
     const title = ok ? t("Réservation confirmée", "Booking confirmed") : t("Réservation non disponible", "Booking unavailable");

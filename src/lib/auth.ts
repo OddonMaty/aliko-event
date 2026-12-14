@@ -19,7 +19,7 @@ export interface SessionUser {
   email: string;
   name: string;
   role: "customer" | "admin";
-  lang: "fr" | "en";
+  lang: "fr" | "en" | "sw";
 }
 
 /** Jeton signé : session complète (30 j) ou jeton de passage à usage court (« handoff », 2 min). */

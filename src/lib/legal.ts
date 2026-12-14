@@ -13,8 +13,8 @@ export const LEGAL_UPDATED = "23 novembre 2026";
 import type { T } from "@/lib/i18n";
 
 /** Date de dernière mise à jour, selon la langue. */
-export function legalUpdated(lang: "fr" | "en"): string {
-  return lang === "en" ? "November 23, 2026" : LEGAL_UPDATED;
+export function legalUpdated(lang: "fr" | "en" | "sw"): string {
+  return lang === "en" ? "November 23, 2026" : lang === "sw" ? "23 Novemba 2026" : LEGAL_UPDATED;
 }
 
 export const LEGAL_LINKS = [

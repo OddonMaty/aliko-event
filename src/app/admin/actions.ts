@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 
 import { requireAdmin } from "@/lib/admin";
 import { esc, layout, sendEmail } from "@/lib/email";
-import { makeT, type Lang } from "@/lib/i18n";
+import { makeT, toLang, type Lang } from "@/lib/i18n";
 import { getT } from "@/lib/i18n-server";
 import { q } from "@/lib/db";
 import { isUuid } from "@/lib/invitations";
@@ -82,7 +82,7 @@ export async function updateOrder(fd: FormData) {
       RETURNING o.reference, u.email, u.name, u.lang`;
     if (done[0]) {
       // E-mail au client : dans sa langue (repli français).
-      const lang: Lang = done[0].lang === "en" ? "en" : "fr";
+      const lang: Lang = toLang(done[0].lang);
       const tc = makeT(lang);
       await sendEmail(
         done[0].email,

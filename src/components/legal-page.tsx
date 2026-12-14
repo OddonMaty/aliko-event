@@ -32,6 +32,11 @@ export async function LegalPage({ title, intro, current, children }: { title: st
         <article className="max-w-3xl">
           <h1 className="text-4xl sm:text-6xl">{title}</h1>
           <p className="text-muted-foreground mt-3 text-sm">{t("Dernière mise à jour :", "Last updated:")} {legalUpdated(t.lang)}</p>
+          {t.lang === "sw" && (
+            <p className="text-muted-foreground mt-2 text-sm italic">
+              Maandishi haya ya kisheria yanapatikana kwa Kifaransa. Endapo kuna tofauti, toleo la Kifaransa ndilo linalotumika.
+            </p>
+          )}
           {t.lang === "en" && (
             <p className="text-muted-foreground mt-2 text-sm italic">
               This English version is provided for convenience. In case of discrepancy, the French version prevails.

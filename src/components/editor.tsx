@@ -241,9 +241,9 @@ export function Editor({ initialTab, invitation, template, initialContent, rsvps
                     hint={t("Les mots de l'invitation (Programme, Lieu, Confirmer…) s'affichent dans cette langue pour vos invités. Vos propres textes ne sont pas traduits.", "The words on the invitation (Program, Venue, Confirm…) appear in this language for your guests. Your own texts are not translated.")}
                   >
                     <div className="flex gap-2" role="group" aria-label={t("Langue de l'invitation", "Invitation language")}>
-                      {(["fr", "en"] as const).map((l) => (
+                      {(["fr", "en", "sw"] as const).map((l) => (
                         <Button key={l} type="button" size="sm" variant={(content.lang ?? lang) === l ? "default" : "outline"} onClick={() => set("lang", l)}>
-                          {l === "fr" ? "Français" : "English"}
+                          {l === "fr" ? "Français" : l === "en" ? "English" : "Kiswahili"}
                         </Button>
                       ))}
                     </div>
