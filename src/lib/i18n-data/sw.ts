@@ -1,5 +1,25 @@
 /** Traductions kiswahili (clé = texte français exact). */
 export const SW_DATA: Record<string, string> = {
+  "Votre remboursement": "Kurudishiwa pesa kwako",
+  "Faire défiler": "Telezesha chini",
+  "Bienvenue à notre célébration": "Karibu kwenye sherehe yetu",
+  "Cher(e)": "Mpendwa",
+  "invité(e)": "mgeni",
+  "Invitation valable pour deux personnes": "Mwaliko halali kwa watu wawili",
+  "Invitation personnelle": "Mwaliko wa kibinafsi",
+  "« ": "“",
+  " »": "”",
+  "Tenue :": "Mavazi:",
+  "Rendez-vous dans": "Muda uliobaki kabla ya tukio",
+  "Contact :": "Mawasiliano:",
+  "Localisation du lieu": "Mahali pa tukio",
+  "Ouvrir l'itinéraire": "Fungua njia",
+  "Nous avons hâte de vivre ce moment avec vous.": "Tunasubiri kwa hamu kuishi wakati huu pamoja nanyi.",
+  "Créé avec Aliko Event": "Imeundwa kwa Aliko Event",
+  "Langue du site": "Lugha ya tovuti",
+  "La musique d'ambiance est réservée à la formule Premium.": "Muziki wa mandharinyuma unapatikana kwa mpango wa Premium pekee.",
+  "Le programme est disponible à partir du palier Standard.": "Ratiba inapatikana kuanzia mpango wa Standard.",
+  "Votre invitation": "Mwaliko wako",
   "Wi-Fi": "Wi-Fi",
   "Climatisation": "Kiyoyozi",
   "Parking": "Maegesho ya magari",
@@ -1183,6 +1203,9 @@ export const SW_DATA: Record<string, string> = {
 
 /** Textes avec variables : ⟦n⟧ = n-ième variable du modèle français. */
 export const SW_DYN: [string, string][] = [
+  ["Le palier ⟦0⟧ autorise ⟦1⟧ photo(s) au maximum.", "Mpango wa ⟦0⟧ unaruhusu picha ⟦1⟧ kwa kiwango cha juu."],
+  ["Le palier ⟦0⟧ autorise ⟦1⟧ étapes de programme au maximum.", "Mpango wa ⟦0⟧ unaruhusu hatua ⟦1⟧ za ratiba kwa kiwango cha juu."],
+  ["<p>Bonjour ⟦0⟧, votre commande <strong>⟦1⟧</strong> est remboursée. Le délai d'arrivée dépend de votre opérateur ou de votre banque.</p>", "<p>Habari ⟦0⟧, oda yako <strong>⟦1⟧</strong> imerudishiwa pesa. Muda wa pesa kufika unategemea mtoa huduma wako au benki yako.</p>"],
   ["Prix invalide (⟦0⟧, ⟦1⟧) : minimum 1 $", "Bei si sahihi (⟦0⟧, ⟦1⟧): angalau 1 $"],
   ["Supplément invalide (⟦0⟧)", "Nyongeza si sahihi (⟦0⟧)"],
   ["Montant supérieur au solde à verser (⟦0⟧ $)", "Kiasi kinazidi salio linalotakiwa kulipwa (⟦0⟧ $)"],
