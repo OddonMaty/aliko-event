@@ -2,18 +2,22 @@ import * as SecureStore from "expo-secure-store";
 import { createContext, ReactNode, useContext, useEffect, useMemo, useState } from "react";
 import { useColorScheme } from "react-native";
 
-export const DARK = {
-  bg: "#0b0b0a", card: "#16150f", card2: "#1d1b12", border: "#2a2819",
-  gold: "#d4af37", text: "#f4efe0", muted: "#9a9482", ok: "#4caf7d", bad: "#d9534f",
+// Palette v3 « Super-App » (maquette Stitch du 17 déc. 2026) : vert profond #0B6E4F, or doux #C8A24A, vert pâle #E6F2EE, anthracite #111827.
+// `gold` garde son nom pour les écrans existants mais porte maintenant la couleur d'action principale (vert) ; `accent` est l'or.
+export const LIGHT = {
+  bg: "#F5F7F6", card: "#FFFFFF", card2: "#E6F2EE", border: "#E5E7EB",
+  gold: "#0B6E4F", primary: "#0B6E4F", onPrimary: "#FFFFFF", accent: "#C8A24A", accentText: "#8A6D1F",
+  text: "#111827", muted: "#4B5563", ok: "#0B6E4F", bad: "#B42318", field: "#9AA3B0",
 };
-export const LIGHT: typeof DARK = {
-  bg: "#faf7ee", card: "#ffffff", card2: "#f3eedd", border: "#e3dcc6",
-  gold: "#a87f12", text: "#1d1b12", muted: "#6d6858", ok: "#2e8b57", bad: "#c0392b",
+export const DARK: typeof LIGHT = {
+  bg: "#0E1512", card: "#16211C", card2: "#1C2B25", border: "#2A3A33",
+  gold: "#3DBE90", primary: "#3DBE90", onPrimary: "#08261B", accent: "#C8A24A", accentText: "#E0C170",
+  text: "#F3F6F4", muted: "#A3B3AC", ok: "#4CC38A", bad: "#F0716A", field: "#5C6F67",
 };
-export const R = { card: 16, btn: 12, pill: 99 };
+export const R = { card: 16, btn: 14, pill: 99, field: 12 };
 
 /** Palette courante : objet mutable, relu à chaque rendu. */
-export const C: typeof DARK = { ...DARK };
+export const C: typeof LIGHT = { ...LIGHT };
 let version = 0;
 
 function applyPalette(dark: boolean) {
@@ -37,16 +41,16 @@ export function themed<T extends object>(make: () => T): T {
 
 export type Mode = "auto" | "dark" | "light";
 type Ctx = { mode: Mode; dark: boolean; setMode: (m: Mode) => void };
-const ThemeCtx = createContext<Ctx>({ mode: "dark", dark: true, setMode: () => {} });
+const ThemeCtx = createContext<Ctx>({ mode: "light", dark: false, setMode: () => {} });
 const KEY = "aliko_theme";
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const system = useColorScheme();
-  const [mode, setModeState] = useState<Mode>("dark");
+  const [mode, setModeState] = useState<Mode>("light");
   useEffect(() => {
     SecureStore.getItemAsync(KEY).then((v) => { if (v === "dark" || v === "light" || v === "auto") setModeState(v); }).catch(() => {});
   }, []);
-  const dark = mode === "auto" ? system !== "light" : mode === "dark";
+  const dark = mode === "auto" ? system === "dark" : mode === "dark";
   applyPalette(dark); // avant le rendu des enfants
   const value = useMemo<Ctx>(() => ({
     mode, dark,

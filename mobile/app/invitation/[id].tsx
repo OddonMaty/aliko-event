@@ -28,7 +28,7 @@ export default function InvitationScreen() {
 
   const load = useCallback(async () => {
     try {
-      setD(await api<Detail>(`/api/m/invitations/${id}`));
+      setD(await api<Detail>(`/api/v1/invitations/${id}`));
     } catch (e) {
       Alert.alert("Erreur", e instanceof Error ? e.message : "Erreur");
     }

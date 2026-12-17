@@ -14,7 +14,7 @@ export default function Compte() {
   const { items, refreshing, refresh } = useInvitations();
   const [user, setUser] = useState<{ name: string; email: string } | null>(null);
   useEffect(() => {
-    api<{ user: { name: string; email: string } }>("/api/m/me").then((r) => setUser(r.user)).catch(() => {});
+    api<{ user: { name: string; email: string } }>("/api/v1/me").then((r) => setUser(r.user)).catch(() => {});
   }, []);
 
   const { items: tickets } = useMyTickets();

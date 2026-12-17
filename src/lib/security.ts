@@ -14,9 +14,21 @@ export class HttpError extends Error {
   constructor(
     public status: number,
     message: string,
+    public code?: string,
   ) {
     super(message);
   }
+}
+
+/** Code d'erreur stable pour les applications (même réponse quelle que soit la langue du message). */
+export function errorCode(status: number): string {
+  if (status === 400 || status === 422) return "invalid_request";
+  if (status === 401) return "unauthorized";
+  if (status === 403) return "forbidden";
+  if (status === 404) return "not_found";
+  if (status === 409) return "conflict";
+  if (status === 429) return "rate_limited";
+  return status >= 500 ? "server_error" : "error";
 }
 
 export function clientIp(req: Request): string {

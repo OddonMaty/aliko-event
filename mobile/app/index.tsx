@@ -12,7 +12,7 @@ export default function Index() {
     (async () => {
       if (!(await getToken())) return setDest("/login");
       try {
-        await api("/api/m/me");
+        await api("/api/v1/me");
         setDest("/(tabs)");
       } catch (e) {
         // Jeton refusé : retour à la connexion. Hors-ligne : on garde la session.

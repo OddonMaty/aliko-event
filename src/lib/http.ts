@@ -1,5 +1,5 @@
 import { ZodError } from "zod";
-import { audit, HttpError } from "./security";
+import { audit, errorCode, HttpError } from "./security";
 import { td } from "./i18n";
 import { getT } from "./i18n-server";
 
@@ -19,18 +19,18 @@ export function handle(fn: Handler): Handler {
     try {
       return await fn(req, ctx);
     } catch (e) {
-      if (e instanceof HttpError) return json({ error: e.message }, e.status);
+      if (e instanceof HttpError) return json({ error: e.message, code: e.code ?? errorCode(e.status) }, e.status);
       if (e instanceof ZodError) {
         const t = await getT();
         const msg = e.issues[0]?.message;
-        return json({ error: msg ? td(t.lang, msg) : t("Données invalides", "Invalid data") }, 400);
+        return json({ error: msg ? td(t.lang, msg) : t("Données invalides", "Invalid data"), code: "invalid_request" }, 400);
       }
       console.error("[api]", e);
       let path = "";
       try { path = new URL(req.url).pathname; } catch { /* ignoré */ }
       await audit(null, "error.api", "route", path, { message: (e instanceof Error ? e.message : String(e)).slice(0, 300), method: req.method });
       const t = await getT();
-      return json({ error: t("Une erreur est survenue. Réessayez.", "Something went wrong. Please try again.") }, 500);
+      return json({ error: t("Une erreur est survenue. Réessayez.", "Something went wrong. Please try again."), code: "server_error" }, 500);
     }
   };
 }

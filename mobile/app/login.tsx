@@ -3,10 +3,12 @@ import { useState } from "react";
 import { ActivityIndicator, KeyboardAvoidingView, Linking, Platform, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 
 import { api, API_URL, setToken } from "../lib/api";
-import { C } from "../lib/theme";
+import { useI18n } from "../lib/i18n";
+import { C, useTheme } from "../lib/theme";
 
 export default function Login() {
   useTheme();
+  const { t, adoptAccountLang } = useI18n();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
@@ -16,11 +18,12 @@ export default function Login() {
     setBusy(true);
     setError("");
     try {
-      const r = await api<{ token: string }>("/api/m/login", { method: "POST", body: { email, password }, auth: false });
+      const r = await api<{ token: string; user: { lang: string } }>("/api/v1/auth/login", { method: "POST", body: { email, password }, auth: false });
       await setToken(r.token);
+      adoptAccountLang(r.user.lang);
       router.replace("/(tabs)");
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Erreur");
+      setError(e instanceof Error ? e.message : t("Erreur"));
     } finally {
       setBusy(false);
     }
@@ -30,15 +33,15 @@ export default function Login() {
     <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={s.wrap}>
       <View style={s.seal}><Text style={s.sealT}>AE</Text></View>
       <Text style={s.title}>Aliko Event</Text>
-      <Text style={s.sub}>Connectez-vous pour gérer vos invitations.</Text>
+      <Text style={s.sub}>{t("Connectez-vous pour gérer vos invitations.")}</Text>
       <TextInput style={s.input} placeholder="Email" placeholderTextColor={C.muted} autoCapitalize="none" keyboardType="email-address" value={email} onChangeText={setEmail} />
-      <TextInput style={s.input} placeholder="Mot de passe" placeholderTextColor={C.muted} secureTextEntry value={password} onChangeText={setPassword} onSubmitEditing={submit} />
+      <TextInput style={s.input} placeholder={t("Mot de passe")} placeholderTextColor={C.muted} secureTextEntry value={password} onChangeText={setPassword} onSubmitEditing={submit} />
       {!!error && <Text style={s.err}>{error}</Text>}
       <Pressable style={[s.btn, busy && { opacity: 0.6 }]} onPress={submit} disabled={busy || !email || !password}>
-        {busy ? <ActivityIndicator color={C.bg} /> : <Text style={s.btnT}>Se connecter</Text>}
+        {busy ? <ActivityIndicator color={C.bg} /> : <Text style={s.btnT}>{t("Se connecter")}</Text>}
       </Pressable>
       <Pressable onPress={() => Linking.openURL(`${API_URL}/inscription`)}>
-        <Text style={s.link}>Pas de compte ? Créer un compte</Text>
+        <Text style={s.link}>{t("Pas de compte ?")} {t("Créer un compte")}</Text>
       </Pressable>
     </KeyboardAvoidingView>
   );

@@ -1,11 +1,15 @@
+import { useFonts } from "expo-font";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
+import { FONT_FILES } from "../lib/fonts";
+import { I18nProvider, useI18n } from "../lib/i18n";
 import { C, ThemeProvider, useTheme } from "../lib/theme";
 
 function Shell() {
   const { dark } = useTheme();
+  const { t } = useI18n();
   return (
     <>
       <StatusBar style={dark ? "light" : "dark"} />
@@ -13,21 +17,26 @@ function Shell() {
         <Stack.Screen name="index" options={{ headerShown: false }} />
         <Stack.Screen name="login" options={{ headerShown: false }} />
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen name="invitation/[id]" options={{ title: "Invitation" }} />
+        <Stack.Screen name="invitation/[id]" options={{ title: t("Invitation") }} />
         <Stack.Screen name="web" options={{ title: "Aliko Event" }} />
-        <Stack.Screen name="mes-invitations" options={{ title: "Mes invitations" }} />
-        <Stack.Screen name="mes-billets" options={{ title: "Mes billets" }} />
-        <Stack.Screen name="reglages" options={{ title: "Paramètres" }} />
+        <Stack.Screen name="mes-invitations" options={{ title: t("Mes invitations") }} />
+        <Stack.Screen name="mes-billets" options={{ title: t("Mes billets") }} />
+        <Stack.Screen name="reglages" options={{ title: t("Paramètres") }} />
       </Stack>
     </>
   );
 }
 
 export default function Layout() {
+  // Si les polices échouent à charger, on affiche quand même l'app avec la police du système.
+  const [loaded, error] = useFonts(FONT_FILES);
+  if (!loaded && !error) return null;
   return (
     <SafeAreaProvider>
       <ThemeProvider>
-        <Shell />
+        <I18nProvider>
+          <Shell />
+        </I18nProvider>
       </ThemeProvider>
     </SafeAreaProvider>
   );

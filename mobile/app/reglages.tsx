@@ -4,14 +4,15 @@ import { ComponentProps } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { openWeb } from "../lib/data";
+import { LANGS, useI18n } from "../lib/i18n";
 import { C, Mode, themed, useTheme } from "../lib/theme";
 import { Card } from "../lib/ui";
 
 type IconName = ComponentProps<typeof Ionicons>["name"];
 
-const MODES: { mode: Mode; label: string; hint: string; icon: IconName }[] = [
-  { mode: "dark", label: "Sombre", hint: "Fond noir, accents or", icon: "moon-outline" },
-  { mode: "light", label: "Clair", hint: "Fond crème, texte foncé", icon: "sunny-outline" },
+const MODES: { mode: Mode; label: string; hint?: string; icon: IconName }[] = [
+  { mode: "light", label: "Clair", icon: "sunny-outline" },
+  { mode: "dark", label: "Sombre", icon: "moon-outline" },
   { mode: "auto", label: "Automatique", hint: "Suit le réglage du téléphone", icon: "phone-portrait-outline" },
 ];
 
@@ -24,44 +25,56 @@ const LEGAL: { icon: IconName; label: string; path: string }[] = [
 // Paramètres de l'application (≠ Compte) : apparence, informations légales, à propos.
 export default function Reglages() {
   const { mode, setMode } = useTheme();
+  const { lang, setLang, t } = useI18n();
   const version = Constants.expoConfig?.version ?? "1.0.0";
   return (
     <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 16, gap: 12 }}>
-      <Text style={s.h2}>Apparence</Text>
+      <Text style={s.h2}>{t("Langue de l'application")}</Text>
+      <Card style={{ padding: 0 }}>
+        {LANGS.map((l, i) => (
+          <Pressable key={l.id} style={[s.row, i > 0 && s.sep]} onPress={() => setLang(l.id)} accessibilityRole="radio" accessibilityState={{ selected: lang === l.id }}>
+            <Ionicons name="language-outline" size={20} color={C.gold} />
+            <Text style={[s.label, { flex: 1 }]}>{l.label}</Text>
+            <Ionicons name={lang === l.id ? "radio-button-on" : "radio-button-off"} size={22} color={lang === l.id ? C.gold : C.muted} />
+          </Pressable>
+        ))}
+      </Card>
+
+      <Text style={s.h2}>{t("Apparence")}</Text>
       <Card style={{ padding: 0 }}>
         {MODES.map((m, i) => (
           <Pressable key={m.mode} style={[s.row, i > 0 && s.sep]} onPress={() => setMode(m.mode)} accessibilityRole="radio" accessibilityState={{ selected: mode === m.mode }}>
             <Ionicons name={m.icon} size={20} color={C.gold} />
             <View style={{ flex: 1 }}>
-              <Text style={s.label}>{m.label}</Text>
-              <Text style={s.hint}>{m.hint}</Text>
+              <Text style={s.label}>{t(m.label)}</Text>
+              {!!m.hint && <Text style={s.hint}>{t(m.hint)}</Text>}
             </View>
             <Ionicons name={mode === m.mode ? "radio-button-on" : "radio-button-off"} size={22} color={mode === m.mode ? C.gold : C.muted} />
           </Pressable>
         ))}
       </Card>
 
-      <Text style={s.h2}>Informations légales</Text>
+      <Text style={s.h2}>{t("Informations légales")}</Text>
       <Card style={{ padding: 0 }}>
         {LEGAL.map((l, i) => (
           <Pressable key={l.path} style={[s.row, i > 0 && s.sep]} onPress={() => openWeb(l.path, l.label)}>
             <Ionicons name={l.icon} size={20} color={C.gold} />
-            <Text style={[s.label, { flex: 1 }]} numberOfLines={1}>{l.label}</Text>
+            <Text style={[s.label, { flex: 1 }]} numberOfLines={1}>{t(l.label)}</Text>
             <Ionicons name="chevron-forward" size={18} color={C.muted} />
           </Pressable>
         ))}
       </Card>
 
-      <Text style={s.h2}>À propos</Text>
+      <Text style={s.h2}>{t("À propos")}</Text>
       <Card style={{ padding: 0 }}>
         <Pressable style={s.row} onPress={() => openWeb("/", "Aliko Event")}>
           <Ionicons name="globe-outline" size={20} color={C.gold} />
-          <Text style={[s.label, { flex: 1 }]}>Ouvrir le site Aliko Event</Text>
+          <Text style={[s.label, { flex: 1 }]}>{t("Ouvrir le site Aliko Event")}</Text>
           <Ionicons name="chevron-forward" size={18} color={C.muted} />
         </Pressable>
         <View style={[s.row, s.sep]}>
           <Ionicons name="information-circle-outline" size={20} color={C.gold} />
-          <Text style={[s.label, { flex: 1 }]}>Version de l'application</Text>
+          <Text style={[s.label, { flex: 1 }]}>{t("Version de l'application")}</Text>
           <Text style={s.hint}>{version}</Text>
         </View>
       </Card>

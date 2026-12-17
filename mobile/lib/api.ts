@@ -9,13 +9,17 @@ export const setToken = (t: string) => SecureStore.setItemAsync(KEY, t);
 export const clearToken = () => SecureStore.deleteItemAsync(KEY);
 
 export class ApiError extends Error {
-  constructor(public status: number, message: string) {
+  constructor(public status: number, message: string, public code?: string) {
     super(message);
   }
 }
 
+// Langue envoyée au serveur pour que les messages d'erreur soient dans la langue de l'app (mise à jour par I18nProvider).
+let apiLang = "fr";
+export const setApiLang = (l: string) => { apiLang = l; };
+
 export async function api<T>(path: string, init: { method?: string; body?: unknown; auth?: boolean } = {}): Promise<T> {
-  const headers: Record<string, string> = { "Content-Type": "application/json" };
+  const headers: Record<string, string> = { "Content-Type": "application/json", "Accept-Language": apiLang };
   if (init.auth !== false) {
     const token = await getToken();
     if (token) headers.Authorization = `Bearer ${token}`;
@@ -26,7 +30,7 @@ export async function api<T>(path: string, init: { method?: string; body?: unkno
     body: init.body === undefined ? undefined : JSON.stringify(init.body),
   });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new ApiError(res.status, (data as { error?: string }).error ?? "Erreur réseau");
+  if (!res.ok) throw new ApiError(res.status, (data as { error?: string }).error ?? "Erreur réseau", (data as { code?: string }).code);
   return data as T;
 }
 

@@ -3,6 +3,7 @@ import { timingSafeEqual } from "node:crypto";
 import { q } from "@/lib/db";
 import { getT } from "@/lib/i18n-server";
 import { deletePhotos } from "@/lib/purge";
+import { expireReservations } from "@/lib/reservations";
 import { audit } from "@/lib/security";
 
 export const dynamic = "force-dynamic";
@@ -55,6 +56,9 @@ export async function GET(req: Request) {
   await q`DELETE FROM login_codes WHERE expires_at < now()`.catch(() => undefined);
   await q`DELETE FROM password_resets WHERE expires_at < now()`.catch(() => undefined);
 
-  await audit("cron", "cron.purge", undefined, undefined, { purged: done.length, failed: failed.length });
-  return Response.json({ purged: done.length, failed: failed.length, remaining: expired.length === BATCH });
+  // Réservations (billets, trajets, chambres) non payées dans le délai.
+  const expiredReservations = await expireReservations().catch(() => 0);
+
+  await audit("cron", "cron.purge", undefined, undefined, { purged: done.length, failed: failed.length, expiredReservations });
+  return Response.json({ purged: done.length, failed: failed.length, expiredReservations, remaining: expired.length === BATCH });
 }

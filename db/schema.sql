@@ -339,3 +339,33 @@ CREATE TABLE IF NOT EXISTS hotel_bookings (
 );
 CREATE INDEX IF NOT EXISTS hotel_bookings_user_idx ON hotel_bookings (user_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS hotel_bookings_status_idx ON hotel_bookings (status, created_at DESC);
+
+-- Étape 0 (v3 Super-App) : rôles multiples par compte, réservations en attente, index du journal d'audit
+CREATE TABLE IF NOT EXISTS user_roles (
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  role text NOT NULL CHECK (role IN ('organizer','hotelier','transport_company','boarding_agent','admin')),
+  scope_id uuid, -- hôtel ou compagnie concernés (null = rôle global)
+  granted_by uuid REFERENCES users(id) ON DELETE SET NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE UNIQUE INDEX IF NOT EXISTS user_roles_unique ON user_roles (user_id, role, COALESCE(scope_id, '00000000-0000-0000-0000-000000000000'::uuid));
+CREATE INDEX IF NOT EXISTS user_roles_role_idx ON user_roles (role);
+INSERT INTO user_roles (user_id, role) SELECT id, 'admin' FROM users WHERE role = 'admin' ON CONFLICT DO NOTHING;
+INSERT INTO user_roles (user_id, role) SELECT DISTINCT organizer_id, 'organizer' FROM events ON CONFLICT DO NOTHING;
+
+-- Réservation en attente de paiement (billet, trajet, chambre, pack) : expire automatiquement (~15 min)
+CREATE TABLE IF NOT EXISTS reservations (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  kind text NOT NULL CHECK (kind IN ('ticket','transport','hotel','pack')),
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  ref_id text,
+  details jsonb NOT NULL DEFAULT '{}'::jsonb,
+  amount_usd_cents int NOT NULL DEFAULT 0 CHECK (amount_usd_cents >= 0), -- toujours calculé côté serveur
+  status text NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','paid','expired','cancelled')),
+  expires_at timestamptz NOT NULL,
+  paid_at timestamptz,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS reservations_pending_idx ON reservations (expires_at) WHERE status = 'pending';
+CREATE INDEX IF NOT EXISTS reservations_user_idx ON reservations (user_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS audit_log_action_idx ON audit_log (action, created_at DESC);

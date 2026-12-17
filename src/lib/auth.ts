@@ -4,6 +4,7 @@ import { SignJWT, jwtVerify } from "jose";
 import { q } from "./db";
 import { HttpError } from "./security";
 import { getT } from "./i18n-server";
+import type { Role } from "./roles";
 
 const COOKIE = "aliko_session";
 const MAX_AGE = 60 * 60 * 24 * 30; // 30 jours
@@ -20,6 +21,8 @@ export interface SessionUser {
   name: string;
   role: "customer" | "admin";
   lang: "fr" | "en" | "sw";
+  /** Rôles supplémentaires (organisateur, hôtelier, compagnie, agent, admin) — table user_roles. */
+  roles: Role[];
 }
 
 /** Jeton signé : session complète (30 j) ou jeton de passage à usage court (« handoff », 2 min). */
@@ -69,7 +72,10 @@ export async function getCurrentUser(): Promise<SessionUser | null> {
   try {
     const { payload } = await jwtVerify(token, secretKey(), { algorithms: ["HS256"] });
     if (!payload.sub || payload.purpose) return null;
-    const rows = await q<SessionUser>`SELECT id, email, name, role, lang FROM users WHERE id = ${payload.sub} AND disabled_at IS NULL`;
+    const rows = await q<SessionUser>`
+      SELECT u.id, u.email, u.name, u.role, u.lang,
+             COALESCE((SELECT array_agg(DISTINCT r.role) FROM user_roles r WHERE r.user_id = u.id), ARRAY[]::text[]) AS roles
+      FROM users u WHERE u.id = ${payload.sub} AND u.disabled_at IS NULL`;
     return rows[0] ?? null;
   } catch {
     return null;

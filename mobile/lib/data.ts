@@ -12,7 +12,7 @@ export function useInvitations() {
 
   const load = useCallback(async () => {
     try {
-      const r = await api<{ invitations: Invitation[] }>("/api/m/invitations");
+      const r = await api<{ invitations: Invitation[] }>("/api/v1/invitations");
       setItems(r.invitations);
       setError("");
     } catch (e) {
@@ -49,7 +49,7 @@ export function useCatalog() {
   const [error, setError] = useState("");
   const load = useCallback(async () => {
     try {
-      const c = await api<Catalog>("/api/m/catalog", { auth: false });
+      const c = await api<Catalog>("/api/v1/catalog", { auth: false });
       catalogCache = c;
       setCatalog(c);
       setError("");
@@ -67,7 +67,7 @@ export function useMyTickets() {
   const [error, setError] = useState("");
   const load = useCallback(async () => {
     try {
-      setItems((await api<{ tickets: MyTicket[] }>("/api/m/tickets")).tickets);
+      setItems((await api<{ tickets: MyTicket[] }>("/api/v1/tickets")).tickets);
       setError("");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Erreur réseau");
