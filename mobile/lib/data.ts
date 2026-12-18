@@ -76,3 +76,27 @@ export function useMyTickets() {
   useFocusEffect(useCallback(() => { load(); }, [load]));
   return { items, error, reload: load };
 }
+
+export interface Me { id: string; email: string; name: string; lang: string; roles: string[] }
+let meCache: Me | null = null;
+export const clearMeCache = () => { meCache = null; };
+
+/** Profil du compte connecté (nom, e-mail, rôles) ; revient à la connexion si la session a expiré. */
+export function useMe() {
+  const [me, setMe] = useState<Me | null>(meCache);
+  useFocusEffect(useCallback(() => {
+    api<{ user: Me }>("/api/v1/me")
+      .then((r) => { meCache = r.user; setMe(r.user); })
+      .catch(async (e) => {
+        if ((e as { status?: number }).status === 401) { await clearToken(); meCache = null; router.replace("/login"); }
+      });
+  }, []));
+  return me;
+}
+
+export interface AppConfig { apiVersion: number; features: { emailCode?: boolean; transport?: boolean } }
+/** Configuration publique du serveur (fonctions disponibles) ; repli prudent si injoignable. */
+export async function getConfig(): Promise<AppConfig> {
+  try { return await api<AppConfig>("/api/v1/config", { auth: false }); }
+  catch { return { apiVersion: 1, features: {} }; }
+}

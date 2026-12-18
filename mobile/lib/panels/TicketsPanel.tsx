@@ -2,15 +2,15 @@ import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Alert, Image, Linking, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
-import { api, API_URL, getToken, webUrl } from "../lib/api";
-import { useMyTickets } from "../lib/data";
-import { C, R, themed, useTheme } from "../lib/theme";
-import { Button, Empty } from "../lib/ui";
+import { api, API_URL, getToken, webUrl } from "../api";
+import { useMyTickets } from "../data";
+import { C, R, themed, useTheme } from "../theme";
+import { Button, Empty } from "../ui";
 
 const fmt = (iso: string) => new Date(iso).toLocaleString("fr-FR", { dateStyle: "long", timeStyle: "short", timeZone: "Africa/Lubumbashi" });
 
-// Mes billets : chaque billet payé avec son QR code d'entrée (à présenter à l'organisateur).
-export default function MesBillets() {
+// Panneau Billets (onglet Mes Pass) : chaque billet payé avec son QR code d'entrée (à présenter à l'organisateur).
+export function TicketsPanel() {
   useTheme();
   const { items, error, reload } = useMyTickets();
   const [token, setToken] = useState<string | null>(null);
@@ -48,7 +48,7 @@ export default function MesBillets() {
     return (
       <View style={s.center}>
         <Empty title="Aucun billet pour le moment" text="Achetez un billet pour un événement : il apparaîtra ici avec son QR code." />
-        <Button label="Voir les événements" variant="ghost" onPress={() => router.replace("/evenements")} />
+        <Button label="Voir les événements" variant="ghost" onPress={() => router.replace({ pathname: "/explorer", params: { section: "events" } })} />
       </View>
     );
   }

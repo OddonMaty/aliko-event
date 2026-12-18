@@ -1,18 +1,20 @@
 import { Ionicons } from "@expo/vector-icons";
-import { router, useLocalSearchParams } from "expo-router";
+import { useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
-import { usd } from "../../lib/api";
-import { chooseTemplate } from "../../lib/actions";
-import { Section, TemplateCard } from "../../lib/cards";
-import { useCatalog } from "../../lib/data";
-import { C, R } from "../../lib/theme";
-import { Card, ScreenHeader } from "../../lib/ui";
+import { usd } from "../api";
+import { chooseTemplate } from "../actions";
+import { Section, TemplateCard } from "../cards";
+import { useCatalog } from "../data";
+import { C, R, themed, useTheme } from "../theme";
+import { useI18n } from "../i18n";
+import { Card } from "../ui";
 
-// Invitations : les modèles par type d'événement, puis les tarifs.
-export default function Invitations() {
+// Panneau « Nouvelle invitation » (onglet Créer) : les modèles par type d'événement, puis les tarifs.
+export function TemplatesPanel() {
   useTheme();
+  const { t: tr } = useI18n();
   const { catalog, error, reload } = useCatalog();
   const params = useLocalSearchParams<{ cat?: string }>();
   const [cat, setCat] = useState("");
@@ -20,12 +22,11 @@ export default function Invitations() {
 
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
-      <ScreenHeader title="Invitations" subtitle="Choisissez un modèle, payez, personnalisez" onSettings={() => router.push("/reglages")} />
       {!catalog ? (
         error ? (
           <Pressable onPress={reload} style={{ padding: 24, alignItems: "center", gap: 6 }}>
             <Text style={{ color: C.bad }}>{error}</Text>
-            <Text style={{ color: C.gold }}>Réessayer</Text>
+            <Text style={{ color: C.gold }}>{tr("Réessayer")}</Text>
           </Pressable>
         ) : (
           <ActivityIndicator color={C.gold} style={{ marginTop: 40 }} />

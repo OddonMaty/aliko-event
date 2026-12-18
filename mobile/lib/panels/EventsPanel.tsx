@@ -1,16 +1,17 @@
-import { router, useLocalSearchParams } from "expo-router";
+import { useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
-import { openEvent } from "../../lib/actions";
-import { PosterCard, Section } from "../../lib/cards";
-import { openWeb, useCatalog } from "../../lib/data";
-import { C, R } from "../../lib/theme";
-import { ScreenHeader } from "../../lib/ui";
+import { openEvent } from "../actions";
+import { PosterCard, Section } from "../cards";
+import { openWeb, useCatalog } from "../data";
+import { C, R, themed, useTheme } from "../theme";
+import { useI18n } from "../i18n";
 
-// Événements : concerts, soirées, festivals… par genre (achat de billets en ligne).
-export default function Evenements() {
+// Panneau Événements (onglet Explorer) : concerts, soirées, festivals… par genre (achat de billets en ligne).
+export function EventsPanel() {
   useTheme();
+  const { t } = useI18n();
   const { catalog, error, reload } = useCatalog();
   const params = useLocalSearchParams<{ kind?: string }>();
   const [kind, setKind] = useState("");
@@ -18,12 +19,11 @@ export default function Evenements() {
 
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
-      <ScreenHeader title="Événements" subtitle="Concerts, soirées, conférences" onSettings={() => router.push("/reglages")} />
       {!catalog ? (
         error ? (
           <Pressable onPress={reload} style={{ padding: 24, alignItems: "center", gap: 6 }}>
             <Text style={{ color: C.bad }}>{error}</Text>
-            <Text style={{ color: C.gold }}>Réessayer</Text>
+            <Text style={{ color: C.gold }}>{t("Réessayer")}</Text>
           </Pressable>
         ) : (
           <ActivityIndicator color={C.gold} style={{ marginTop: 40 }} />

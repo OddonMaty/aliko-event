@@ -1,3 +1,4 @@
+import { emailConfigured } from "@/lib/email";
 import { handle, json } from "@/lib/http";
 import { LANGS } from "@/lib/i18n";
 import { ROLES } from "@/lib/roles";
@@ -15,6 +16,6 @@ export const GET = handle(async () => {
     currencies: ["USD", "CDF"],
     roles: ROLES,
     minAppVersion: "1.0.0",
-    features: { invitations: true, tickets: true, hotels: true, transport: false },
+    features: { invitations: true, tickets: true, hotels: true, transport: false, emailCode: emailConfigured() },
   });
 });

@@ -2,13 +2,13 @@ import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, Text, View } from "react-native";
 
-import { STATUS_LABEL } from "../lib/api";
-import { useInvitations } from "../lib/data";
-import { C } from "../lib/theme";
-import { Button, Card, Empty, fmtDate, Pill } from "../lib/ui";
+import { STATUS_LABEL } from "../api";
+import { useInvitations } from "../data";
+import { C, themed, useTheme } from "../theme";
+import { Button, Card, Empty, fmtDate, Pill } from "../ui";
 
-// Mes invitations : celles que j'ai achetées, à contrôler ou modifier.
-export default function MesInvitations() {
+// Panneau « Mes invitations » (onglet Créer) : celles que j'ai achetées, à contrôler ou modifier.
+export function InvitationsPanel() {
   useTheme();
   const { items, error, refreshing, refresh, loading } = useInvitations();
   if (loading) return <View style={{ flex: 1, backgroundColor: C.bg, justifyContent: "center" }}><ActivityIndicator color={C.gold} /></View>;
@@ -23,7 +23,7 @@ export default function MesInvitations() {
       ListEmptyComponent={
         <View style={{ gap: 12 }}>
           <Empty title="Aucune invitation" text="Choisissez un modèle pour créer votre première invitation." />
-          <Button label="Voir les modèles" onPress={() => router.replace("/invitations")} />
+          <Button label="Voir les modèles" onPress={() => router.replace({ pathname: "/creer", params: { view: "new" } })} />
         </View>
       }
       renderItem={({ item }) => (

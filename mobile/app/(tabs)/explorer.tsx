@@ -1,0 +1,43 @@
+import { router, useLocalSearchParams } from "expo-router";
+import { useEffect, useState } from "react";
+import { ScrollView, View } from "react-native";
+
+import { useI18n } from "../../lib/i18n";
+import { Chip } from "../../lib/kit";
+import { EventsPanel } from "../../lib/panels/EventsPanel";
+import { HotelsPanel } from "../../lib/panels/HotelsPanel";
+import { TravelPanel } from "../../lib/panels/TravelPanel";
+import { C, useTheme } from "../../lib/theme";
+import { ScreenHeader } from "../../lib/ui";
+
+type Section = "events" | "hotels" | "travel";
+
+// Explorer : événements (billets), hôtels, voyages (bientôt).
+export default function Explorer() {
+  useTheme();
+  const { t } = useI18n();
+  const params = useLocalSearchParams<{ section?: string }>();
+  const [section, setSection] = useState<Section>("events");
+  useEffect(() => {
+    if (params.section === "events" || params.section === "hotels" || params.section === "travel") setSection(params.section);
+  }, [params.section]);
+
+  const items: { id: Section; label: string }[] = [
+    { id: "events", label: t("Événements") },
+    { id: "hotels", label: t("Hôtels") },
+    { id: "travel", label: t("Voyages") },
+  ];
+  return (
+    <View style={{ flex: 1, backgroundColor: C.bg }}>
+      <ScreenHeader title={t("Explorer")} subtitle={t("Événements, hôtels et voyages")} onSettings={() => router.push("/reglages")} />
+      <View style={{ height: 52 }}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, gap: 8, alignItems: "center" }}>
+          {items.map((i) => <Chip key={i.id} label={i.label} selected={section === i.id} onPress={() => setSection(i.id)} />)}
+        </ScrollView>
+      </View>
+      {section === "events" && <EventsPanel />}
+      {section === "hotels" && <HotelsPanel />}
+      {section === "travel" && <TravelPanel />}
+    </View>
+  );
+}

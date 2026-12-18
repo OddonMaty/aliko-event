@@ -37,7 +37,7 @@ export function Button({ label, onPress, variant = "primary", disabled, busy, st
 }
 
 /** Champ avec étiquette au-dessus, aide et erreur ; hauteur 48 pour un toucher confortable. */
-export function Field({ label, error, hint, ...input }: TextInputProps & { label: string; error?: string; hint?: string }) {
+export function Field({ label, error, hint, style, ...input }: TextInputProps & { label: string; error?: string; hint?: string }) {
   return (
     <View style={{ gap: 6 }}>
       <Text style={{ color: C.text, fontFamily: F.bold, fontSize: 13 }}>{label}</Text>
@@ -45,7 +45,7 @@ export function Field({ label, error, hint, ...input }: TextInputProps & { label
         accessibilityLabel={label}
         placeholderTextColor={C.muted}
         {...input}
-        style={[s.input, error ? { borderColor: C.bad } : null, input.multiline && { minHeight: 96, textAlignVertical: "top", paddingTop: 12 }]}
+        style={[s.input, error ? { borderColor: C.bad } : null, input.multiline && { minHeight: 96, textAlignVertical: "top", paddingTop: 12 }, style]}
       />
       {!!error && <Text style={{ color: C.bad, fontFamily: F.medium, fontSize: 12 }}>{error}</Text>}
       {!!hint && !error && <Text style={{ color: C.muted, fontFamily: F.regular, fontSize: 12 }}>{hint}</Text>}

@@ -1,17 +1,16 @@
 import { Ionicons } from "@expo/vector-icons";
-import { router } from "expo-router";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
-import { openWeb } from "../../lib/data";
-import { C, R, themed, useTheme } from "../../lib/theme";
-import { ScreenHeader } from "../../lib/ui";
+import { openWeb } from "../data";
+import { C, R, themed, useTheme } from "../theme";
+import { useI18n } from "../i18n";
 
 // Hôtels : réservation sans paiement en ligne (Aliko Event confirme avec l'hôtel, le client paie sur place).
-export default function Hotels() {
+export function HotelsPanel() {
   useTheme();
+  const { t } = useI18n();
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
-      <ScreenHeader title="Hôtels" subtitle="Réservez votre séjour" onSettings={() => router.push("/reglages")} />
       <ScrollView contentContainerStyle={{ padding: 16, paddingTop: 6, gap: 14 }}>
         <Pressable onPress={() => openWeb("/hotels", "Hôtels")} style={s.card}>
           <Ionicons name="bed-outline" size={26} color={C.gold} />

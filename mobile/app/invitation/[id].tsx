@@ -6,7 +6,7 @@ import { ActivityIndicator, Alert, Pressable, RefreshControl, ScrollView, Share,
 
 import { api, Guest, Rsvp, STATUS_LABEL } from "../../lib/api";
 import { openWeb } from "../../lib/data";
-import { C, R } from "../../lib/theme";
+import { C, R, themed, useTheme } from "../../lib/theme";
 import { Button, Card, fmtDate, Pill } from "../../lib/ui";
 
 interface Detail {
