@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
 import { AuthForm } from "@/components/auth-form";
@@ -15,6 +16,8 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function RegisterPage({ searchParams }: { searchParams: Promise<{ next?: string; erreur?: string }> }) {
   const { next, erreur } = await searchParams;
+  // Le site n'est plus une application web : on crée son compte dans l'app mobile.
+  if (!(await cookies()).get("aliko_app")) redirect("/telecharger");
   const user = await getCurrentUser().catch(() => null);
   if (user) redirect(safeNext(next));
   return (

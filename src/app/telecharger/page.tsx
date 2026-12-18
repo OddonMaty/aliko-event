@@ -17,7 +17,7 @@ export default async function DownloadApp() {
       <main className="mx-auto max-w-2xl space-y-8 px-4 py-12">
         <div className="space-y-2">
           <h1 className="text-3xl font-semibold">{t("L'application Aliko Event", "The Aliko Event app")}</h1>
-          <p className="text-muted-foreground">{t("Gérez vos invitations et vos événements, scannez les billets à l'entrée et retrouvez vos billets, depuis votre téléphone.", "Manage your invitations and events, scan tickets at the door and find your tickets, from your phone.")}</p>
+          <p className="text-muted-foreground">{t("Vos invitations, vos billets d'événements, vos hôtels et vos trajets, dans une seule application.", "Your invitations, event tickets, hotels and trips, in a single app.")}</p>
         </div>
 
         <section className="bg-card space-y-4 rounded-xl border p-5">
@@ -36,7 +36,7 @@ export default async function DownloadApp() {
 
         <section className="bg-card space-y-2 rounded-xl border p-5">
           <div className="flex items-center gap-2 font-semibold"><Smartphone className="size-5" /> iPhone</div>
-          <p className="text-muted-foreground text-sm">{t("La version iPhone arrive plus tard. En attendant, utilisez le site depuis Safari : choisissez « Partager » puis « Sur l'écran d'accueil » pour l'ajouter comme une application.", "The iPhone version is coming later. Meanwhile, use the website from Safari: tap “Share” then “Add to Home Screen” to install it like an app.")}</p>
+          <p className="text-muted-foreground text-sm">{t("La version iPhone arrive plus tard, après la publication sur l'App Store.", "The iPhone version is coming later, once the app is published on the App Store.")}</p>
         </section>
       </main>
       <SiteFooter />

@@ -8,7 +8,6 @@ import { ThemeProvider } from "@/components/theme-provider";
 import { CookieNotice } from "@/components/cookie-notice";
 import { Toaster } from "@/components/ui/sonner";
 import { LangProvider } from "@/components/lang-provider";
-import { PwaRegister } from "@/components/pwa";
 import { getLang } from "@/lib/i18n-server";
 import { isTestPayments } from "@/lib/testmode";
 
@@ -30,17 +29,16 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000"),
     title: {
-      default: en ? "Aliko Event — Elegant digital invitations" : sw ? "Aliko Event — Mialiko ya kidijitali yenye mvuto" : "Aliko Event — Invitations numériques élégantes",
+      default: en ? "Aliko Event — Invitations, events, hotels and trips" : sw ? "Aliko Event — Mialiko, matukio, hoteli na safari" : "Aliko Event — Invitations, événements, hôtels et trajets",
       template: "%s — Aliko Event",
     },
     description: sw
-      ? "Chagua muundo, binafsisha mwaliko wako wa kidijitali, pata kiungo chako na QR code. Arusi, siku ya kuzaliwa, baby shower, mikutano na mengine."
+      ? "Akaunti moja ya mialiko, tiketi za matukio, hoteli na safari kati ya Kalemie, Uvira, Bukavu na Goma. Programu ya simu, malipo kwa Mobile Money."
       : en
-      ? "Pick a design, personalize your digital invitation, get your link and QR code. Weddings, birthdays, baby showers, conferences and more."
-      : "Choisissez un design, personnalisez votre invitation numérique, recevez votre lien et votre QR code. Mariage, anniversaire, baby shower, conférence et plus.",
+      ? "One account for your invitations, event tickets, hotels and trips between Kalemie, Uvira, Bukavu and Goma. Mobile app, Mobile Money payment."
+      : "Un seul compte pour vos invitations, billets d'événements, hôtels et trajets entre Kalemie, Uvira, Bukavu et Goma. Application mobile, paiement par Mobile Money.",
     openGraph: { type: "website", siteName: "Aliko Event", locale: en ? "en_US" : lang === "sw" ? "sw_KE" : "fr_FR" },
     icons: { icon: [{ url: "/icon.svg", type: "image/svg+xml" }, { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" }], apple: "/icons/apple-icon.png" },
-    appleWebApp: { capable: true, title: "Aliko", statusBarStyle: "default" },
   };
 }
 
@@ -50,7 +48,7 @@ export const viewport: Viewport = {
   viewportFit: "cover",
   themeColor: [
     { media: "(prefers-color-scheme: dark)", color: "#0b0b0a" },
-    { media: "(prefers-color-scheme: light)", color: "#fbf8f1" },
+    { media: "(prefers-color-scheme: light)", color: "#fcf9f5" },
   ],
 };
 
@@ -65,7 +63,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       className={`${inter.variable} ${playfair.variable} ${cormorant.variable} ${montserrat.variable}`}
     >
       <body>
-        <ThemeProvider attribute="class" defaultTheme="dark" enableSystem={false} disableTransitionOnChange>
+        <ThemeProvider attribute="class" defaultTheme="light" enableSystem={false} disableTransitionOnChange>
           {isTestPayments() && (
             <div className="bg-primary text-primary-foreground px-4 py-1 text-center text-xs font-medium tracking-wide">
               {lang === "en" ? "TEST MODE · payments are simulated, no real money" : lang === "sw" ? "HALI YA MAJARIBIO · malipo ni ya kuigiza, hakuna pesa halisi" : "MODE TEST · les paiements sont simulés, aucun argent réel"}
@@ -80,7 +78,6 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             {children}
             <CookieNotice />
           </LangProvider>
-          <PwaRegister />
           <Toaster richColors position="top-center" />
         </ThemeProvider>
       </body>

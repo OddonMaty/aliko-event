@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
@@ -20,6 +22,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function GalleryPage({ searchParams }: { searchParams: Promise<{ categorie?: string }> }) {
+  if (!(await cookies()).get("aliko_app")) redirect("/");
   await loadCatalog();
   const t = await getT();
   const lang = t.lang;

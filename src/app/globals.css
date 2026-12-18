@@ -2,26 +2,26 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* Thème Aliko Event — Or & Noir (mode sombre par défaut) + mode clair */
+/* Thème Aliko Event v3 — vert #0B6E4F, or #D4AF37, fond crème (clair par défaut) */
 :root {
-  --background: #fbf8f1;
-  --foreground: #1a1714;
+  --background: #fcf9f5;
+  --foreground: #1c1c1a;
   --card: #ffffff;
-  --card-foreground: #1a1714;
+  --card-foreground: #1c1c1a;
   --popover: #ffffff;
-  --popover-foreground: #1a1714;
-  --primary: #8a6d17;
+  --popover-foreground: #1c1c1a;
+  --primary: #0b6e4f;
   --primary-foreground: #ffffff;
-  --secondary: #f1ebdd;
-  --secondary-foreground: #2a2420;
-  --muted: #f1ebdd;
-  --muted-foreground: #6b6358;
-  --accent: #efe3bf;
-  --accent-foreground: #2a2420;
-  --destructive: #b42318;
-  --border: #e5ddcb;
-  --input: #e5ddcb;
-  --ring: #b8962e;
+  --secondary: #f6f3ef;
+  --secondary-foreground: #1c1c1a;
+  --muted: #f0edea;
+  --muted-foreground: #5b655f;
+  --accent: #f3ebd7;
+  --accent-foreground: #1c1c1a;
+  --destructive: #ba1a1a;
+  --border: #e0dcd5;
+  --input: #d6d2ca;
+  --ring: #0b6e4f;
   --success: #166534;
   --radius: 0.75rem;
 }

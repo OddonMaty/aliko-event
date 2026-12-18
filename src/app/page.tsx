@@ -1,420 +1,309 @@
+import type { Metadata } from "next";
 import Link from "next/link";
-import { Check, Link2, Lock, ShieldCheck } from "lucide-react";
+import {
+  ArrowRight, BadgeCheck, BedDouble, Banknote, Coins, Download, Globe, MapPin, PartyPopper, QrCode, Smartphone, Ship, Ticket, WifiOff, Zap,
+} from "lucide-react";
 
-import { CategoryIcon } from "@/components/category-icon";
-import { InvitationCover } from "@/components/invitation/invitation-view";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
-import { TemplateCard } from "@/components/template-card";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
-import { Separator } from "@/components/ui/separator";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { BASE_GUESTS, CATEGORIES, getCategory, minPriceForTier, priceUsdCents, TIERS, TIER_INFO } from "@/lib/catalog";
-import { sampleContent } from "@/lib/content";
-import { q } from "@/lib/db";
-import { fmtEventDay } from "@/lib/event-format";
-import { EVENT_KINDS, SAMPLE_EVENTS } from "@/lib/m-events";
-import { loadCatalog } from "@/lib/settings";
-import { formatUsdCents } from "@/lib/money";
 import { getT } from "@/lib/i18n-server";
-import { td } from "@/lib/i18n";
-import { getTemplate, TEMPLATES, templatesForCategory } from "@/lib/templates";
+import { CONTACT_EMAIL } from "@/lib/legal";
 
-const TRUST_ICONS = [ShieldCheck, Link2, Lock];
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT();
+  return {
+    title: t("Aliko Event — Invitations, événements, hôtels et trajets", "Aliko Event — Invitations, events, hotels and trips"),
+    description: t(
+      "Un seul compte pour vos invitations, vos billets d'événements, vos hôtels et vos trajets entre Kalemie, Uvira, Bukavu et Goma. Application mobile, paiement par Mobile Money.",
+      "One account for your invitations, event tickets, hotels and trips between Kalemie, Uvira, Bukavu and Goma. Mobile app, Mobile Money payment.",
+    ),
+  };
+}
+
+/** Lac au coucher du soleil : illustration vectorielle (pas de photo tierce). */
+function LakeScene() {
+  return (
+    <svg viewBox="0 0 640 400" role="img" aria-label="Lac au coucher du soleil" className="size-full" preserveAspectRatio="xMidYMid slice">
+      <defs>
+        <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#5b3a3a" />
+          <stop offset="0.45" stopColor="#d98a4c" />
+          <stop offset="0.7" stopColor="#f2b867" />
+        </linearGradient>
+        <linearGradient id="water" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#c98a55" />
+          <stop offset="1" stopColor="#3b2a2a" />
+        </linearGradient>
+      </defs>
+      <rect width="640" height="400" fill="url(#sky)" />
+      <circle cx="430" cy="215" r="46" fill="#ffe2a6" opacity="0.95" />
+      <circle cx="430" cy="215" r="80" fill="#ffd08a" opacity="0.25" />
+      <path d="M0 250 L90 215 L170 240 L260 205 L360 245 L460 220 L560 240 L640 215 V270 H0Z" fill="#4a3434" />
+      <rect y="262" width="640" height="138" fill="url(#water)" />
+      <rect x="380" y="270" width="100" height="5" rx="2.5" fill="#ffe2a6" opacity="0.55" />
+      <rect x="395" y="284" width="70" height="4" rx="2" fill="#ffe2a6" opacity="0.4" />
+      <rect x="410" y="296" width="40" height="3" rx="1.5" fill="#ffe2a6" opacity="0.3" />
+      <g fill="#1f1616">
+        <path d="M120 300 Q150 316 205 300 L195 308 Q155 322 125 308Z" />
+        <path d="M160 300 V268 L180 300Z" opacity="0.9" />
+        <path d="M300 330 Q335 348 400 330 L388 340 Q340 354 305 340Z" />
+        <path d="M345 330 V292 L368 330Z" opacity="0.9" />
+        <path d="M500 288 Q522 298 560 288 L553 294 Q525 303 504 294Z" />
+      </g>
+    </svg>
+  );
+}
 
 export default async function HomePage() {
-  await loadCatalog();
   const t = await getT();
-  const lang = t.lang;
-  const STEPS = [
-    { title: t("Choisissez", "Choose"), text: t("Le type d'événement, puis le design qui vous ressemble.", "The type of event, then the design that suits you.") },
-    { title: t("Payez une fois", "Pay once"), text: t("Par Mobile Money ou par carte. Aucun abonnement.", "By Mobile Money or by card. No subscription.") },
-    { title: t("Personnalisez", "Personalize"), text: t("Vos textes, vos photos, le lieu et le programme de la journée.", "Your text, your photos, the venue and the schedule for the day.") },
-    { title: t("Partagez", "Share"), text: t("Vous recevez un lien et un QR code. Chaque invité peut avoir le sien.", "You get a link and a QR code. Each guest can have their own.") },
+
+  const services = [
+    { icon: QrCode, title: t("Invitations", "Invitations"), text: t("Créez, partagez et validez vos invitations numériques sécurisées par QR code pour tous vos événements.", "Create, share and validate your digital invitations secured by QR code for all your events."), cta: t("En savoir plus", "Learn more") },
+    { icon: PartyPopper, title: t("Événements", "Events"), text: t("Découvrez les concerts, conférences, mariages et festivals de Goma, Bukavu, Uvira et Kalemie, et achetez vos billets.", "Discover concerts, conferences, weddings and festivals in Goma, Bukavu, Uvira and Kalemie, and buy your tickets."), cta: t("Explorer", "Explore") },
+    { icon: BedDouble, title: t("Hôtels", "Hotels"), text: t("Réservez des hébergements partenaires le long du lac Kivu et du lac Tanganyika, avec des tarifs locaux.", "Book partner stays along Lake Kivu and Lake Tanganyika, with local rates."), cta: t("Trouver un hôtel", "Find a hotel") },
+    { icon: Ship, title: t("Trajets", "Trips"), text: t("Voyagez par bateau, bus ou agence partenaire sur l'axe Kalemie – Uvira – Bukavu – Goma, en toute sécurité.", "Travel by boat, bus or partner agency along the Kalemie – Uvira – Bukavu – Goma corridor, safely."), cta: t("Voir les trajets", "See the trips") },
   ];
-  const FAQ = [
-    { q: t("Faut-il un abonnement ?", "Do I need a subscription?"), a: t("Non. Vous payez une seule fois, par invitation, selon l'événement et la formule choisie.", "No. You pay once, per invitation, depending on the event and the plan you choose.") },
-    { q: t("Comment payer ?", "How do I pay?"), a: t("Par Mobile Money (M-Pesa, Airtel Money ou Orange Money) ou par carte bancaire, en dollars ou en francs congolais.", "By Mobile Money (M-Pesa, Airtel Money or Orange Money) or by bank card, in US dollars or Congolese francs.") },
-    { q: t("Mes invités doivent-ils créer un compte ?", "Do my guests need to create an account?"), a: t("Non. Ils ouvrent le lien, voient l'invitation et confirment leur présence en quelques secondes.", "No. They open the link, see the invitation and confirm their attendance in a few seconds.") },
-    { q: t("Puis-je modifier mon invitation après l'avoir publiée ?", "Can I edit my invitation after publishing it?"), a: t("Oui. Vos modifications apparaissent immédiatement sur le même lien, sans le renvoyer.", "Yes. Your changes appear immediately on the same link, with no need to resend it.") },
-    { q: t("Mon invitation est-elle protégée ?", "Is my invitation protected?"), a: t("Votre lien est unique et impossible à deviner, les moteurs de recherche ne le référencent pas, et seul vous voyez les réponses de vos invités.", "Your link is unique and impossible to guess, search engines do not index it, and only you can see your guests' replies.") },
-    { q: t("Combien de temps reste-t-elle en ligne ?", "How long does it stay online?"), a: t("Jusqu'à la fin du jour de votre événement (minuit, heure de Kinshasa). Elle est ensuite supprimée automatiquement : pensez à télécharger la liste de vos invités avant.", "Until the end of the day of your event (midnight, Kinshasa time). It is then deleted automatically: remember to download your guest list beforehand.") },
+
+  const faq = [
+    { q: t("Faut-il un abonnement ?", "Do I need a subscription?"), a: t("Non. Le compte est gratuit. Vous payez seulement ce que vous achetez : une invitation, un billet, une chambre ou un trajet.", "No. The account is free. You only pay for what you buy: an invitation, a ticket, a room or a trip.") },
+    { q: t("Comment payer ?", "How do I pay?"), a: t("Par Mobile Money (M-Pesa, Airtel Money, Orange Money), en dollars ou en francs congolais.", "By Mobile Money (M-Pesa, Airtel Money, Orange Money), in US dollars or Congolese francs.") },
+    { q: t("Mon QR code marche-t-il sans internet ?", "Does my QR code work without internet?"), a: t("Oui. Vos billets et invitations gardent leur QR code dans l'application, et l'agent qui scanne peut les valider même quand le réseau est coupé.", "Yes. Your tickets and invitations keep their QR code in the app, and the agent scanning them can validate them even when the network is down.") },
+    { q: t("Mes invités doivent-ils installer l'application ?", "Do my guests have to install the app?"), a: t("Non. Ils ouvrent le lien que vous leur envoyez, voient l'invitation et confirment leur présence en quelques secondes.", "No. They open the link you send them, see the invitation and confirm their attendance in a few seconds.") },
+    { q: t("Sur quels téléphones puis-je l'installer ?", "Which phones can I install it on?"), a: t("Sur Android dès maintenant (fichier à télécharger). La version iPhone arrive plus tard.", "On Android right now (a file to download). The iPhone version is coming later.") },
+    { q: t("Je gère un hôtel ou une compagnie de transport : comment rejoindre Aliko Event ?", "I run a hotel or a transport company: how do I join Aliko Event?"), a: t("Écrivez-nous depuis la section Contact : nous vous présentons le fonctionnement et la commission avant tout engagement.", "Write to us from the Contact section: we explain how it works and the commission before any commitment.") },
   ];
-  const TRUST = [
-    { title: t("Paiement vérifié", "Verified payment"), text: t("Votre invitation n'est activée qu'une fois le paiement confirmé par FlexPay.", "Your invitation is only activated once the payment is confirmed by FlexPay.") },
-    { title: t("Lien impossible à deviner", "Link impossible to guess"), text: t("Personne ne peut tomber sur votre invitation par hasard, ni la retrouver sur Google.", "No one can stumble upon your invitation by chance, or find it on Google.") },
-    { title: t("Réponses privées", "Private replies"), text: t("Vous seul voyez qui vient. Les réponses sont supprimées après l'événement.", "Only you can see who is coming. Replies are deleted after the event.") },
-  ];
-  const realEvents = await q<{ slug: string; kind: string; title: string; city: string; startsAt: string; from: number; cover: string | null }>`
-    SELECT e.slug, e.cover_url AS cover, e.kind, e.title, e.city, e.starts_at::text AS "startsAt",
-      COALESCE((SELECT min(price_usd_cents) FROM ticket_types tt WHERE tt.event_id = e.id), 0)::int AS "from"
-    FROM events e WHERE e.status = 'published' AND e.starts_at > now() - interval '1 day' ORDER BY e.starts_at LIMIT 40`;
-  const heroTemplate = getTemplate("recit-nuit") ?? TEMPLATES[0];
-  const heroContent = sampleContent("mariage", undefined, lang);
+
   return (
     <>
       <SiteHeader />
       <main>
-        {/* Hero : l'invitation elle-même, sur un téléphone */}
-        <section className="mx-auto grid max-w-6xl items-center gap-10 px-5 pt-8 pb-14 lg:grid-cols-[1.15fr_0.85fr] lg:pt-20 lg:pb-28">
-          <div>
-            <h1 className="max-w-[14ch] text-[2.8rem] leading-[1] text-balance sm:text-7xl lg:text-[5.5rem]">
-              {t("Une invitation qui s'ouvre sur le téléphone de chaque invité.", "An invitation that opens on every guest's phone.")}
+        {/* Héros */}
+        <section className="relative mx-auto grid max-w-7xl items-center gap-12 px-4 pt-12 pb-20 md:grid-cols-12 md:px-6 md:pt-20 md:pb-28">
+          <div className="flex flex-col gap-6 md:col-span-7">
+            <span className="bg-muted text-primary inline-flex w-fit items-center gap-2 rounded-full px-3 py-1.5 text-xs font-medium">
+              <MapPin className="size-3.5" aria-hidden /> Kalemie – Uvira – Bukavu – Goma
+            </span>
+            <h1 className="text-[2rem] leading-tight font-extrabold tracking-tight md:text-5xl md:leading-[1.1]">
+              {t("Un seul compte. Vos invitations, événements, hôtels et trajets dans la poche.", "One account. Your invitations, events, hotels and trips in your pocket.")}
             </h1>
-            <p className="text-muted-foreground mt-5 max-w-md text-base sm:text-lg leading-relaxed">
-              {t("Choisissez un design, ajoutez vos photos, le lieu et le programme. Vous recevez un lien et un QR code à partager, et vos invités répondent d'un geste.", "Choose a design, add your photos, the venue and the schedule. You get a link and a QR code to share, and your guests reply with a tap.")}
-            </p>
-            <div className="mt-7 flex flex-wrap items-center gap-3">
-              <Button asChild size="lg" className="w-full sm:w-auto">
-                <Link href="/modeles">{t("Voir les modèles", "Browse templates")}</Link>
-              </Button>
-              <Button asChild size="lg" variant="outline" className="w-full sm:w-auto">
-                <Link href="#comment">{t("Comment ça marche", "How it works")}</Link>
-              </Button>
-            </div>
-            <p className="text-muted-foreground mt-6 text-sm">
-              {t(`Paiement unique dès ${formatUsdCents(minPriceForTier("essentiel"))} pour ${BASE_GUESTS} invités, sans abonnement.`, `One-time payment from ${formatUsdCents(minPriceForTier("essentiel"))} for ${BASE_GUESTS} guests, no subscription.`)}
-            </p>
-          </div>
-
-          <div className="mx-auto w-full max-w-[320px]">
-            <div className="relative">
-              <div className="border-primary/40 absolute -top-4 -right-4 h-full w-full rounded-[2.4rem] border" aria-hidden />
-              <div className="bg-background relative overflow-hidden rounded-[2.2rem] border-[7px] border-[#26231d] shadow-2xl">
-                <div className="pointer-events-none h-[470px] overflow-hidden" aria-hidden>
-                  <div className="w-[125%] origin-top-left scale-[0.8]">
-                    <InvitationCover content={heroContent} template={heroTemplate} />
-                  </div>
-                </div>
-              </div>
-            </div>
-            <p className="text-muted-foreground mt-7 text-center text-sm">
-              {t("Modèle", "Template")}{" "}
-              <Link href={`/modeles/${heroTemplate.id}`} className="text-foreground underline-offset-4 hover:underline">
-                {td(lang, heroTemplate.name)}
-              </Link>
-              {t(", avec un texte d'exemple.", ", with sample text.")}
-            </p>
-          </div>
-        </section>
-
-        <Separator />
-
-        {/* Événements : petites cartes avec le nombre de modèles */}
-        <section className="mx-auto max-w-6xl px-5 py-10 lg:py-28">
-          <div className="mb-8 lg:mb-12 max-w-xl">
-            <h2 className="text-3xl sm:text-5xl">{t("Pour quel événement ?", "For which event?")}</h2>
-            <p className="text-muted-foreground mt-4">{t("Chaque type d'événement a ses textes d'exemple, ses designs et son tarif.", "Each type of event has its own sample text, designs and pricing.")}</p>
-          </div>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-            {CATEGORIES.map((c) => {
-              const n = templatesForCategory(c.id).length;
-              return (
-                <Link
-                  key={c.id}
-                  href={`/modeles?categorie=${c.id}`}
-                  className="bg-card hover:border-primary/60 focus-visible:border-primary group flex flex-col items-center gap-3 rounded-xl border p-4 text-center sm:p-6 outline-none transition-colors"
-                >
-                  <CategoryIcon name={c.icon} className="text-primary size-7" />
-                  <span className="font-medium">{td(lang, c.label)}</span>
-                  <span className="text-muted-foreground text-sm">
-                    {n} {n > 1 ? t("modèles", "templates") : t("modèle", "template")}
-                  </span>
-                </Link>
-              );
-            })}
-          </div>
-        </section>
-
-        <Separator />
-
-        {/* Invitations classées par catégorie */}
-        <section className="mx-auto max-w-6xl space-y-12 px-5 py-10 lg:py-24">
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <h2 className="text-3xl sm:text-5xl">{t("Nos invitations", "Our invitations")}</h2>
-            <Button asChild variant="outline"><Link href="/modeles">{t("Voir tous les modèles", "See all templates")}</Link></Button>
-          </div>
-          {CATEGORIES.map((c) => {
-            const list = templatesForCategory(c.id).slice(0, 5);
-            if (!list.length) return null;
-            return (
-              <div key={c.id}>
-                <div className="mb-4 flex items-baseline justify-between gap-3">
-                  <h3 className="font-serif text-2xl">{td(lang, c.label)}</h3>
-                  <Link href={`/modeles?categorie=${c.id}`} className="text-primary text-sm hover:underline">{t("Voir tout", "See all")}</Link>
-                </div>
-                <div className="-mx-5 flex gap-4 overflow-x-auto px-5 pb-2 [scrollbar-width:none]">
-                  {list.map((tpl) => (
-                    <div key={tpl.id} className="w-40 shrink-0 sm:w-52"><TemplateCard template={tpl} category={c.id} compact /></div>
-                  ))}
-                </div>
-              </div>
-            );
-          })}
-        </section>
-
-        <Separator />
-
-        {/* Événements : billets en ligne */}
-        <section className="mx-auto max-w-6xl space-y-10 px-5 py-10 lg:py-24">
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <div className="max-w-xl">
-              <h2 className="text-3xl sm:text-5xl">{t("Événements", "Events")}</h2>
-              <p className="text-muted-foreground mt-4">{t("Concerts, soirées, conférences : achetez votre billet en ligne et entrez avec votre QR code.", "Concerts, parties, conferences: buy your ticket online and get in with your QR code.")}</p>
-            </div>
-            <div className="flex gap-2">
-              <Button asChild variant="outline"><Link href="/evenements">{t("Tous les événements", "All events")}</Link></Button>
-              <Button asChild><Link href="/organisateur/nouveau">{t("Vendre mes billets", "Sell my tickets")}</Link></Button>
-            </div>
-          </div>
-          {realEvents.length > 0 ? (
-            <div>
-              <h3 className="mb-4 font-serif text-2xl">{t("À l'affiche", "Now showing")}</h3>
-              <div className="-mx-5 flex gap-4 overflow-x-auto px-5 pb-2 [scrollbar-width:none]">
-                {realEvents.map((e) => (
-                  <Link key={e.slug} href={`/evenements/${e.slug}`} className="w-44 shrink-0 sm:w-56">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={e.cover ?? `/api/m/poster/${e.slug}`} alt={e.title} loading="lazy" className="aspect-[3/4] w-full rounded-sm object-cover ring-1 ring-border" />
-                    <div className="mt-2 truncate font-medium">{e.title}</div>
-                    <div className="text-muted-foreground truncate text-xs">{fmtEventDay(e.startsAt)}{e.city ? ` · ${e.city}` : ""}</div>
-                    <div className="text-primary text-sm">{e.from === 0 ? t("Gratuit", "Free") : `${t("dès", "from")} ${formatUsdCents(e.from)}`}</div>
-                  </Link>
-                ))}
-              </div>
-            </div>
-          ) : (
-            EVENT_KINDS.map((k) => {
-              const demo = SAMPLE_EVENTS.filter((e) => e.kind === k.id);
-              if (!demo.length) return null;
-              return (
-                <div key={k.id}>
-                  <h3 className="mb-4 font-serif text-2xl">{k.label}</h3>
-                  <div className="-mx-5 flex gap-4 overflow-x-auto px-5 pb-2 [scrollbar-width:none]">
-                    {demo.map((e) => (
-                      <Link key={e.id} href="/organisateur/nouveau" className="w-40 shrink-0 sm:w-52">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={`/api/m/poster/${e.id}`} alt={e.title} loading="lazy" className="aspect-[3/4] w-full rounded-sm object-cover ring-1 ring-border" />
-                        <div className="mt-2 truncate font-medium">{e.title}</div>
-                        <div className="text-muted-foreground truncate text-xs">{t("Exemple d'affiche", "Sample poster")} · {e.place}</div>
-                      </Link>
-                    ))}
-                  </div>
-                </div>
-              );
-            })
-          )}
-        </section>
-
-        <Separator className="hidden md:block" />
-
-        {/* Étapes : une vraie séquence */}
-        <section id="comment" className="mx-auto max-w-6xl scroll-mt-20 px-5 py-7 lg:py-28">
-          <h2 className="max-w-xl text-xl md:text-5xl">{t("De l'idée au lien partagé, en quatre étapes.", "From idea to shared link, in four steps.")}</h2>
-          <ol className="bg-card mt-4 divide-y rounded-2xl border md:hidden">
-            {STEPS.map((s, i) => (
-              <li key={s.title} className="flex items-start gap-3 px-4 py-3">
-                <span className="bg-primary/15 text-primary mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full text-sm font-semibold">{i + 1}</span>
-                <div className="min-w-0">
-                  <h3 className="font-sans text-[15px] leading-tight font-medium">{s.title}</h3>
-                  <p className="text-muted-foreground mt-0.5 text-[13px] leading-snug">{s.text}</p>
-                </div>
-              </li>
-            ))}
-          </ol>
-          <ol className="mt-14 hidden gap-10 md:grid md:grid-cols-2 lg:grid-cols-4">
-            {STEPS.map((s, i) => (
-              <li key={s.title} className="border-t pt-5">
-                <span className="numeral text-primary font-serif text-5xl leading-none lg:text-6xl">{i + 1}</span>
-                <h3 className="mt-3 font-serif text-2xl">{s.title}</h3>
-                <p className="text-muted-foreground mt-2 text-sm leading-relaxed">{s.text}</p>
-              </li>
-            ))}
-          </ol>
-        </section>
-
-        <Separator className="hidden md:block" />
-
-        {/* Tarifs */}
-        <section id="tarifs" className="mx-auto max-w-6xl scroll-mt-20 px-5 py-7 lg:py-28">
-          <div className="mb-4 max-w-xl lg:mb-12">
-            <h2 className="text-xl md:text-5xl">{t("Un prix, payé une seule fois.", "One price, paid once.")}</h2>
-            <p className="text-muted-foreground mt-1.5 text-[13px] leading-snug md:mt-4 md:text-base">
-              {t("Le tarif dépend du type d'événement, de la formule et du nombre d'invités. Vous payez en dollars ou en francs congolais.", "The price depends on the type of event, the plan and the number of guests. You pay in US dollars or Congolese francs.")}
-            </p>
-          </div>
-          <div className="no-scrollbar -mx-5 flex snap-x snap-mandatory gap-3 overflow-x-auto px-5 pb-1 md:hidden">
-            {TIERS.map((tier) => {
-              const info = TIER_INFO[tier];
-              const highlighted = tier === "standard";
-              return (
-                <div key={tier} className={`bg-card flex w-[72%] shrink-0 snap-start flex-col rounded-2xl border p-4 ${highlighted ? "border-primary" : ""}`}>
-                  <div className="flex items-center justify-between gap-2">
-                    <p className="font-serif text-xl leading-none font-semibold">{td(lang, info.label)}</p>
-                    {highlighted && <Badge className="px-1.5 py-0 text-[10px]">{t("Le plus choisi", "Most popular")}</Badge>}
-                  </div>
-                  <p className="mt-2">
-                    <span className="text-muted-foreground text-xs">{t("dès", "from")} </span>
-                    <span className="numeral font-serif text-3xl leading-none">{formatUsdCents(minPriceForTier(tier))}</span>
-                  </p>
-                  <p className="text-muted-foreground text-[11px]">{t(`pour ${BASE_GUESTS} invités`, `for ${BASE_GUESTS} guests`)}</p>
-                  <ul className="mt-3 space-y-1.5 text-[13px] leading-snug">
-                    {info.features.map((f) => (
-                      <li key={f} className="flex items-start gap-2">
-                        <Check className="text-primary mt-0.5 size-3.5 shrink-0" />
-                        <span>{td(lang, f)}</span>
-                      </li>
-                    ))}
-                  </ul>
-                  <Button asChild size="sm" variant={highlighted ? "default" : "outline"} className="mt-auto w-full">
-                    <Link href="/modeles">{t("Choisir un modèle", "Choose a template")}</Link>
-                  </Button>
-                </div>
-              );
-            })}
-          </div>
-          <div className="hidden gap-6 md:grid md:grid-cols-3">
-            {TIERS.map((tier) => {
-              const info = TIER_INFO[tier];
-              const highlighted = tier === "standard";
-              return (
-                <Card key={tier} className={highlighted ? "border-primary shadow-none" : "shadow-none"}>
-                  <CardHeader>
-                    <div className="flex items-center justify-between gap-2">
-                      <CardTitle className="font-serif text-3xl">{td(lang, info.label)}</CardTitle>
-                      {highlighted && <Badge>{t("Le plus choisi", "Most popular")}</Badge>}
-                    </div>
-                    <CardDescription>{td(lang, info.blurb)}</CardDescription>
-                    <p className="pt-4">
-                      <span className="text-muted-foreground mr-1.5 text-sm">{t("dès", "from")}</span>
-                      <span className="numeral font-serif text-4xl sm:text-5xl">{formatUsdCents(minPriceForTier(tier))}</span>
-                      <span className="text-muted-foreground ml-1.5 text-sm">{t(`pour ${BASE_GUESTS} invités`, `for ${BASE_GUESTS} guests`)}</span>
-                    </p>
-                  </CardHeader>
-                  <CardContent>
-                    <ul className="divide-y text-sm">
-                      {info.features.map((f) => (
-                        <li key={f} className="py-2.5">
-                          {td(lang, f)}
-                        </li>
-                      ))}
-                    </ul>
-                  </CardContent>
-                  <CardFooter>
-                    <Button asChild variant={highlighted ? "default" : "outline"} className="w-full">
-                      <Link href="/modeles">{t("Choisir un modèle", "Choose a template")}</Link>
-                    </Button>
-                  </CardFooter>
-                </Card>
-              );
-            })}
-          </div>
-
-          <div className="mt-6 lg:mt-16">
-            <h3 className="font-serif text-lg md:text-3xl">{t("Prix par événement", "Price per event")}</h3>
-            <p className="text-muted-foreground mt-1 mb-3 max-w-xl text-[13px] leading-snug md:mt-2 md:mb-6 md:text-sm">
-              {t(`Prix pour ${BASE_GUESTS} invités. Chaque invité en plus s'ajoute au prix, au tarif indiqué dans la dernière colonne.`, `Price for ${BASE_GUESTS} guests. Each additional guest is added to the price, at the rate shown in the last column.`)}
-            </p>
-            <ul className="divide-y rounded-xl border md:hidden">
-              {CATEGORIES.map((c) => (
-                <li key={c.id} className="flex items-center justify-between gap-3 px-4 py-2.5">
-                  <div className="min-w-0">
-                    <p className="text-sm font-medium">{td(lang, c.label)}</p>
-                    <p className="text-muted-foreground text-[10px]">{t(`+ ${formatUsdCents(c.extraGuestCents)} / invité en plus`, `+ ${formatUsdCents(c.extraGuestCents)} / additional guest`)}</p>
-                  </div>
-                  <dl className="grid shrink-0 grid-cols-3 gap-3 text-right text-[13px]">
-                    {TIERS.map((tier) => (
-                      <div key={tier}>
-                        <dt className="text-muted-foreground text-[10px]">{td(lang, TIER_INFO[tier].label)}</dt>
-                        <dd className="numeral">{formatUsdCents(c.prices[tier])}</dd>
-                      </div>
-                    ))}
-                  </dl>
-                </li>
-              ))}
-            </ul>
-            <div className="hidden rounded-xl border md:block">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>{t("Événement", "Event")}</TableHead>
-                    {TIERS.map((tier) => (
-                      <TableHead key={tier} className="text-right">
-                        {td(lang, TIER_INFO[tier].label)}
-                      </TableHead>
-                    ))}
-                    <TableHead className="text-right">{t("Par invité en plus", "Per additional guest")}</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {CATEGORIES.map((c) => (
-                    <TableRow key={c.id}>
-                      <TableCell className="font-medium">{td(lang, c.label)}</TableCell>
-                      {TIERS.map((tier) => (
-                        <TableCell key={tier} className="numeral text-right">
-                          {formatUsdCents(c.prices[tier])}
-                        </TableCell>
-                      ))}
-                      <TableCell className="numeral text-muted-foreground text-right">{formatUsdCents(c.extraGuestCents)}</TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
-            <p className="text-muted-foreground mt-3 text-xs md:mt-4 md:text-sm">
+            <p className="text-muted-foreground max-w-2xl text-lg leading-relaxed">
               {t(
-                `Exemple : un mariage de 200 invités en formule Standard coûte ${formatUsdCents(priceUsdCents("mariage", "standard", 200))} (${formatUsdCents(getCategory("mariage")!.prices.standard)} + 150 invités en plus).`,
-                `Example: a wedding with 200 guests on the Standard plan costs ${formatUsdCents(priceUsdCents("mariage", "standard", 200))} (${formatUsdCents(getCategory("mariage")!.prices.standard)} + 150 additional guests).`,
+                "Simplifiez vos déplacements et vos sorties à travers le grand corridor de l'Est de la RDC. Réservez, payez par Mobile Money et voyagez l'esprit tranquille.",
+                "Simplify your travels and outings across the great corridor of eastern DR Congo. Book, pay by Mobile Money and travel with peace of mind.",
               )}
             </p>
+            <div className="flex flex-wrap gap-4 pt-2">
+              <Link href="/telecharger" className="inline-flex items-center gap-3 rounded-xl bg-[#0c0b09] px-5 py-3 text-white shadow-md transition hover:bg-black">
+                <Download className="size-6" aria-hidden />
+                <span className="text-left">
+                  <span className="block text-[10px] uppercase opacity-80">{t("Disponible sur", "Available on")}</span>
+                  <span className="block text-sm font-semibold">Android</span>
+                </span>
+              </Link>
+              <span className="inline-flex items-center gap-3 rounded-xl bg-[#0c0b09] px-5 py-3 text-white opacity-60 shadow-md" aria-disabled="true">
+                <Smartphone className="size-6" aria-hidden />
+                <span className="text-left">
+                  <span className="block text-[10px] uppercase opacity-80">{t("Bientôt sur", "Coming soon on")}</span>
+                  <span className="block text-sm font-semibold">App Store</span>
+                </span>
+              </span>
+            </div>
+            <div className="text-muted-foreground flex flex-wrap items-center gap-6 pt-2 text-sm">
+              <span className="flex items-center gap-2"><BadgeCheck className="text-primary size-5" aria-hidden /> {t("100 % sécurisé", "100% secure")}</span>
+              <span className="flex items-center gap-2"><WifiOff className="text-primary size-5" aria-hidden /> {t("Mode hors-ligne", "Offline mode")}</span>
+            </div>
           </div>
-        </section>
 
-        <Separator className="hidden md:block" />
-
-        {/* Confiance */}
-        <section className="mx-auto max-w-6xl px-5 py-6 lg:py-24">
-          <ul className="bg-card divide-y rounded-2xl border md:hidden">
-            {TRUST.map((b, i) => {
-              const Icon = TRUST_ICONS[i];
-              return (
-                <li key={b.title} className="flex items-start gap-3 px-4 py-3">
-                  <span className="bg-primary/15 text-primary flex size-8 shrink-0 items-center justify-center rounded-full">
-                    <Icon className="size-4" />
-                  </span>
-                  <div className="min-w-0">
-                    <h3 className="font-sans text-[15px] leading-tight font-medium">{b.title}</h3>
-                    <p className="text-muted-foreground mt-0.5 text-[13px] leading-snug">{b.text}</p>
+          {/* Téléphone */}
+          <div className="relative flex justify-center md:col-span-5">
+            <div aria-hidden className="absolute -inset-4 -z-10 rounded-3xl bg-gradient-to-tr from-[#0b6e4f]/20 to-[#fed65b]/25 blur-2xl" />
+            <div className="border-muted h-[560px] w-[290px] rounded-[40px] border-4 bg-[#0c0b09] p-3 shadow-2xl" aria-hidden>
+              <div className="bg-background flex h-full flex-col justify-between overflow-hidden rounded-[32px] p-4">
+                <div className="flex items-center justify-between px-2 pt-1 text-xs font-medium">
+                  <span>09:41</span>
+                  <span className="h-4 w-20 rounded-full bg-[#0c0b09]" />
+                  <span className="w-8" />
+                </div>
+                <div className="mt-3 flex items-center justify-between">
+                  <div>
+                    <div className="text-muted-foreground text-xs">{t("Bonjour, Christian", "Hello, Christian")}</div>
+                    <div className="text-primary text-xl font-bold">Aliko Event</div>
                   </div>
-                </li>
-              );
-            })}
-          </ul>
-          <div className="hidden gap-8 md:grid md:grid-cols-3">
-            {TRUST.map((b) => (
-              <div key={b.title}>
-                <h3 className="font-serif text-2xl">{b.title}</h3>
-                <p className="text-muted-foreground mt-2 max-w-xs text-sm leading-relaxed">{b.text}</p>
+                  <div className="bg-accent text-primary flex size-10 items-center justify-center rounded-full text-sm font-bold">C</div>
+                </div>
+                <div className="my-2 grid grid-cols-2 gap-2">
+                  {[
+                    [Ticket, t("Invitations", "Invitations")],
+                    [PartyPopper, t("Événements", "Events")],
+                    [BedDouble, t("Hôtels", "Hotels")],
+                    [Ship, t("Transport", "Transport")],
+                  ].map(([Icon, label], i) => {
+                    const I = Icon as typeof Ticket;
+                    return (
+                      <div key={i} className="bg-secondary flex items-center gap-2 rounded-xl border p-2.5">
+                        <I className="text-primary size-4" />
+                        <span className="text-xs font-semibold">{label as string}</span>
+                      </div>
+                    );
+                  })}
+                </div>
+                <div className="my-1 grid grid-cols-2 gap-2">
+                  <div className="bg-secondary flex flex-col gap-1 rounded-xl border p-3">
+                    <Ticket className="text-primary size-5" />
+                    <span className="text-xs font-semibold">{t("Invitations", "Invitations")}</span>
+                    <span className="text-muted-foreground text-[10px]">{t("2 actives", "2 active")}</span>
+                  </div>
+                  <div className="bg-secondary flex flex-col gap-1 rounded-xl border p-3">
+                    <BedDouble className="text-primary size-5" />
+                    <span className="text-xs font-semibold">{t("Hôtels", "Hotels")}</span>
+                    <span className="text-muted-foreground text-[10px]">Goma Lodge</span>
+                  </div>
+                </div>
+                <div className="bg-muted rounded-xl border p-3">
+                  <div className="mb-1 flex items-center justify-between text-xs font-semibold">
+                    <span>{t("Trajet Kalemie – Uvira", "Trip Kalemie – Uvira")}</span>
+                    <span className="text-primary">{t("En cours", "In progress")}</span>
+                  </div>
+                  <div className="text-muted-foreground text-[11px]">{t("Départ prévu à 14:00 • Bateau rapide", "Departure at 14:00 • Fast boat")}</div>
+                </div>
+                <div className="flex items-center justify-around border-t pt-2">
+                  <Zap className="text-primary size-5" />
+                  <PartyPopper className="text-muted-foreground size-5" />
+                  <BedDouble className="text-muted-foreground size-5" />
+                  <Ship className="text-muted-foreground size-5" />
+                </div>
               </div>
-            ))}
+            </div>
           </div>
         </section>
 
-        <Separator className="hidden md:block" />
+        {/* Les 4 services */}
+        <section id="fonctionnalites" className="bg-secondary scroll-mt-16 px-4 py-20 md:px-6">
+          <div className="mx-auto max-w-7xl">
+            <div className="mx-auto mb-14 max-w-2xl text-center">
+              <h2 className="mb-4 text-3xl font-extrabold tracking-tight md:text-4xl">{t("Tout ce dont vous avez besoin", "Everything you need")}</h2>
+              <p className="text-muted-foreground text-lg">
+                {t("Une suite complète de services pensés pour simplifier votre quotidien et vos voyages en RDC.", "A complete suite of services designed to simplify your daily life and your travels in DR Congo.")}
+              </p>
+            </div>
+            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+              {services.map((s) => (
+                <div key={s.title} className="bg-background flex flex-col justify-between rounded-2xl border p-8">
+                  <div>
+                    <div className="bg-primary/10 text-primary mb-6 flex size-14 items-center justify-center rounded-2xl">
+                      <s.icon className="size-7" aria-hidden />
+                    </div>
+                    <h3 className="mb-3 text-xl font-semibold">{s.title}</h3>
+                    <p className="text-muted-foreground text-sm leading-relaxed">{s.text}</p>
+                  </div>
+                  <Link href="/telecharger" className="text-primary mt-6 flex items-center justify-between border-t pt-5 text-sm font-medium">
+                    <span>{s.cta}</span>
+                    <ArrowRight className="size-4" aria-hidden />
+                  </Link>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* Pensé pour la RDC */}
+        <section className="mx-auto max-w-7xl px-4 py-20 md:px-6">
+          <div className="bg-muted grid items-center gap-12 rounded-3xl p-8 md:grid-cols-12 md:p-14">
+            <div className="flex flex-col gap-6 md:col-span-6">
+              <span className="bg-primary/10 text-primary inline-flex w-fit items-center gap-2 rounded-full px-3 py-1.5 text-xs font-medium">
+                <Globe className="size-3.5" aria-hidden /> {t("Sur mesure pour l'Est de la RDC", "Made for eastern DR Congo")}
+              </span>
+              <h2 className="text-3xl font-extrabold tracking-tight md:text-4xl">{t("Pensé pour la RDC", "Designed for DR Congo")}</h2>
+              <p className="text-muted-foreground text-lg leading-relaxed">
+                {t(
+                  "Nous connaissons les réalités du terrain. Aliko Event intègre le paiement mobile et fonctionne même lorsque la connexion internet est instable.",
+                  "We know the realities on the ground. Aliko Event has mobile payment built in and works even when the internet connection is unstable.",
+                )}
+              </p>
+              <div className="grid gap-4 pt-2 sm:grid-cols-3">
+                {[
+                  [Banknote, t("Mobile Money", "Mobile Money"), "M-Pesa, Airtel, Orange"],
+                  [Coins, t("Double devise", "Two currencies"), t("USD / CDF, prix clairs", "USD / CDF, clear prices")],
+                  [QrCode, t("QR code hors-ligne", "Offline QR code"), t("Valide sans internet", "Valid without internet")],
+                ].map(([Icon, title, sub], i) => {
+                  const I = Icon as typeof Banknote;
+                  return (
+                    <div key={i} className="bg-background flex flex-col gap-2 rounded-xl border p-4">
+                      <I className="text-primary size-6" aria-hidden />
+                      <span className="text-sm font-semibold">{title as string}</span>
+                      <span className="text-muted-foreground text-xs">{sub as string}</span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+            <div className="md:col-span-6">
+              <div className="relative h-[360px] overflow-hidden rounded-2xl shadow-xl md:h-[400px]">
+                <LakeScene />
+                <div className="absolute inset-0 flex flex-col justify-end bg-gradient-to-t from-[#0c0b09]/80 via-[#0c0b09]/20 to-transparent p-8 text-white">
+                  <span className="text-xs font-semibold tracking-wider text-[#83d7b1] uppercase">{t("Corridor Est", "Eastern corridor")}</span>
+                  <div className="mt-1 text-xl font-bold">{t("De Kalemie à Goma, restez connecté", "From Kalemie to Goma, stay connected")}</div>
+                  <p className="mt-2 text-xs opacity-90">{t("Reliez le Tanganyika et le Kivu en toute simplicité avec un seul compte.", "Link Tanganyika and Kivu with ease using a single account.")}</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Partenaires */}
+        <section id="partenaires" className="mx-auto max-w-7xl scroll-mt-16 px-4 py-6 md:px-6">
+          <div className="bg-primary text-primary-foreground relative flex flex-col items-start justify-between gap-8 overflow-hidden rounded-3xl p-8 shadow-xl md:flex-row md:items-center md:p-12">
+            <div aria-hidden className="pointer-events-none absolute -right-20 -bottom-20 size-80 rounded-full bg-white/10 blur-3xl" />
+            <div className="relative z-10 flex max-w-xl flex-col gap-4">
+              <span className="w-fit rounded-full bg-white/20 px-3 py-1 text-xs font-semibold tracking-wider uppercase">{t("Espace partenaires", "Partner area")}</span>
+              <h2 className="text-2xl font-bold md:text-3xl">{t("Vous gérez un hôtel ou une compagnie de transport ?", "Do you run a hotel or a transport company?")}</h2>
+              <p className="text-white/90">
+                {t(
+                  "Rejoignez le réseau Aliko Event pour digitaliser vos réservations, toucher une clientèle plus large et augmenter vos revenus dans toute la région.",
+                  "Join the Aliko Event network to digitize your bookings, reach a wider clientele and increase your revenue across the region.",
+                )}
+              </p>
+            </div>
+            <div className="relative z-10 flex flex-col gap-3 sm:flex-row">
+              <Link href="/#contact" className="text-primary rounded-xl bg-white px-6 py-3.5 text-center text-sm font-semibold shadow-md transition hover:bg-[#fcf9f5]">
+                {t("Devenir partenaire", "Become a partner")}
+              </Link>
+              <Link href="/#contact" className="rounded-xl border border-white/40 px-6 py-3.5 text-center text-sm font-semibold transition hover:bg-white/10">
+                {t("En savoir plus", "Learn more")}
+              </Link>
+            </div>
+          </div>
+        </section>
 
         {/* FAQ */}
-        <section id="faq" className="mx-auto grid max-w-6xl scroll-mt-20 gap-3 px-5 py-7 lg:grid-cols-[1fr_2fr] lg:gap-10 lg:py-28">
-          <h2 className="text-xl md:text-5xl">{t("Questions fréquentes", "Frequently asked questions")}</h2>
-          <Accordion type="single" collapsible className="bg-card rounded-2xl border px-4 md:border-0 md:border-t md:bg-transparent md:px-0">
-            {FAQ.map((f) => (
-              <AccordionItem key={f.q} value={f.q}>
-                <AccordionTrigger className="py-3 text-sm md:py-5 md:text-base">{f.q}</AccordionTrigger>
-                <AccordionContent>{f.a}</AccordionContent>
+        <section id="faq" className="mx-auto max-w-3xl scroll-mt-16 px-4 py-20 md:px-6">
+          <h2 className="mb-8 text-center text-3xl font-extrabold tracking-tight md:text-4xl">{t("Questions fréquentes", "Frequently asked questions")}</h2>
+          <Accordion type="single" collapsible className="bg-background rounded-2xl border px-5">
+            {faq.map((f, i) => (
+              <AccordionItem key={i} value={`q${i}`}>
+                <AccordionTrigger className="text-left text-base font-semibold">{f.q}</AccordionTrigger>
+                <AccordionContent className="text-muted-foreground leading-relaxed">{f.a}</AccordionContent>
               </AccordionItem>
             ))}
           </Accordion>
+        </section>
+
+        {/* Contact */}
+        <section id="contact" className="bg-secondary scroll-mt-16 px-4 py-16 md:px-6">
+          <div className="mx-auto max-w-2xl text-center">
+            <h2 className="mb-3 text-3xl font-extrabold tracking-tight">{t("Contact", "Contact")}</h2>
+            <p className="text-muted-foreground mb-6">
+              {t("Une question, un partenariat, un souci avec votre compte ? Écrivez-nous.", "A question, a partnership, a problem with your account? Write to us.")}
+            </p>
+            {CONTACT_EMAIL ? (
+              <a href={`mailto:${CONTACT_EMAIL}`} className="bg-primary text-primary-foreground inline-flex h-11 items-center rounded-xl px-6 text-sm font-medium shadow-sm">
+                {CONTACT_EMAIL}
+              </a>
+            ) : (
+              <p className="text-muted-foreground text-sm">{t("Les coordonnées de contact seront publiées ici très bientôt.", "Contact details will be published here very soon.")}</p>
+            )}
+          </div>
         </section>
       </main>
       <SiteFooter />

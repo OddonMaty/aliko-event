@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
@@ -11,6 +13,7 @@ export const metadata: Metadata = { title: "Événements et billets", descriptio
 export const dynamic = "force-dynamic";
 
 export default async function EventsPage() {
+  if (!(await cookies()).get("aliko_app")) redirect("/");
   const rows = await q<{ slug: string; title: string; kind: string; venue: string; city: string; startsAt: string; from: number; cover: string | null }>`
     SELECT e.slug, e.cover_url AS cover, e.title, e.kind, e.venue, e.city, e.starts_at::text AS "startsAt",
       COALESCE((SELECT min(price_usd_cents) FROM ticket_types t WHERE t.event_id = e.id), 0)::int AS "from"

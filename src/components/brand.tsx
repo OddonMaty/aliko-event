@@ -1,3 +1,4 @@
+import { Zap } from "lucide-react";
 import Link from "next/link";
 
 import { getT } from "@/lib/i18n-server";
@@ -18,13 +19,15 @@ export function BrandMark({ className }: { className?: string }) {
   );
 }
 
-/** Logo : sceau + nom « Aliko Event ». */
+/** Logo : éclair dans un carré vert + nom « Aliko Event » (identité du site vitrine v3). */
 export async function Brand({ className }: { className?: string }) {
   const t = await getT();
   return (
-    <Link href="/" className={cn("inline-flex items-center gap-2.5", className)} aria-label={t("Aliko Event, accueil", "Aliko Event, home")}>
-      <BrandMark />
-      <span className="font-serif text-[1.35rem] leading-none font-semibold tracking-wide">Aliko Event</span>
+    <Link href="/" className={cn("inline-flex items-center gap-2", className)} aria-label={t("Aliko Event, accueil", "Aliko Event, home")}>
+      <span className="bg-primary text-primary-foreground inline-flex size-8 items-center justify-center rounded-lg">
+        <Zap className="size-[18px]" fill="currentColor" aria-hidden />
+      </span>
+      <span className="text-primary text-xl leading-none font-bold tracking-tight">Aliko Event</span>
     </Link>
   );
 }
