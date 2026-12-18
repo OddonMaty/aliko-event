@@ -109,7 +109,7 @@ export function PurchasePanel({
                     {td(lang, info.label)}
                     {k === "standard" && <Badge variant="secondary">{t("Populaire", "Popular")}</Badge>}
                   </span>
-                  <span className="text-primary font-serif text-lg font-semibold">{usd(priceOf(k))}</span>
+                  <span className="text-primary font-heading text-lg font-semibold">{usd(priceOf(k))}</span>
                 </div>
                 <p className="text-muted-foreground mt-1 text-xs">{td(lang, info.blurb)}</p>
                 {active && (
@@ -156,7 +156,7 @@ export function PurchasePanel({
     >
       <div className="min-w-0 flex-1">
         <p className="text-muted-foreground text-xs">{t("À partir de", "From")}</p>
-        <p className="text-primary font-serif text-xl leading-none font-semibold">{usd(cheapest)}</p>
+        <p className="text-primary font-heading text-xl leading-none font-semibold">{usd(cheapest)}</p>
       </div>
       <Button
         type="button"

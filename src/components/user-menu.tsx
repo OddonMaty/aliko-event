@@ -20,7 +20,7 @@ export function UserMenu({ name, email, isAdmin }: { name: string; email: string
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="outline" size="icon" className="rounded-full font-serif text-base" aria-label={t("Mon compte", "My account")}>
+        <Button variant="outline" size="icon" className="rounded-full font-heading text-base" aria-label={t("Mon compte", "My account")}>
           {initial}
         </Button>
       </DropdownMenuTrigger>

@@ -27,7 +27,7 @@ export async function Brand({ className }: { className?: string }) {
       <span className="bg-primary text-primary-foreground inline-flex size-8 items-center justify-center rounded-lg">
         <Zap className="size-[18px]" fill="currentColor" aria-hidden />
       </span>
-      <span className="text-primary text-xl leading-none font-bold tracking-tight">Aliko Event</span>
+      <span className="text-primary font-heading text-xl leading-none font-bold tracking-tight">Aliko Event</span>
     </Link>
   );
 }

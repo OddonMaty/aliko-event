@@ -74,6 +74,7 @@
   --radius-xl: calc(var(--radius) + 4px);
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-serif: var(--font-cormorant), ui-serif, Georgia, serif;
+  --font-heading: var(--font-montserrat), ui-sans-serif, system-ui, sans-serif;
   --animate-accordion-down: accordion-down 0.2s ease-out;
   --animate-accordion-up: accordion-up 0.2s ease-out;
 
@@ -115,7 +116,7 @@
   h1,
   h2,
   h3 {
-    @apply font-serif font-semibold tracking-tight;
+    @apply font-heading font-semibold tracking-tight;
   }
 }
 

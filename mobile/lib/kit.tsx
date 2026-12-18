@@ -3,13 +3,13 @@
 import { ReactNode } from "react";
 import { Pressable, StyleSheet, Text, TextInput, TextInputProps, View, ViewStyle } from "react-native";
 
-import { F } from "./fonts";
+import { F, H } from "./fonts";
 import { C, R, themed } from "./theme";
 
 type Variant = "title" | "heading" | "body" | "small" | "label";
 const TEXT: Record<Variant, { fontFamily: string; fontSize: number; lineHeight: number }> = {
-  title: { fontFamily: F.extrabold, fontSize: 24, lineHeight: 30 },
-  heading: { fontFamily: F.bold, fontSize: 17, lineHeight: 22 },
+  title: { fontFamily: H.extrabold, fontSize: 24, lineHeight: 30 },
+  heading: { fontFamily: H.bold, fontSize: 17, lineHeight: 22 },
   body: { fontFamily: F.regular, fontSize: 15, lineHeight: 21 },
   small: { fontFamily: F.regular, fontSize: 13, lineHeight: 18 },
   label: { fontFamily: F.bold, fontSize: 13, lineHeight: 18 },

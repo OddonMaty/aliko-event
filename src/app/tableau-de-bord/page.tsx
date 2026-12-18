@@ -78,7 +78,7 @@ export default async function DashboardPage() {
         {rows.length === 0 ? (
           <Card>
             <CardContent className="py-14 text-center">
-              <p className="mb-4 font-serif text-xl">{t("Vous n'avez pas encore d'invitation.", "You don't have any invitations yet.")}</p>
+              <p className="mb-4 font-heading text-xl">{t("Vous n'avez pas encore d'invitation.", "You don't have any invitations yet.")}</p>
               <Button asChild>
                 <Link href="/modeles">{t("Choisir un design", "Choose a design")}</Link>
               </Button>
@@ -95,7 +95,7 @@ export default async function DashboardPage() {
                   <CardContent className="flex flex-wrap items-center justify-between gap-4">
                     <div className="min-w-0 space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <p className="truncate font-serif text-lg font-semibold">{content.title}</p>
+                        <p className="truncate font-heading text-lg font-semibold">{content.title}</p>
                         <Badge variant={st.variant}>{st.label}</Badge>
                       </div>
                       <p className="text-muted-foreground text-sm">

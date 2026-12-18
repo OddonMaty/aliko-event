@@ -31,7 +31,7 @@ export async function TemplateCard({ template, category, compact }: { template: 
         </div>
       </div>
       <div className={compact ? "mt-2" : "mt-2.5 sm:mt-4 sm:flex sm:items-baseline sm:justify-between sm:gap-4"}>
-        <h3 className={`truncate font-serif leading-tight ${compact ? "text-base" : "text-lg sm:text-2xl sm:leading-none"}`}>{td(lang, template.name)}</h3>
+        <h3 className={`truncate font-heading leading-tight ${compact ? "text-base" : "text-lg sm:text-2xl sm:leading-none"}`}>{td(lang, template.name)}</h3>
         {!compact && <p className="text-muted-foreground mt-0.5 truncate text-xs sm:mt-0 sm:text-sm">{labels}</p>}
       </div>
     </Link>

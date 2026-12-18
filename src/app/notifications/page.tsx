@@ -61,7 +61,7 @@ export default async function NotificationsPage() {
     <>
       <SiteHeader />
       <main className="mx-auto w-full max-w-2xl px-4 py-8 md:py-12">
-        <h1 className="font-serif text-3xl">{t("Notifications", "Notifications")}</h1>
+        <h1 className="font-heading text-3xl">{t("Notifications", "Notifications")}</h1>
         <p className="text-muted-foreground mt-1 text-sm">{t("Les réponses de vos invités, avec tout ce qu'ils ont rempli.", "Your guests' replies, with everything they filled in.")}</p>
         <div className="mt-4"><PushToggle /></div>
 
