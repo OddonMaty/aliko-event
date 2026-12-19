@@ -2,11 +2,11 @@ import { randomInt } from "node:crypto";
 
 import { q } from "./db";
 import { esc, layout, sendEmail } from "./email";
-import type { makeT } from "./i18n";
+import type { Lang, T } from "./i18n";
 import { codeHash } from "./tokens";
 
 /** Envoie un code à 6 chiffres (valable 10 min, un seul code actif par e-mail) pour vérifier le compte. */
-export async function sendVerificationCode(email: string, name: string, t: ReturnType<typeof makeT>): Promise<boolean> {
+export async function sendVerificationCode(email: string, name: string, t: T & { lang: Lang }): Promise<boolean> {
   const code = String(randomInt(0, 1_000_000)).padStart(6, "0");
   await q`INSERT INTO login_codes (email, code_hash, attempts, expires_at)
           VALUES (${email}, ${codeHash(email, code)}, 0, now() + interval '10 minutes')
