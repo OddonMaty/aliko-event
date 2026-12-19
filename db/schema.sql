@@ -8,7 +8,8 @@ CREATE TABLE users (
   phone text,
   role text NOT NULL DEFAULT 'customer' CHECK (role IN ('customer','admin')),
   lang text NOT NULL DEFAULT 'fr' CHECK (lang IN ('fr','en','sw')),
-  created_at timestamptz NOT NULL DEFAULT now()
+  created_at timestamptz NOT NULL DEFAULT now(),
+  email_verified_at timestamptz DEFAULT now()  -- NULL = compte créé dans l'app, pas encore vérifié par code
 );
 CREATE UNIQUE INDEX users_email_key ON users (lower(email));
 
@@ -384,3 +385,6 @@ CREATE TABLE IF NOT EXISTS contact_messages (
   created_at timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS contact_messages_status_idx ON contact_messages (status, created_at DESC);
+
+-- Vérification de l'e-mail à l'inscription (app) : les comptes existants sont considérés vérifiés.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS email_verified_at timestamptz DEFAULT now();

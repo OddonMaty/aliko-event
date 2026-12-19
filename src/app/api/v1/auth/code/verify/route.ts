@@ -36,6 +36,7 @@ export const POST = handle(async (req) => {
   const user = users[0];
   if (!user) throw new HttpError(401, BAD);
 
+  await q`UPDATE users SET email_verified_at = COALESCE(email_verified_at, now()) WHERE id = ${user.id}`;
   await audit(user.id, "user.login_code", "user", user.id, { via: "app" });
   return json({ token: await issueToken(user.id), user: { id: user.id, email: user.email, name: user.name, lang: user.lang, roles: user.roles } });
 });

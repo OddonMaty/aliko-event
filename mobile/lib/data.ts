@@ -1,5 +1,5 @@
 import { router } from "expo-router";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useFocusEffect } from "expo-router";
 
 import { api, clearToken, Invitation, MyTicket, webUrl } from "./api";
@@ -77,13 +77,17 @@ export function useMyTickets() {
   return { items, error, reload: load };
 }
 
-export interface Me { id: string; email: string; name: string; lang: string; roles: string[] }
+export interface Me { id: string; email: string; name: string; lang: string; roles: string[]; verified?: boolean }
 let meCache: Me | null = null;
+const meListeners = new Set<(m: Me) => void>();
 export const clearMeCache = () => { meCache = null; };
+/** Met à jour le profil en mémoire (tous les écrans qui l'affichent se redessinent). */
+export function updateMe(m: Me) { meCache = m; meListeners.forEach((f) => f(m)); }
 
 /** Profil du compte connecté (nom, e-mail, rôles) ; revient à la connexion si la session a expiré. */
 export function useMe() {
   const [me, setMe] = useState<Me | null>(meCache);
+  useEffect(() => { meListeners.add(setMe); return () => { meListeners.delete(setMe); }; }, []);
   useFocusEffect(useCallback(() => {
     api<{ user: Me }>("/api/v1/me")
       .then((r) => { meCache = r.user; setMe(r.user); })

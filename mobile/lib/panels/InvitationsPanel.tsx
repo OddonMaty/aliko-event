@@ -23,7 +23,7 @@ export function InvitationsPanel() {
       ListEmptyComponent={
         <View style={{ gap: 12 }}>
           <Empty title="Aucune invitation" text="Choisissez un modèle pour créer votre première invitation." />
-          <Button label="Voir les modèles" onPress={() => router.replace({ pathname: "/creer", params: { view: "new" } })} />
+          <Button label="Voir les modèles" onPress={() => router.push("/modeles")} />
         </View>
       }
       renderItem={({ item }) => (

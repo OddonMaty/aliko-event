@@ -11,7 +11,10 @@ function view(u: { id: string; email: string; name: string; lang: string; roles:
 }
 
 export const GET = handle(async () => {
-  return json(view(await requireApiUser()));
+  const u = await requireApiUser();
+  const v = await q<{ verified: boolean }>`SELECT (email_verified_at IS NOT NULL) AS verified FROM users WHERE id = ${u.id}`;
+  const out = view(u);
+  return json({ user: { ...out.user, verified: v[0]?.verified ?? false } });
 });
 
 /** Met à jour la langue et/ou le nom du compte (l'app et le site partagent la même langue de compte). */
