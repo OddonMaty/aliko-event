@@ -11,7 +11,7 @@ export default function robots(): MetadataRoute.Robots {
         allow: "/",
         disallow: [
           "/i/", "/api/", "/admin", "/tableau-de-bord", "/acheter", "/billets", "/organisateur", "/hotels", "/modeles",
-          "/evenements", "/notifications", "/connexion", "/inscription", "/reinitialiser", "/mot-de-passe-oublie",
+          "/evenements", "/notifications", "/connexion", "/inscription", "/reinitialiser", "/mot-de-passe-oublie", "/api/contact",
         ],
       },
     ],

@@ -10,8 +10,10 @@ export async function SiteFooter() {
   if ((await cookies()).get("aliko_app")) return null;
   const t = await getT();
   const links = [
+    { href: "/fonctionnalites", label: t("Fonctionnalités", "Features") },
+    { href: "/partenaires", label: t("Partenaires", "Partners") },
+    { href: "/contact", label: t("Contact", "Contact") },
     ...legalLinks(t),
-    { href: "/#contact", label: t("Contact", "Contact") },
   ];
   return (
     <footer className="bg-secondary border-t">

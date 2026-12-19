@@ -1,22 +1,21 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import {
-  ArrowRight, BadgeCheck, BedDouble, Banknote, Coins, Download, Globe, MapPin, PartyPopper, QrCode, Smartphone, Ship, Ticket, WifiOff, Zap,
+  ArrowRight, BadgeCheck, BedDouble, Banknote, Download, Globe, PartyPopper, QrCode, Smartphone, Ship, Ticket, WifiOff, Zap,
 } from "lucide-react";
 
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { getT } from "@/lib/i18n-server";
-import { CONTACT_EMAIL } from "@/lib/legal";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getT();
   return {
     title: t("Aliko Event — Invitations, événements, hôtels et trajets", "Aliko Event — Invitations, events, hotels and trips"),
     description: t(
-      "Un seul compte pour vos invitations, vos billets d'événements, vos hôtels et vos trajets entre Kalemie, Uvira, Bukavu et Goma. Application mobile, paiement par Mobile Money.",
-      "One account for your invitations, event tickets, hotels and trips between Kalemie, Uvira, Bukavu and Goma. Mobile app, Mobile Money payment.",
+      "Un seul compte pour vos invitations, vos billets d'événements, vos hôtels et vos trajets. Application mobile, paiement par Mobile Money, en français, anglais et kiswahili.",
+      "One account for your invitations, event tickets, hotels and trips. Mobile app, Mobile Money payment, in French, English and Kiswahili.",
     ),
   };
 }
@@ -58,11 +57,11 @@ function LakeScene() {
 export default async function HomePage() {
   const t = await getT();
 
-  const services = [
-    { icon: QrCode, title: t("Invitations", "Invitations"), text: t("Créez, partagez et validez vos invitations numériques sécurisées par QR code pour tous vos événements.", "Create, share and validate your digital invitations secured by QR code for all your events."), cta: t("En savoir plus", "Learn more") },
-    { icon: PartyPopper, title: t("Événements", "Events"), text: t("Découvrez les concerts, conférences, mariages et festivals de Goma, Bukavu, Uvira et Kalemie, et achetez vos billets.", "Discover concerts, conferences, weddings and festivals in Goma, Bukavu, Uvira and Kalemie, and buy your tickets."), cta: t("Explorer", "Explore") },
-    { icon: BedDouble, title: t("Hôtels", "Hotels"), text: t("Réservez des hébergements partenaires le long du lac Kivu et du lac Tanganyika, avec des tarifs locaux.", "Book partner stays along Lake Kivu and Lake Tanganyika, with local rates."), cta: t("Trouver un hôtel", "Find a hotel") },
-    { icon: Ship, title: t("Trajets", "Trips"), text: t("Voyagez par bateau, bus ou agence partenaire sur l'axe Kalemie – Uvira – Bukavu – Goma, en toute sécurité.", "Travel by boat, bus or partner agency along the Kalemie – Uvira – Bukavu – Goma corridor, safely."), cta: t("Voir les trajets", "See the trips") },
+  const services: { icon: typeof QrCode; title: string; text: string; cta: string; id: string }[] = [
+    { icon: QrCode, title: t("Invitations", "Invitations"), text: t("Créez, partagez et validez vos invitations numériques sécurisées par QR code pour tous vos événements.", "Create, share and validate your digital invitations secured by QR code for all your events."), cta: t("En savoir plus", "Learn more"), id: "invitations" },
+    { icon: PartyPopper, title: t("Événements", "Events"), text: t("Découvrez des concerts, des conférences, des soirées, des formations et du sport, et achetez vos billets dans l'app.", "Discover concerts, conferences, parties, training and sports, and buy your tickets in the app."), cta: t("Explorer", "Explore"), id: "evenements" },
+    { icon: BedDouble, title: t("Hôtels", "Hotels"), text: t("Réservez un hébergement chez nos hôtels partenaires : photos, équipements et tarifs réunis au même endroit.", "Book a stay at our partner hotels: photos, amenities and rates in one place."), cta: t("Trouver un hôtel", "Find a hotel"), id: "hotels" },
+    { icon: Ship, title: t("Trajets", "Trips"), text: t("Achetez vos billets de bateau et de bus dans l'app. Les lignes disponibles aujourd'hui relient Kalemie, Uvira, Bukavu et Goma, et d'autres pourront suivre.", "Buy your boat and bus tickets in the app. The lines available today link Kalemie, Uvira, Bukavu and Goma, and more may follow."), cta: t("Voir les trajets", "See the trips"), id: "trajets" },
   ];
 
   const faq = [
@@ -70,8 +69,9 @@ export default async function HomePage() {
     { q: t("Comment payer ?", "How do I pay?"), a: t("Par Mobile Money (M-Pesa, Airtel Money, Orange Money), en dollars ou en francs congolais.", "By Mobile Money (M-Pesa, Airtel Money, Orange Money), in US dollars or Congolese francs.") },
     { q: t("Mon QR code marche-t-il sans internet ?", "Does my QR code work without internet?"), a: t("Oui. Vos billets et invitations gardent leur QR code dans l'application, et l'agent qui scanne peut les valider même quand le réseau est coupé.", "Yes. Your tickets and invitations keep their QR code in the app, and the agent scanning them can validate them even when the network is down.") },
     { q: t("Mes invités doivent-ils installer l'application ?", "Do my guests have to install the app?"), a: t("Non. Ils ouvrent le lien que vous leur envoyez, voient l'invitation et confirment leur présence en quelques secondes.", "No. They open the link you send them, see the invitation and confirm their attendance in a few seconds.") },
+    { q: t("Aliko Event est-il réservé à certaines villes ?", "Is Aliko Event limited to certain cities?"), a: t("Non, il est ouvert à tous et disponible en français, en anglais et en kiswahili. Seules les lignes de transport sont limitées pour le moment : celles qui sont ouvertes relient Kalemie, Uvira, Bukavu et Goma, et d'autres pourront s'ajouter.", "No, it is open to everyone and available in French, English and Kiswahili. Only transport lines are limited for now: the open ones link Kalemie, Uvira, Bukavu and Goma, and more may be added.") },
     { q: t("Sur quels téléphones puis-je l'installer ?", "Which phones can I install it on?"), a: t("Sur Android dès maintenant (fichier à télécharger). La version iPhone arrive plus tard.", "On Android right now (a file to download). The iPhone version is coming later.") },
-    { q: t("Je gère un hôtel ou une compagnie de transport : comment rejoindre Aliko Event ?", "I run a hotel or a transport company: how do I join Aliko Event?"), a: t("Écrivez-nous depuis la section Contact : nous vous présentons le fonctionnement et la commission avant tout engagement.", "Write to us from the Contact section: we explain how it works and the commission before any commitment.") },
+    { q: t("Je gère un hôtel ou une compagnie de transport : comment rejoindre Aliko Event ?", "I run a hotel or a transport company: how do I join Aliko Event?"), a: t("Consultez la page Partenaires puis écrivez-nous : nous vous présentons le fonctionnement et les conditions avant tout engagement.", "See the Partners page then write to us: we explain how it works and the terms before any commitment.") },
   ];
 
   return (
@@ -82,15 +82,15 @@ export default async function HomePage() {
         <section className="relative mx-auto grid max-w-7xl items-center gap-12 px-4 pt-12 pb-20 md:grid-cols-12 md:px-6 md:pt-20 md:pb-28">
           <div className="flex flex-col gap-6 md:col-span-7">
             <span className="bg-muted text-primary inline-flex w-fit items-center gap-2 rounded-full px-3 py-1.5 text-xs font-medium">
-              <MapPin className="size-3.5" aria-hidden /> Kalemie – Uvira – Bukavu – Goma
+              <Globe className="size-3.5" aria-hidden /> {t("Ouvert à tous, en français, anglais et kiswahili", "Open to everyone, in French, English and Kiswahili")}
             </span>
             <h1 className="text-[2rem] leading-tight font-extrabold tracking-tight md:text-5xl md:leading-[1.1]">
               {t("Un seul compte. Vos invitations, événements, hôtels et trajets dans la poche.", "One account. Your invitations, events, hotels and trips in your pocket.")}
             </h1>
             <p className="text-muted-foreground max-w-2xl text-lg leading-relaxed">
               {t(
-                "Simplifiez vos déplacements et vos sorties à travers le grand corridor de l'Est de la RDC. Réservez, payez par Mobile Money et voyagez l'esprit tranquille.",
-                "Simplify your travels and outings across the great corridor of eastern DR Congo. Book, pay by Mobile Money and travel with peace of mind.",
+                "Simplifiez vos sorties, vos séjours et vos déplacements. Créez, réservez, payez par Mobile Money et profitez l'esprit tranquille.",
+                "Simplify your outings, your stays and your travels. Create, book, pay by Mobile Money and enjoy with peace of mind.",
               )}
             </p>
             <div className="flex flex-wrap gap-4 pt-2">
@@ -157,12 +157,12 @@ export default async function HomePage() {
                   <div className="bg-secondary flex flex-col gap-1 rounded-xl border p-3">
                     <BedDouble className="text-primary size-5" />
                     <span className="text-xs font-semibold">{t("Hôtels", "Hotels")}</span>
-                    <span className="text-muted-foreground text-[10px]">Goma Lodge</span>
+                    <span className="text-muted-foreground text-[10px]">{t("Chambre confirmée", "Room confirmed")}</span>
                   </div>
                 </div>
                 <div className="bg-muted rounded-xl border p-3">
                   <div className="mb-1 flex items-center justify-between text-xs font-semibold">
-                    <span>{t("Trajet Kalemie – Uvira", "Trip Kalemie – Uvira")}</span>
+                    <span>{t("Votre prochain trajet", "Your next trip")}</span>
                     <span className="text-primary">{t("En cours", "In progress")}</span>
                   </div>
                   <div className="text-muted-foreground text-[11px]">{t("Départ prévu à 14:00 • Bateau rapide", "Departure at 14:00 • Fast boat")}</div>
@@ -179,7 +179,7 @@ export default async function HomePage() {
         </section>
 
         {/* Les 4 services */}
-        <section id="fonctionnalites" className="bg-secondary scroll-mt-16 px-4 py-20 md:px-6">
+        <section className="bg-secondary scroll-mt-16 px-4 py-20 md:px-6">
           <div className="mx-auto max-w-7xl">
             <div className="mx-auto mb-14 max-w-2xl text-center">
               <h2 className="mb-4 text-3xl font-extrabold tracking-tight md:text-4xl">{t("Tout ce dont vous avez besoin", "Everything you need")}</h2>
@@ -197,7 +197,7 @@ export default async function HomePage() {
                     <h3 className="mb-3 text-xl font-semibold">{s.title}</h3>
                     <p className="text-muted-foreground text-sm leading-relaxed">{s.text}</p>
                   </div>
-                  <Link href="/telecharger" className="text-primary mt-6 flex items-center justify-between border-t pt-5 text-sm font-medium">
+                  <Link href={`/fonctionnalites#${s.id}`} className="text-primary mt-6 flex items-center justify-between border-t pt-5 text-sm font-medium">
                     <span>{s.cta}</span>
                     <ArrowRight className="size-4" aria-hidden />
                   </Link>
@@ -212,19 +212,19 @@ export default async function HomePage() {
           <div className="bg-muted grid items-center gap-12 rounded-3xl p-8 md:grid-cols-12 md:p-14">
             <div className="flex flex-col gap-6 md:col-span-6">
               <span className="bg-primary/10 text-primary inline-flex w-fit items-center gap-2 rounded-full px-3 py-1.5 text-xs font-medium">
-                <Globe className="size-3.5" aria-hidden /> {t("Sur mesure pour l'Est de la RDC", "Made for eastern DR Congo")}
+                <Globe className="size-3.5" aria-hidden /> {t("Simple partout", "Simple everywhere")}
               </span>
-              <h2 className="text-3xl font-extrabold tracking-tight md:text-4xl">{t("Pensé pour la RDC", "Designed for DR Congo")}</h2>
+              <h2 className="text-3xl font-extrabold tracking-tight md:text-4xl">{t("Pensé pour tous", "Designed for everyone")}</h2>
               <p className="text-muted-foreground text-lg leading-relaxed">
                 {t(
-                  "Nous connaissons les réalités du terrain. Aliko Event intègre le paiement mobile et fonctionne même lorsque la connexion internet est instable.",
-                  "We know the realities on the ground. Aliko Event has mobile payment built in and works even when the internet connection is unstable.",
+                  "Aliko Event est ouvert à tous et parle plusieurs langues. Le paiement mobile est intégré et l'app fonctionne même lorsque la connexion internet est instable.",
+                  "Aliko Event is open to everyone and speaks several languages. Mobile payment is built in and the app works even when the internet connection is unstable.",
                 )}
               </p>
               <div className="grid gap-4 pt-2 sm:grid-cols-3">
                 {[
-                  [Banknote, t("Mobile Money", "Mobile Money"), "M-Pesa, Airtel, Orange"],
-                  [Coins, t("Double devise", "Two currencies"), t("USD / CDF, prix clairs", "USD / CDF, clear prices")],
+                  [Banknote, t("Mobile Money", "Mobile Money"), t("M-Pesa, Airtel, Orange · USD / CDF", "M-Pesa, Airtel, Orange · USD / CDF")],
+                  [Globe, t("3 langues", "3 languages"), t("Français, English, Kiswahili", "Français, English, Kiswahili")],
                   [QrCode, t("QR code hors-ligne", "Offline QR code"), t("Valide sans internet", "Valid without internet")],
                 ].map(([Icon, title, sub], i) => {
                   const I = Icon as typeof Banknote;
@@ -242,9 +242,8 @@ export default async function HomePage() {
               <div className="relative h-[360px] overflow-hidden rounded-2xl shadow-xl md:h-[400px]">
                 <LakeScene />
                 <div className="absolute inset-0 flex flex-col justify-end bg-gradient-to-t from-[#0c0b09]/80 via-[#0c0b09]/20 to-transparent p-8 text-white">
-                  <span className="text-xs font-semibold tracking-wider text-[#83d7b1] uppercase">{t("Corridor Est", "Eastern corridor")}</span>
-                  <div className="mt-1 text-xl font-bold">{t("De Kalemie à Goma, restez connecté", "From Kalemie to Goma, stay connected")}</div>
-                  <p className="mt-2 text-xs opacity-90">{t("Reliez le Tanganyika et le Kivu en toute simplicité avec un seul compte.", "Link Tanganyika and Kivu with ease using a single account.")}</p>
+                  <div className="text-xl font-bold">{t("Où que vous soyez, restez connecté", "Wherever you are, stay connected")}</div>
+                  <p className="mt-2 text-xs opacity-90">{t("Vos invitations, vos billets et vos réservations avec un seul compte.", "Your invitations, tickets and bookings with a single account.")}</p>
                 </div>
               </div>
             </div>
@@ -252,7 +251,7 @@ export default async function HomePage() {
         </section>
 
         {/* Partenaires */}
-        <section id="partenaires" className="mx-auto max-w-7xl scroll-mt-16 px-4 py-6 md:px-6">
+        <section className="mx-auto max-w-7xl scroll-mt-16 px-4 py-6 md:px-6">
           <div className="bg-primary text-primary-foreground relative flex flex-col items-start justify-between gap-8 overflow-hidden rounded-3xl p-8 shadow-xl md:flex-row md:items-center md:p-12">
             <div aria-hidden className="pointer-events-none absolute -right-20 -bottom-20 size-80 rounded-full bg-white/10 blur-3xl" />
             <div className="relative z-10 flex max-w-xl flex-col gap-4">
@@ -266,10 +265,10 @@ export default async function HomePage() {
               </p>
             </div>
             <div className="relative z-10 flex flex-col gap-3 sm:flex-row">
-              <Link href="/#contact" className="text-primary rounded-xl bg-white px-6 py-3.5 text-center text-sm font-semibold shadow-md transition hover:bg-[#fcf9f5]">
+              <Link href="/contact?sujet=hotel" className="text-primary rounded-xl bg-white px-6 py-3.5 text-center text-sm font-semibold shadow-md transition hover:bg-[#fcf9f5]">
                 {t("Devenir partenaire", "Become a partner")}
               </Link>
-              <Link href="/#contact" className="rounded-xl border border-white/40 px-6 py-3.5 text-center text-sm font-semibold transition hover:bg-white/10">
+              <Link href="/partenaires" className="rounded-xl border border-white/40 px-6 py-3.5 text-center text-sm font-semibold transition hover:bg-white/10">
                 {t("En savoir plus", "Learn more")}
               </Link>
             </div>
@@ -290,19 +289,13 @@ export default async function HomePage() {
         </section>
 
         {/* Contact */}
-        <section id="contact" className="bg-secondary scroll-mt-16 px-4 py-16 md:px-6">
+        <section className="bg-secondary px-4 py-14 md:px-6">
           <div className="mx-auto max-w-2xl text-center">
-            <h2 className="mb-3 text-3xl font-extrabold tracking-tight">{t("Contact", "Contact")}</h2>
-            <p className="text-muted-foreground mb-6">
-              {t("Une question, un partenariat, un souci avec votre compte ? Écrivez-nous.", "A question, a partnership, a problem with your account? Write to us.")}
-            </p>
-            {CONTACT_EMAIL ? (
-              <a href={`mailto:${CONTACT_EMAIL}`} className="bg-primary text-primary-foreground inline-flex h-11 items-center rounded-xl px-6 text-sm font-medium shadow-sm">
-                {CONTACT_EMAIL}
-              </a>
-            ) : (
-              <p className="text-muted-foreground text-sm">{t("Les coordonnées de contact seront publiées ici très bientôt.", "Contact details will be published here very soon.")}</p>
-            )}
+            <h2 className="mb-3 text-3xl font-extrabold tracking-tight">{t("Une question ?", "A question?")}</h2>
+            <p className="text-muted-foreground mb-6">{t("Écrivez-nous, nous vous répondons.", "Write to us and we will reply.")}</p>
+            <Link href="/contact" className="bg-primary text-primary-foreground inline-flex h-11 items-center rounded-xl px-6 text-sm font-medium shadow-sm">
+              {t("Nous contacter", "Contact us")}
+            </Link>
           </div>
         </section>
       </main>

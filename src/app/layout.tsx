@@ -33,10 +33,10 @@ export async function generateMetadata(): Promise<Metadata> {
       template: "%s — Aliko Event",
     },
     description: sw
-      ? "Akaunti moja ya mialiko, tiketi za matukio, hoteli na safari kati ya Kalemie, Uvira, Bukavu na Goma. Programu ya simu, malipo kwa Mobile Money."
+      ? "Akaunti moja ya mialiko yako, tiketi za matukio, hoteli na safari. Programu ya simu, malipo kwa Mobile Money, kwa Kifaransa, Kiingereza na Kiswahili."
       : en
-      ? "One account for your invitations, event tickets, hotels and trips between Kalemie, Uvira, Bukavu and Goma. Mobile app, Mobile Money payment."
-      : "Un seul compte pour vos invitations, billets d'événements, hôtels et trajets entre Kalemie, Uvira, Bukavu et Goma. Application mobile, paiement par Mobile Money.",
+      ? "One account for your invitations, event tickets, hotels and trips. Mobile app, Mobile Money payment, in French, English and Kiswahili."
+      : "Un seul compte pour vos invitations, billets d'événements, hôtels et trajets. Application mobile, paiement par Mobile Money, en français, anglais et kiswahili.",
     openGraph: { type: "website", siteName: "Aliko Event", locale: en ? "en_US" : lang === "sw" ? "sw_KE" : "fr_FR" },
     icons: { icon: [{ url: "/icon.svg", type: "image/svg+xml" }, { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" }], apple: "/icons/apple-icon.png" },
   };

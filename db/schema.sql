@@ -369,3 +369,18 @@ CREATE TABLE IF NOT EXISTS reservations (
 CREATE INDEX IF NOT EXISTS reservations_pending_idx ON reservations (expires_at) WHERE status = 'pending';
 CREATE INDEX IF NOT EXISTS reservations_user_idx ON reservations (user_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS audit_log_action_idx ON audit_log (action, created_at DESC);
+
+-- Messages du formulaire de contact du site vitrine (questions, candidatures de partenaires).
+CREATE TABLE IF NOT EXISTS contact_messages (
+  id bigserial PRIMARY KEY,
+  kind text NOT NULL CHECK (kind IN ('question','hotel','transport','organizer','other')),
+  name text NOT NULL,
+  contact text NOT NULL,
+  organization text,
+  message text NOT NULL,
+  lang text NOT NULL DEFAULT 'fr',
+  status text NOT NULL DEFAULT 'new' CHECK (status IN ('new','done')),
+  ip_hash text,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS contact_messages_status_idx ON contact_messages (status, created_at DESC);

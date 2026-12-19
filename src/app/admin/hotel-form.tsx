@@ -14,7 +14,7 @@ export async function HotelForm({ hotel }: { hotel?: HotelRow }) {
       {hotel && <input type="hidden" name="hotelId" value={hotel.id} />}
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-2"><Label htmlFor="name">{t("Nom de l'hôtel", "Hotel name")}</Label><Input id="name" name="name" defaultValue={hotel?.name} required minLength={2} maxLength={120} /></div>
-        <div className="space-y-2"><Label htmlFor="city">{t("Ville", "City")}</Label><Input id="city" name="city" defaultValue={hotel?.city} required minLength={2} maxLength={60} placeholder="Goma, Bukavu, Kinshasa…" /></div>
+        <div className="space-y-2"><Label htmlFor="city">{t("Ville", "City")}</Label><Input id="city" name="city" defaultValue={hotel?.city} required minLength={2} maxLength={60} /></div>
         <div className="space-y-2"><Label htmlFor="address">{t("Adresse", "Address")}</Label><Input id="address" name="address" defaultValue={hotel?.address} maxLength={200} /></div>
         <div className="space-y-2">
           <Label htmlFor="stars">{t("Étoiles", "Stars")}</Label>
