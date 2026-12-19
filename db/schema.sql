@@ -45,7 +45,7 @@ CREATE TABLE payment_events (
 
 CREATE TABLE invitations (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  order_id uuid NOT NULL UNIQUE REFERENCES orders(id) ON DELETE RESTRICT,
+  order_id uuid UNIQUE REFERENCES orders(id) ON DELETE RESTRICT, -- NULL tant que le brouillon n'a pas de commande (statut 'unpaid')
   user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   slug text NOT NULL UNIQUE,
   template_id text NOT NULL,
@@ -53,7 +53,7 @@ CREATE TABLE invitations (
   tier text NOT NULL CHECK (tier IN ('essentiel','standard','premium')),
   guest_limit integer NOT NULL DEFAULT 50 CHECK (guest_limit IN (50,100,200,300,500,1000)),
   status text NOT NULL DEFAULT 'awaiting_payment'
-    CHECK (status IN ('awaiting_payment','draft','published','suspended','archived')),
+    CHECK (status IN ('unpaid','awaiting_payment','draft','published','suspended','archived')),
   content jsonb NOT NULL DEFAULT '{}'::jsonb,
   event_date date,
   expires_at timestamptz,
@@ -190,8 +190,8 @@ ALTER TABLE rsvps ADD CONSTRAINT rsvps_no_party CHECK (attendance <> 'no' OR par
 ALTER TABLE rsvps ADD CONSTRAINT rsvps_party_max2 CHECK (party_size <= 2) NOT VALID;
 ALTER TABLE rsvps ADD CONSTRAINT rsvps_text_len CHECK (char_length(name) BETWEEN 1 AND 80 AND (message IS NULL OR char_length(message) <= 300));
 ALTER TABLE settings ADD CONSTRAINT settings_object CHECK (jsonb_typeof(value) = 'object');
--- Déclencheurs : orders_guard (commande payée figée, pas de retour en arrière), invitations_guard (propriétaire/formule/capacité figés,
--- pas d'activation sans paiement, pas de réactivation après remboursement), guests_cap (capacité d'invités), same_invitation_guard
+-- Déclencheurs : orders_guard (commande payée figée, pas de retour en arrière), invitations_guard (propriétaire/catégorie figés ; formule, capacité et commande modifiables seulement tant que le statut est 'unpaid',
+-- pas d'activation sans commande payée correspondant à la formule, pas de réactivation après remboursement), guests_cap (capacité d'invités), same_invitation_guard
 -- (un invité ne répond que pour sa propre invitation), last_admin_guard (toujours un administrateur actif), append_only (journal et événements de paiement).
 -- Corps des fonctions : voir la migration « garde-fous » appliquée sur Neon.
 
@@ -388,3 +388,9 @@ CREATE INDEX IF NOT EXISTS contact_messages_status_idx ON contact_messages (stat
 
 -- Vérification de l'e-mail à l'inscription (app) : les comptes existants sont considérés vérifiés.
 ALTER TABLE users ADD COLUMN IF NOT EXISTS email_verified_at timestamptz DEFAULT now();
+
+-- Étape 2 (app native) : un brouillon 'unpaid' existe sans commande ; le client choisit sa formule puis paie depuis l'app.
+-- Migration appliquée sur Neon : invitations.order_id nullable ; statut 'unpaid' ajouté ; invitations_guard réécrit :
+--   * user_id et category figés ; order_id, tier et guest_limit figés sauf quand OLD.status = 'unpaid' ;
+--   * passage de 'awaiting_payment'/'unpaid' vers un autre statut seulement si la commande est payée ET correspond (tier, guest_limit) ;
+--   * pas de réactivation après remboursement.

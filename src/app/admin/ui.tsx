@@ -57,6 +57,7 @@ export const orderStatus = (t: T): StatusMap => ({
 });
 
 export const invStatus = (t: T): StatusMap => ({
+  unpaid: { label: t("Brouillon non payé", "Unpaid draft"), variant: "outline" },
   awaiting_payment: { label: t("Paiement en attente", "Awaiting payment"), variant: "outline" },
   draft: { label: t("Brouillon", "Draft"), variant: "secondary" },
   published: { label: t("Publiée", "Published"), variant: "success" },

@@ -27,11 +27,14 @@ export async function markOrderPaid(orderId: string, providerRef?: string) {
     sql`UPDATE orders
         SET status = 'paid', paid_at = COALESCE(paid_at, now()), provider_reference = COALESCE(${providerRef ?? null}, provider_reference)
         WHERE id = ${orderId} AND status IN ('pending','failed','cancelled')`,
-    sql`UPDATE invitations SET status = 'draft', updated_at = now()
-        WHERE order_id = ${orderId} AND status = 'awaiting_payment'
-          AND EXISTS (SELECT 1 FROM orders o WHERE o.id = ${orderId} AND o.status = 'paid')`,
+    sql`UPDATE invitations i SET status = 'draft', tier = o.tier, guest_limit = o.guest_limit, updated_at = now()
+        FROM orders o
+        WHERE o.id = ${orderId} AND o.status = 'paid' AND i.order_id = o.id AND i.status IN ('awaiting_payment','unpaid')`,
   ]);
   await audit("system", "order.paid", "order", orderId);
+  // Paiement tardif d'une ancienne tentative : la commande n'est plus rattachée à une invitation, l'administration doit le voir.
+  const linked = await q<{ id: string }>`SELECT id FROM invitations WHERE order_id = ${orderId}`;
+  if (!linked[0]) await audit("system", "order.paid_orphan", "order", orderId);
   await sendReceipt(orderId);
 }
 

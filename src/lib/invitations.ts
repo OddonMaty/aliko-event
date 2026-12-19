@@ -7,13 +7,13 @@ import { HttpError } from "./security";
 export interface InvitationRow {
   id: string;
   user_id: string;
-  order_id: string;
+  order_id: string | null;
   slug: string;
   template_id: string;
   category: string;
   tier: Tier;
   guest_limit: number;
-  status: "awaiting_payment" | "draft" | "published" | "suspended" | "archived";
+  status: "unpaid" | "awaiting_payment" | "draft" | "published" | "suspended" | "archived";
   content: unknown;
   event_date: string | null;
   expires_at: Date | null;

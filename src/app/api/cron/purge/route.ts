@@ -51,6 +51,21 @@ export async function GET(req: Request) {
     }
   }
 
+  // Brouillons jamais payés et laissés de côté depuis 30 jours (avec leurs photos).
+  const staleDrafts = await q<{ id: string; user_id: string }>`
+    SELECT id, user_id FROM invitations WHERE status = 'unpaid' AND updated_at < now() - interval '30 days' LIMIT ${BATCH}`;
+  let staleDone = 0;
+  for (const d of staleDrafts) {
+    try {
+      await deletePhotos(d.id);
+      await q`DELETE FROM invitations WHERE id = ${d.id} AND status = 'unpaid'`;
+      await audit(d.user_id, "invitation.draft_purged", "invitation", d.id);
+      staleDone++;
+    } catch (e) {
+      console.error("[purge-draft]", d.id, e);
+    }
+  }
+
   // Compteurs anti-abus périmés.
   await q`DELETE FROM rate_limits WHERE window_start < now() - interval '2 days'`.catch(() => undefined);
   await q`DELETE FROM login_codes WHERE expires_at < now()`.catch(() => undefined);
@@ -59,6 +74,6 @@ export async function GET(req: Request) {
   // Réservations (billets, trajets, chambres) non payées dans le délai.
   const expiredReservations = await expireReservations().catch(() => 0);
 
-  await audit("cron", "cron.purge", undefined, undefined, { purged: done.length, failed: failed.length, expiredReservations });
+  await audit("cron", "cron.purge", undefined, undefined, { purged: done.length, failed: failed.length, expiredReservations, staleDrafts: staleDone });
   return Response.json({ purged: done.length, failed: failed.length, expiredReservations, remaining: expired.length === BATCH });
 }

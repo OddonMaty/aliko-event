@@ -61,7 +61,7 @@ export const POST = handle(async (req) => {
   }
 
   const inv = await getOwnedInvitation(invitationId, user.id);
-  if (inv.status !== "draft" && inv.status !== "published") throw new HttpError(403, t("Téléversement impossible", "Upload failed"));
+  if (inv.status !== "draft" && inv.status !== "published" && inv.status !== "unpaid") throw new HttpError(403, t("Téléversement impossible", "Upload failed"));
 
   if (isMusic && !TIER_INFO[inv.tier].music) throw new HttpError(403, t("La musique d'ambiance est réservée à la formule Premium", "Background music is reserved for the Premium plan"));
 

@@ -25,6 +25,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 const statusOf = (t: T): Record<string, { label: string; variant: "default" | "secondary" | "outline" | "destructive" | "success" }> => ({
+  unpaid: { label: t("Brouillon non payé", "Unpaid draft"), variant: "outline" },
   awaiting_payment: { label: t("Paiement en attente", "Payment pending"), variant: "outline" },
   draft: { label: t("Brouillon", "Draft"), variant: "secondary" },
   published: { label: t("Publiée", "Published"), variant: "success" },

@@ -21,7 +21,7 @@ export const PUT = handle(async (req, ctx) => {
   const { id } = (await ctx.params) as { id: string };
 
   const inv = await getOwnedInvitation(id, user.id);
-  if (inv.status !== "draft" && inv.status !== "published") {
+  if (inv.status !== "draft" && inv.status !== "published" && inv.status !== "unpaid") {
     throw new HttpError(403, inv.status === "awaiting_payment" ? t("Paiement requis avant modification", "Payment required before editing") : t("Cette invitation ne peut pas être modifiée", "This invitation can no longer be edited"));
   }
 

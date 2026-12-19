@@ -13,7 +13,7 @@ export const POST = handle(async (req, ctx) => {
   const { id } = (await ctx.params) as { id: string };
   const inv = await getOwnedInvitation(id, user.id);
 
-  if (inv.status === "awaiting_payment") throw new HttpError(402, t("Paiement requis avant publication", "Payment required before publishing"));
+  if (inv.status === "awaiting_payment" || inv.status === "unpaid") throw new HttpError(402, t("Paiement requis avant publication", "Payment required before publishing"));
   if (inv.status !== "draft" && inv.status !== "published") throw new HttpError(403, t("Publication impossible", "Could not publish"));
 
   const content = parseStoredContent(inv.content);
