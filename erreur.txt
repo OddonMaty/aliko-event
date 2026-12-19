@@ -1,0 +1,98 @@
+Build n°9 — commit 656687e
+
+===== ci-npm.log (fin) =====
+npm warn deprecated inflight@1.0.6: This module is not supported, and leaks memory. Do not use it. Check out lru-cache if you want a good and tested way to coalesce async requests by a key value, which is much more comprehensive and powerful.
+npm warn deprecated rimraf@3.0.2: Rimraf versions prior to v4 are no longer supported
+npm warn deprecated fontfaceobserver@2.3.0: No longer maintained. All modern browsers support the CSS Font Loading API (document.fonts and FontFace); use that instead.
+npm warn deprecated glob@7.2.3: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
+npm warn deprecated glob@7.2.3: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
+npm warn deprecated glob@7.2.3: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
+npm warn deprecated glob@7.2.3: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
+npm warn deprecated glob@13.0.7: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
+
+added 706 packages, and audited 707 packages in 17s
+
+57 packages are looking for funding
+  run `npm fund` for details
+
+26 vulnerabilities (20 moderate, 6 high)
+
+To address issues that do not require attention, run:
+  npm audit fix
+
+To address all issues (including breaking changes), run:
+  npm audit fix --force
+
+Run `npm audit` for details.
+
+===== ci-npm.log (lignes d'erreur) =====
+
+===== ci-prebuild.log (fin) =====
+- Creating native directory (./android)
+✔ Created native directory
+- Updating package.json
+› Using react-native@0.81.4 instead of recommended react-native@0.81.5.
+- Updating package.json
+✔ Updated package.json
+- Running prebuild
+» android: userInterfaceStyle: Install expo-system-ui in your project to enable this feature.
+- Running prebuild
+✔ Finished prebuild
+
+===== ci-prebuild.log (lignes d'erreur) =====
+
+===== ci-gradle.log (fin) =====
+Downloading https://services.gradle.org/distributions/gradle-8.14.3-bin.zip
+.............10%.............20%.............30%.............40%.............50%.............60%.............70%.............80%.............90%..............100%
+
+Welcome to Gradle 8.14.3!
+
+Here are the highlights of this release:
+ - Java 24 support
+ - GraalVM Native Image toolchain selection
+ - Enhancements to test reporting
+ - Build Authoring improvements
+
+For more details see https://docs.gradle.org/8.14.3/release-notes.html
+
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.14.3/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+
+FAILURE: Build failed with an exception.
+
+* Where:
+Settings file '/home/runner/work/aliko-event/aliko-event/mobile/android/settings.gradle' line: 21
+
+* What went wrong:
+Error resolving plugin [id: 'com.facebook.react.settings']
+> Could not resolve all artifacts for configuration 'classpath'.
+   > Could not resolve com.google.code.gson:gson:2.9.1.
+     Required by:
+         unspecified:unspecified:unspecified > org.gradle.toolchains.foojay-resolver-convention:org.gradle.toolchains.foojay-resolver-convention.gradle.plugin:0.5.0 > org.gradle.toolchains:foojay-resolver:0.5.0
+      > Could not resolve com.google.code.gson:gson:2.9.1.
+         > Could not get resource 'https://repo.maven.apache.org/maven2/com/google/code/gson/gson/2.9.1/gson-2.9.1.pom'.
+            > Could not GET 'https://repo.maven.apache.org/maven2/com/google/code/gson/gson/2.9.1/gson-2.9.1.pom'. Received status code 429 from server: Too Many Requests
+      > Could not resolve com.google.code.gson:gson:2.9.1.
+         > Could not get resource 'https://plugins.gradle.org/m2/com/google/code/gson/gson/2.9.1/gson-2.9.1.pom'.
+            > Could not GET 'https://repo.maven.apache.org/maven2/com/google/code/gson/gson/2.9.1/gson-2.9.1.pom'. Received status code 429 from server: Too Many Requests
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights.
+> Get more help at https://help.gradle.org.
+
+BUILD FAILED in 33s
+
+===== ci-gradle.log (lignes d'erreur) =====
+22:* What went wrong:
+23:Error resolving plugin [id: 'com.facebook.react.settings']
+24:> Could not resolve all artifacts for configuration 'classpath'.
+25:   > Could not resolve com.google.code.gson:gson:2.9.1.
+28:      > Could not resolve com.google.code.gson:gson:2.9.1.
+29:         > Could not get resource 'https://repo.maven.apache.org/maven2/com/google/code/gson/gson/2.9.1/gson-2.9.1.pom'.
+30:            > Could not GET 'https://repo.maven.apache.org/maven2/com/google/code/gson/gson/2.9.1/gson-2.9.1.pom'. Received status code 429 from server: Too Many Requests
+31:      > Could not resolve com.google.code.gson:gson:2.9.1.
+32:         > Could not get resource 'https://plugins.gradle.org/m2/com/google/code/gson/gson/2.9.1/gson-2.9.1.pom'.
+33:            > Could not GET 'https://repo.maven.apache.org/maven2/com/google/code/gson/gson/2.9.1/gson-2.9.1.pom'. Received status code 429 from server: Too Many Requests
+41:BUILD FAILED in 33s
