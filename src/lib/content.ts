@@ -140,6 +140,13 @@ export function enforceTierLimits(content: InvitationContent, tier: Tier, lang: 
   }
 }
 
+/** Titres d'exemple d'une catégorie, dans toutes les langues : un client ne doit pas payer avec le texte d'exemple. */
+export function sampleTitles(categoryId: CategoryId): string[] {
+  const c = getCategory(categoryId);
+  if (!c) return [];
+  return [...new Set((["fr", "en", "sw"] as const).map((l) => td(l, c.sample.title)))];
+}
+
 export const RESERVED_SLUGS = new Set([
   "admin", "api", "app", "aide", "contact", "connexion", "inscription", "modeles", "tarifs", "i", "www",
   "tableau-de-bord", "acheter", "cgu", "confidentialite", "remboursement", "cookies", "aliko", "aliko-event", "support", "paiement", "login", "register",

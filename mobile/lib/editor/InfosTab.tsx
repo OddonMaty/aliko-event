@@ -4,7 +4,6 @@ import { F } from "../fonts";
 import { Field } from "../kit";
 import { C, R, themed, useTheme } from "../theme";
 import { PickRow } from "./pickers";
-import { MiniPreview } from "./Preview";
 import { Content, EditData, TFn, toIso } from "./types";
 
 export function InfosTab({ content, set, data, tr, onPreview }: { content: Content; set: (p: Partial<Content>) => void; data: EditData; tr: TFn; onPreview: () => void }) {
@@ -14,14 +13,14 @@ export function InfosTab({ content, set, data, tr, onPreview }: { content: Conte
   return (
     <View style={{ gap: 16 }}>
       <View style={s.previewRow}>
-        <View style={{ width: 96 }}><MiniPreview content={content} category={data.invitation.category} /></View>
         <View style={{ flex: 1, gap: 8, justifyContent: "center" }}>
-          <Text style={s.hint}>{tr("Votre invitation se met à jour pendant que vous écrivez.", "Your invitation updates as you type.")}</Text>
-          <Pressable onPress={onPreview} style={s.seeBtn} accessibilityRole="button"><Text style={s.seeT}>{tr("Voir", "View")}</Text></Pressable>
+          <Text style={s.hint}>{tr("Vos modifications sont enregistrées automatiquement. Ouvrez l'aperçu pour voir l'invitation telle que vos invités la recevront.", "Your changes are saved automatically. Open the preview to see the invitation as your guests will receive it.")}</Text>
+          <Pressable onPress={onPreview} style={s.seeBtn} accessibilityRole="button"><Text style={s.seeT}>{tr("Voir l'aperçu", "View preview")}</Text></Pressable>
         </View>
       </View>
 
-      <Field label={tr("Noms affichés", "Names shown")} value={content.title} onChangeText={(v) => set({ title: v })} maxLength={80} placeholder={tr("Ex. Sarah & David", "e.g. Sarah & David")} />
+      <Field label={tr("Noms affichés", "Names shown")} value={content.title} onChangeText={(v) => set({ title: v })} maxLength={80} placeholder={tr("Ex. Sarah & David", "e.g. Sarah & David")}
+        error={data.sampleTitles.includes(content.title.trim()) ? tr("C'est le titre d'exemple : remplacez-le par vos noms avant de payer.", "This is the sample title: replace it with your names before paying.") : undefined} />
       <Field label={tr("Sous-titre", "Subtitle")} value={content.subtitle} onChangeText={(v) => set({ subtitle: v })} maxLength={120} />
       <View style={{ gap: 4 }}>
         <Field label={tr("Message d'accueil", "Welcome message")} value={content.message} onChangeText={(v) => set({ message: v })} maxLength={600} multiline />

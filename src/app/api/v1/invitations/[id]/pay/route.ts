@@ -3,7 +3,7 @@ import { z } from "zod";
 
 import { requireApiUser } from "@/lib/auth";
 import { getCategory, priceUsdCents, TIER_INFO } from "@/lib/catalog";
-import { enforceTierLimits } from "@/lib/content";
+import { enforceTierLimits, sampleTitles } from "@/lib/content";
 import { getSql, q } from "@/lib/db";
 import { handle, json, readJson } from "@/lib/http";
 import { td } from "@/lib/i18n";
@@ -51,7 +51,9 @@ export const POST = handle(async (req, ctx) => {
   const content = parseStoredContent(inv.content);
   const category = getCategory(inv.category);
   if (!category) throw new HttpError(400, t("Catégorie inconnue", "Unknown category"));
-  if (!content.title || content.title === category.sample.title) throw new HttpError(400, t("Personnalisez le titre avant de payer", "Customize the title before paying"), "incomplete");
+  if (!content.title || sampleTitles(inv.category as never).includes(content.title)) {
+    throw new HttpError(400, t(`Remplacez le titre d'exemple « ${content.title} » par vos noms avant de payer.`, `Replace the sample title "${content.title}" with your own names before paying.`), "incomplete");
+  }
   if (!content.date) throw new HttpError(400, t("Indiquez la date de l'événement", "Enter the event date"), "incomplete");
   if (!content.venueName) throw new HttpError(400, t("Indiquez le lieu de l'événement", "Enter the event venue"), "incomplete");
   if (content.date < todayKinshasa()) throw new HttpError(400, t("La date de l'événement est déjà passée", "The event date has already passed"), "incomplete");

@@ -13,7 +13,7 @@ import { getTemplate } from "@/lib/templates";
 export const metadata: Metadata = { title: "Aperçu", robots: { index: false, follow: false, nocache: true } };
 export const dynamic = "force-dynamic";
 
-// Aperçu de l'invitation pour son propriétaire (ouvert dans l'app via /m/open) : montre le brouillon tel que les invités le verront.
+// Aperçu de l'invitation pour son propriétaire (ouvert dans l'app via /m/open) : exactement ce que verront les invités (même rendu que /i/[slug]), sans le formulaire de réponse.
 export default async function PreviewPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const user = await getCurrentUser();
@@ -25,5 +25,5 @@ export default async function PreviewPage({ params }: { params: Promise<{ id: st
   const settings = await loadCatalog();
   const content = applySections(parseStoredContent(inv.content), settings.sections, settings.drinks.max);
   const lang = content.lang ?? (await getLang());
-  return <InvitationView content={content} template={template} brand={!TIER_INFO[inv.tier].brandingFree} embedded lang={lang} />;
+  return <InvitationView content={content} template={template} brand={!TIER_INFO[inv.tier].brandingFree} lang={lang} />;
 }

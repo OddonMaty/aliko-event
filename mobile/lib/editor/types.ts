@@ -16,6 +16,7 @@ export interface EditData {
     id: string; slug: string; url: string; status: string; templateId: string; templateName: string; category: string; categoryLabel: string;
     tier: TierId; guestLimit: number; eventDate: string | null; content: Content;
   };
+  sampleTitles: string[];
   tiers: TierEdit[];
   guestLimits: number[];
   drinks: { presets: string[]; max: number };

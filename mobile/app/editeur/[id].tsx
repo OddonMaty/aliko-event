@@ -177,6 +177,15 @@ export default function Editeur() {
 
   async function pay() {
     if (busy) return;
+    // Vérifications avant l'envoi : on dit clairement quoi compléter, au bon endroit.
+    const c = content!;
+    const title = c.title.trim();
+    const missing = !title || data!.sampleTitles.includes(title)
+      ? tr(`Remplacez le titre d'exemple « ${title} » par vos noms (onglet Infos).`, `Replace the sample title "${title}" with your names (Info tab).`)
+      : !c.date ? tr("Choisissez la date de l'événement (onglet Infos).", "Choose the event date (Info tab).")
+      : !c.venueName.trim() ? tr("Indiquez le lieu de l'événement (onglet Infos).", "Enter the event venue (Info tab).")
+      : "";
+    if (missing) { go(0); Alert.alert(tr("À compléter avant de payer", "To complete before paying"), missing); return; }
     setBusy(true);
     try {
       if (!(await flushNow())) return;
@@ -188,8 +197,9 @@ export default function Editeur() {
       if (!url) throw new Error(tr("Paiement indisponible"));
       router.push({ pathname: "/paiement", params: { orderId: r.orderId, invitationId: String(id), url } });
     } catch (e) {
-      if (e instanceof ApiError && e.code === "incomplete") { go(0); }
-      Alert.alert(tr("Paiement impossible", "Payment failed"), e instanceof Error ? e.message : "Erreur");
+      const incomplete = e instanceof ApiError && e.code === "incomplete";
+      if (incomplete) go(0);
+      Alert.alert(incomplete ? tr("À compléter avant de payer", "To complete before paying") : tr("Paiement impossible", "Payment failed"), e instanceof Error ? e.message : "Erreur");
     } finally { setBusy(false); }
   }
 
@@ -244,7 +254,7 @@ export default function Editeur() {
         {tab === 3 && (
           <PlanTab
             data={data} content={content} tier={tier} guests={unpaid ? guests : inv.guestLimit} currency={currency} setCurrency={setCurrency}
-            onPlan={choosePlan} slug={slug} setSlug={changeSlug} tr={tr} onFull={openPreview} canChangePlan={unpaid}
+            onPlan={choosePlan} slug={slug} setSlug={changeSlug} tr={tr} onFull={openPreview} canChangePlan={unpaid} refresh={flush}
           />
         )}
       </ScrollView>

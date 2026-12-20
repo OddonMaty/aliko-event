@@ -4,18 +4,18 @@ import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { F } from "../fonts";
 import { Chip } from "../kit";
 import { C, R, themed, useTheme } from "../theme";
-import { MiniPreview } from "./Preview";
+import { LivePreview } from "./Preview";
 import { Content, EditData, money, TFn, TierEdit, TierId } from "./types";
 
-export function PlanTab({ data, content, tier, guests, currency, setCurrency, onPlan, slug, setSlug, tr, onFull, canChangePlan }: {
+export function PlanTab({ data, content, tier, guests, currency, setCurrency, onPlan, slug, setSlug, tr, onFull, canChangePlan, refresh }: {
   data: EditData; content: Content; tier: TierEdit; guests: number; currency: "USD" | "CDF"; setCurrency: (c: "USD" | "CDF") => void;
-  onPlan: (t: TierId, g: number) => void; slug: string; setSlug: (s: string) => void; tr: TFn; onFull: () => void; canChangePlan: boolean;
+  onPlan: (t: TierId, g: number) => void; slug: string; setSlug: (s: string) => void; tr: TFn; onFull: () => void; canChangePlan: boolean; refresh: () => Promise<unknown>;
 }) {
   useTheme();
   const host = data.invitation.url.replace(/\/i\/[^/]*$/, "/i/");
   return (
     <View style={{ gap: 18 }}>
-      <MiniPreview content={content} category={data.invitation.category} />
+      <LivePreview id={data.invitation.id} refresh={refresh} tr={tr} />
       <Pressable onPress={onFull} style={s.full} accessibilityRole="button">
         <Ionicons name="expand-outline" size={18} color={C.primary} />
         <Text style={s.fullT}>{tr("Ouvrir en plein écran", "Open full screen")}</Text>

@@ -1,4 +1,5 @@
 import { requireApiUser } from "@/lib/auth";
+import { sampleTitles } from "@/lib/content";
 import { getCategory, priceUsdCents, TIERS, TIER_INFO } from "@/lib/catalog";
 import { handle, json } from "@/lib/http";
 import { td } from "@/lib/i18n";
@@ -57,6 +58,7 @@ export const GET = handle(async (_req, ctx) => {
       eventDate: inv.event_date,
       content: parseStoredContent(inv.content),
     },
+    sampleTitles: sampleTitles(inv.category as never),
     tiers,
     guestLimits: settings.guestLimits,
     drinks: { presets: settings.drinks.presets, max: settings.drinks.max },

@@ -1,39 +1,81 @@
-// Aperçu simplifié de l'invitation (vignette). L'aperçu fidèle s'ouvre en plein écran (page du serveur).
-import { Image, StyleSheet, Text, View } from "react-native";
+// Aperçu de l'invitation : le vrai rendu du serveur (même page que celle des invités, avec le design du modèle choisi),
+// affiché dans un cadre de téléphone. Rien n'est redessiné dans l'app, donc aucun écart avec le résultat final.
+import { Ionicons } from "@expo/vector-icons";
+import { useEffect, useState } from "react";
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
+import { WebView } from "react-native-webview";
 
-import { API_URL } from "../api";
-import { F, H } from "../fonts";
+import { API_URL, webUrl } from "../api";
+import { F } from "../fonts";
 import { C, R, themed, useTheme } from "../theme";
-import { fmtDate } from "../ui";
-import { Content, isSamplePhoto } from "./types";
+import { isSamplePhoto, TFn } from "./types";
 
 export const photoUri = (u: string, category: string) =>
   isSamplePhoto(u) ? `${API_URL}/api/sample/${category}?w=700` : u;
 
-export function MiniPreview({ content, category, place }: { content: Content; category: string; place?: string }) {
+// Fixe la largeur : aucun défilement latéral dans le cadre.
+const VIEWPORT = `(function(){var m=document.querySelector('meta[name=viewport]');if(!m){m=document.createElement('meta');m.name='viewport';document.head.appendChild(m)}m.content='width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no';})();true;`;
+
+export function LivePreview({ id, refresh, tr }: { id: string; refresh: () => Promise<unknown>; tr: TFn }) {
   useTheme();
-  const cover = content.photos[0] ? photoUri(content.photos[0], category) : `${API_URL}/api/sample/${category}?w=700`;
+  const [url, setUrl] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [n, setN] = useState(0);
+
+  useEffect(() => {
+    let alive = true;
+    setUrl(null);
+    setFailed(false);
+    (async () => {
+      try {
+        await refresh(); // enregistre d'abord les dernières modifications
+        const u = await webUrl(`/m/apercu/${id}`);
+        if (alive) setUrl(u);
+      } catch {
+        if (alive) setFailed(true);
+      }
+    })();
+    return () => { alive = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id, n]);
+
   return (
-    <View style={s.card}>
-      <Image source={{ uri: cover }} style={s.img} resizeMode="cover" />
-      <View style={s.shade} />
-      <View style={s.text}>
-        {!!content.eyebrow && <Text style={s.eyebrow} numberOfLines={1}>{content.eyebrow}</Text>}
-        <Text style={s.title} numberOfLines={2}>{content.title || "…"}</Text>
-        {!!content.subtitle && <Text style={s.sub} numberOfLines={1}>{content.subtitle}</Text>}
-        <Text style={s.sub} numberOfLines={1}>{[content.date ? fmtDate(content.date) : "", content.time].filter(Boolean).join(" · ")}</Text>
-        {!!(content.venueName || place) && <Text style={s.sub} numberOfLines={1}>{content.venueName || place}</Text>}
+    <View style={{ gap: 10 }}>
+      <View style={s.frame}>
+        {url ? (
+          <WebView
+            source={{ uri: url }}
+            sharedCookiesEnabled
+            setSupportMultipleWindows={false}
+            nestedScrollEnabled
+            bounces={false}
+            overScrollMode="never"
+            showsHorizontalScrollIndicator={false}
+            injectedJavaScriptBeforeContentLoaded={VIEWPORT}
+            style={{ backgroundColor: "transparent" }}
+            onError={() => setFailed(true)}
+          />
+        ) : failed ? (
+          <View style={s.center}>
+            <Ionicons name="cloud-offline-outline" size={26} color={C.muted} />
+            <Text style={s.msg}>{tr("Aperçu indisponible. Vérifiez la connexion.", "Preview unavailable. Check your connection.")}</Text>
+          </View>
+        ) : (
+          <View style={s.center}><ActivityIndicator color={C.primary} /></View>
+        )}
       </View>
+      <Pressable onPress={() => setN((v) => v + 1)} style={s.reload} accessibilityRole="button">
+        <Ionicons name="refresh" size={16} color={C.primary} />
+        <Text style={s.reloadT}>{tr("Actualiser l'aperçu", "Refresh preview")}</Text>
+      </Pressable>
     </View>
   );
 }
 
 const s = themed(() => StyleSheet.create({
-  card: { borderRadius: R.card, overflow: "hidden", backgroundColor: "#0E2A20", aspectRatio: 4 / 5, width: "100%" },
-  img: { ...StyleSheet.absoluteFillObject, width: "100%", height: "100%" },
-  shade: { ...StyleSheet.absoluteFillObject, backgroundColor: "rgba(0,0,0,0.42)" },
-  text: { position: "absolute", left: 16, right: 16, bottom: 18, gap: 4, alignItems: "center" },
-  eyebrow: { color: "#B6E8D2", fontFamily: F.medium, fontSize: 12, textAlign: "center" },
-  title: { color: "#FFFFFF", fontFamily: H.extrabold, fontSize: 26, lineHeight: 32, textAlign: "center" },
-  sub: { color: "#FFFFFF", fontFamily: F.regular, fontSize: 13, textAlign: "center", opacity: 0.92 },
+  frame: { height: 560, borderRadius: R.card, overflow: "hidden", borderWidth: 1, borderColor: C.border, backgroundColor: C.card },
+  center: { flex: 1, alignItems: "center", justifyContent: "center", gap: 8, padding: 24 },
+  msg: { color: C.muted, fontFamily: F.regular, fontSize: 13, textAlign: "center" },
+  reload: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, paddingVertical: 6 },
+  reloadT: { color: C.primary, fontFamily: F.medium, fontSize: 13 },
 }));
