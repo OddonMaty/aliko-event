@@ -52,7 +52,8 @@ export interface Invitation {
   id: string; slug: string; url: string; category: string; tier: string; status: string;
   title: string; date: string | null; guestLimit: number; guestCount: number; rsvpCount: number; photo: string | null;
 }
-export interface Guest { id: string; name: string; partyType: string; attendance: string | null; checkedIn: boolean; link: string }
+export interface Guest { id: string; name: string; partyType: string; attendance: string | null; partySize: number | null; checkedIn: boolean; link: string }
+export interface GuestbookMsg { id: string; name: string; message: string; hidden: boolean; created_at: string }
 export interface Rsvp { id: string; name: string; phone: string | null; attendance: string; party_size: number; drink: string | null; message: string | null; created_at: string }
 
 export const STATUS_LABEL: Record<string, string> = {

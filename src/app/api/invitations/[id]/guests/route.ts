@@ -14,7 +14,11 @@ const schemaFor = (t: (fr: string, en: string) => string) =>
     partyType: z.enum(["single", "couple"]).default("single"),
   });
 
-const patchSchema = z.object({ guestId: z.string(), partyType: z.enum(["single", "couple"]) });
+const patchSchema = z.object({
+  guestId: z.string(),
+  partyType: z.enum(["single", "couple"]).optional(),
+  name: z.string().trim().min(2).max(80).optional(),
+});
 
 // Ajout d'invités nommés (un lien personnel + un pass QR chacun).
 export const POST = handle(async (req, ctx) => {
@@ -63,7 +67,7 @@ export const DELETE = handle(async (req, ctx) => {
   return json({ ok: true });
 });
 
-// Change le type d'un invité (seul(e) / en couple).
+// Modifie un invité : son type (seul(e) / en couple) et/ou son nom.
 export const PATCH = handle(async (req, ctx) => {
   assertSameOrigin(req);
   const t = await getT();
@@ -72,6 +76,10 @@ export const PATCH = handle(async (req, ctx) => {
   const inv = await getOwnedInvitation(id, user.id);
   const body = patchSchema.parse(await readJson(req));
   if (!isUuid(body.guestId)) throw new HttpError(400, t("Invité invalide", "Invalid guest"));
-  await q`UPDATE guests SET party_type = ${body.partyType} WHERE id = ${body.guestId} AND invitation_id = ${inv.id}`;
+  if (body.partyType === undefined && body.name === undefined) throw new HttpError(400, t("Rien à modifier", "Nothing to update"));
+  const name = body.name?.replace(/\s+/g, " ").trim();
+  await q`
+    UPDATE guests SET party_type = COALESCE(${body.partyType ?? null}, party_type), name = COALESCE(${name ?? null}, name)
+    WHERE id = ${body.guestId} AND invitation_id = ${inv.id}`;
   return json({ ok: true });
 });
