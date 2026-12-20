@@ -29,6 +29,7 @@ export const GET = handle(async (_req, ctx) => {
       id: inv.id, slug: inv.slug, url: `${base}/i/${inv.slug}`, status: inv.status, tier: inv.tier, category: inv.category,
       guestLimit: inv.guest_limit, title: c.title, subtitle: c.subtitle, date: inv.event_date,
       rsvpEnabled: c.rsvpEnabled, guestbookEnabled: c.guestbookEnabled,
+      expiresAt: inv.expires_at ? new Date(inv.expires_at).toISOString() : null,
     },
     guests: guests.map((g) => ({
       id: g.id, name: g.name, partyType: g.party_type, attendance: g.attendance, partySize: g.party_size, checkedIn: g.checked_in,

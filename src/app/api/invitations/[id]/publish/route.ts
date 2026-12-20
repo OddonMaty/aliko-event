@@ -4,6 +4,7 @@ import { q } from "@/lib/db";
 import { handle, json } from "@/lib/http";
 import { getT } from "@/lib/i18n-server";
 import { expiryFromEventDate, getOwnedInvitation, parseStoredContent, todayKinshasa } from "@/lib/invitations";
+import { loadCatalog } from "@/lib/settings";
 import { assertSameOrigin, audit, HttpError } from "@/lib/security";
 
 export const POST = handle(async (req, ctx) => {
@@ -24,9 +25,10 @@ export const POST = handle(async (req, ctx) => {
 
   if (content.date < todayKinshasa()) throw new HttpError(400, t("La date de l'événement est déjà passée", "The event date has already passed"));
 
+  const grace = (await loadCatalog()).retention.graceDays;
   await q`
     UPDATE invitations SET status = 'published', published_at = COALESCE(published_at, now()),
-      event_date = ${content.date}::date, expires_at = ${expiryFromEventDate(content.date)}::timestamptz, updated_at = now()
+      event_date = ${content.date}::date, expires_at = ${expiryFromEventDate(content.date, grace)}::timestamptz, updated_at = now()
     WHERE id = ${inv.id} AND user_id = ${user.id}`;
   await audit(user.id, "invitation.published", "invitation", inv.id);
   return json({ ok: true, slug: inv.slug });

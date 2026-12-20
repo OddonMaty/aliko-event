@@ -63,7 +63,7 @@ export const PUT = handle(async (req, ctx) => {
   }
   // Une invitation en ligne doit garder une date : sans elle, son lien n'expirerait jamais.
   if (inv.status === "published" && !content.date) throw new HttpError(400, t("La date de l'événement est obligatoire pour une invitation publiée", "The event date is required for a published invitation"));
-  const expires = content.date ? expiryFromEventDate(content.date) : null;
+  const expires = content.date ? expiryFromEventDate(content.date, settings.retention.graceDays) : null;
   try {
     await q`
       UPDATE invitations SET

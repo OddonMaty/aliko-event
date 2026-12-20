@@ -159,6 +159,9 @@ export async function updateSettings(fd: FormData) {
     next.sections.guestbook = fd.get("guestbook") === "on";
     next.sections.map = fd.get("map") === "on";
     next.sections.drinks = fd.get("drinks") === "on";
+    const grace = num(fd.get("grace"));
+    if (!Number.isFinite(grace) || grace < 0 || grace > 60) throw new Error(t("Délai invalide (0 à 60 jours)", "Invalid delay (0 to 60 days)"));
+    next.retention = { graceDays: Math.round(grace) };
   } else if (section === "billetterie") {
     const pct = Number(String(fd.get("percent") ?? "").replace(",", "."));
     const fixed = cents(fd.get("fixed"));

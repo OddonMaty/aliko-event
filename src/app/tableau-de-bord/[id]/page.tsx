@@ -56,7 +56,7 @@ export default async function EditorPage({ params, searchParams }: { params: Pro
   const messages: MessageItem[] = messageRows.map((m) => ({ ...m, created_at: new Date(m.created_at).toISOString() }));
 
   const content = applySections(parseStoredContent(inv.content), settings.sections, settings.drinks.max);
-  const lastDay = content.date ? lastOnlineDay(content.date) : null;
+  const lastDay = content.date ? lastOnlineDay(content.date, settings.retention.graceDays) : null;
 
   return (
     <>

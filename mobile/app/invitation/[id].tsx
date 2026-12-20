@@ -13,10 +13,11 @@ import { F, H } from "../../lib/fonts";
 import { AddGuestsSheet, GuestSheet, PartyType } from "../../lib/guests/Sheets";
 import { useI18n } from "../../lib/i18n";
 import { Button } from "../../lib/kit";
+import { fmtDate } from "../../lib/ui";
 import { C, R, themed, useTheme } from "../../lib/theme";
 
 interface Detail {
-  invitation: { id: string; slug: string; url: string; status: string; title: string; subtitle: string; date: string | null; guestLimit: number; tier: string; rsvpEnabled: boolean; guestbookEnabled: boolean };
+  invitation: { id: string; slug: string; url: string; status: string; title: string; subtitle: string; date: string | null; guestLimit: number; tier: string; rsvpEnabled: boolean; guestbookEnabled: boolean; expiresAt: string | null };
   guests: Guest[];
   rsvps: Rsvp[];
   guestbook: GuestbookMsg[];
@@ -94,6 +95,8 @@ export default function InvitesEtReponses() {
   const published = inv.status === "published";
   const editable = inv.status === "draft" || published;
   const left = Math.max(0, inv.guestLimit - d.guests.length);
+  // expiresAt = minuit (Kinshasa) qui suit le dernier jour en ligne : on affiche ce dernier jour.
+  const lastDay = inv.expiresAt ? new Date(new Date(inv.expiresAt).getTime() - 60_000 + 3_600_000).toISOString().slice(0, 10) : null;
 
   async function copy(text: string, done: string) {
     await Clipboard.setStringAsync(text);
@@ -152,6 +155,29 @@ export default function InvitesEtReponses() {
         },
       },
     ]);
+  }
+
+  function removeInvitation() {
+    const paid = inv.status !== "unpaid" && inv.status !== "awaiting_payment";
+    Alert.alert(
+      tr("Supprimer cette invitation ?", "Delete this invitation?"),
+      paid
+        ? tr("L'invitation, ses invités, leurs réponses, les mots doux et les photos seront supprimés définitivement. Si vous avez déjà payé, l'équipe Aliko examinera votre demande de remboursement.", "The invitation, its guests, replies, messages and photos will be permanently deleted. If you already paid, the Aliko team will review your refund request.")
+        : tr("Elle sera effacée définitivement.", "It will be permanently deleted."),
+      [
+        { text: tr("Annuler", "Cancel"), style: "cancel" },
+        {
+          text: tr("Supprimer", "Delete"), style: "destructive", onPress: async () => {
+            try {
+              await api(`/api/v1/invitations/${id}`, { method: "DELETE" });
+              router.replace("/mes-invitations");
+            } catch (e) {
+              Alert.alert(tr("Suppression impossible", "Could not delete"), e instanceof Error ? e.message : "Erreur");
+            }
+          },
+        },
+      ],
+    );
   }
 
   function hideMessage(m: GuestbookMsg) {
@@ -319,6 +345,20 @@ export default function InvitesEtReponses() {
             ))}
           </View>
         )}
+
+        <View style={s.danger}>
+          {!!lastDay && (
+            <Text style={s.sub}>
+              {tr(`Cette invitation reste en ligne jusqu'au ${fmtDate(lastDay)}, puis elle est supprimée automatiquement avec ses invités, leurs réponses et ses photos.`, `This invitation stays online until ${fmtDate(lastDay)}, then it is deleted automatically with its guests, replies and photos.`)}
+            </Text>
+          )}
+          {inv.status !== "suspended" && (
+            <Pressable onPress={removeInvitation} accessibilityRole="button" style={s.del}>
+              <Ionicons name="trash-outline" size={18} color={C.bad} />
+              <Text style={{ color: C.bad, fontFamily: F.bold, fontSize: 14 }}>{tr("Supprimer l'invitation", "Delete the invitation")}</Text>
+            </Pressable>
+          )}
+        </View>
       </ScrollView>
 
       <View style={[s.bar, { paddingBottom: insets.bottom + 12 }]}>
@@ -439,5 +479,7 @@ const s = themed(() => StyleSheet.create({
   empty: { alignItems: "center", gap: 8, paddingVertical: 28, paddingHorizontal: 20 },
   emptyIcon: { width: 56, height: 56, borderRadius: 28, backgroundColor: C.card2, alignItems: "center", justifyContent: "center" },
   emptyT: { color: C.text, fontFamily: H.bold, fontSize: 16 },
+  danger: { gap: 6, marginTop: 8, paddingTop: 16, borderTopWidth: 1, borderTopColor: C.border },
+  del: { minHeight: 48, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, borderRadius: R.btn, borderWidth: 1, borderColor: C.bad },
   bar: { flexDirection: "row", gap: 10, paddingHorizontal: 16, paddingTop: 10, backgroundColor: C.card, borderTopWidth: 1, borderTopColor: C.border },
 }));

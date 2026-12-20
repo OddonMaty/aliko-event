@@ -14,6 +14,7 @@ import { getCategory, TIER_INFO, type Tier } from "@/lib/catalog";
 import { q } from "@/lib/db";
 import { getT } from "@/lib/i18n-server";
 import { td, type T } from "@/lib/i18n";
+import { getSettings } from "@/lib/settings";
 import { lastOnlineDay, parseStoredContent } from "@/lib/invitations";
 import { getTemplate } from "@/lib/templates";
 import { formatDateFr } from "@/lib/utils";
@@ -35,6 +36,7 @@ const statusOf = (t: T): Record<string, { label: string; variant: "default" | "s
 
 export default async function DashboardPage() {
   const t = await getT();
+  const grace = (await getSettings()).retention.graceDays;
   const STATUS = statusOf(t);
   const user = await requireUser("/tableau-de-bord");
   const rows = await q<{
@@ -106,7 +108,7 @@ export default async function DashboardPage() {
                       {r.status !== "awaiting_payment" && (
                         <p className="text-muted-foreground text-xs">
                           {r.rsvp_count} {t("réponse(s)", "RSVP(s)")}
-                          {content.date && lastOnlineDay(content.date) ? ` · ${t("en ligne jusqu'au", "online until")} ${formatDateFr(lastOnlineDay(content.date)!, "long", t.lang)}` : ""}
+                          {content.date && lastOnlineDay(content.date, grace) ? ` · ${t("en ligne jusqu'au", "online until")} ${formatDateFr(lastOnlineDay(content.date, grace)!, "long", t.lang)}` : ""}
                         </p>
                       )}
                     </div>

@@ -3,6 +3,7 @@ import Link from "next/link";
 
 import { ContactLine, LegalPage, LegalSection } from "@/components/legal-page";
 import { getT } from "@/lib/i18n-server";
+import { getSettings } from "@/lib/settings";
 import { COMPANY_ADDRESS, COMPANY_NAME } from "@/lib/legal";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -12,6 +13,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function CguPage() {
   const t = await getT();
+  const grace = (await getSettings()).retention.graceDays;
   return (
     <LegalPage
       current="/cgu"
@@ -65,8 +67,8 @@ export default async function CguPage() {
         <ul>
           <li>
             {t(
-              "Votre invitation reste en ligne jusqu'à la fin du jour de l'événement (minuit, heure de Kinshasa). Elle est ensuite supprimée automatiquement, avec ses invités, leurs réponses, les mots doux et les photos. Téléchargez la liste de vos invités avant cette date si vous voulez la garder.",
-              "Your invitation stays online until the end of the day of the event (midnight, Kinshasa time). It is then deleted automatically, along with its guests, their replies, the messages and the photos. Download your guest list before that date if you want to keep it.",
+              `Votre invitation reste en ligne jusqu'à la fin du jour de l'événement${grace > 0 ? `, plus ${grace} jour${grace > 1 ? "s" : ""}` : ""} (minuit, heure de Kinshasa). Elle est ensuite supprimée automatiquement, avec ses invités, leurs réponses, les mots doux et les photos. Téléchargez la liste de vos invités avant cette date si vous voulez la garder.`,
+              `Your invitation stays online until the end of the day of the event${grace > 0 ? `, plus ${grace} day${grace > 1 ? "s" : ""}` : ""} (midnight, Kinshasa time). It is then deleted automatically, along with its guests, their replies, the messages and the photos. Download your guest list before that date if you want to keep it.`,
             )}
           </li>
           <li>{t("Vous pouvez modifier votre invitation autant que vous le souhaitez pendant cette période. Le lien ne change pas.", "You can edit your invitation as often as you like during this period. The link does not change.")}</li>

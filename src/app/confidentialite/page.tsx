@@ -3,6 +3,7 @@ import Link from "next/link";
 
 import { ContactLine, LegalPage, LegalSection } from "@/components/legal-page";
 import { getT } from "@/lib/i18n-server";
+import { getSettings } from "@/lib/settings";
 import { COMPANY_ADDRESS, COMPANY_NAME } from "@/lib/legal";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -12,6 +13,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function PrivacyPage() {
   const t = await getT();
+  const grace = (await getSettings()).retention.graceDays;
   return (
     <LegalPage
       current="/confidentialite"
@@ -129,7 +131,7 @@ export default async function PrivacyPage() {
         <ul>
           <li>{t("Votre compte : tant qu'il est actif, ou jusqu'à votre demande de suppression.", "Your account: as long as it is active, or until you ask for it to be deleted.")}</li>
           <li>{t("Vos commandes : pendant la durée exigée par nos obligations comptables.", "Your orders: for the period required by our accounting obligations.")}</li>
-          <li>{t("Votre invitation, vos invités, leurs réponses, les mots doux et les photos : supprimés automatiquement à la fin du jour de l'événement (minuit, heure de Kinshasa), et plus tôt sur simple demande. Cette suppression est définitive.", "Your invitation, guests, their replies, messages and photos: deleted automatically at the end of the day of the event (midnight, Kinshasa time), and earlier on simple request. This deletion is permanent.")}</li>
+          <li>{t(`Votre invitation, vos invités, leurs réponses, les mots doux et les photos : supprimés automatiquement à la fin du jour de l'événement${grace > 0 ? `, plus ${grace} jour${grace > 1 ? "s" : ""}` : ""} (minuit, heure de Kinshasa), et plus tôt sur simple demande. Cette suppression est définitive.`, `Your invitation, guests, their replies, messages and photos: deleted automatically at the end of the day of the event${grace > 0 ? `, plus ${grace} day${grace > 1 ? "s" : ""}` : ""} (midnight, Kinshasa time), and earlier on simple request. This deletion is permanent.`)}</li>
         </ul>
       </LegalSection>
 

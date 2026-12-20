@@ -94,6 +94,10 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
                 <p className="text-muted-foreground text-xs">{t("50 est toujours proposé : c'est la base du tarif. Maximum 8 paliers, de 10 à 5000.", "50 is always offered: it is the pricing base. Maximum 8 tiers, from 10 to 5000.")}</p>
               </div>
             </div>
+            <div className="mt-4 max-w-xs">
+              <Num name="grace" label={t("Suppression automatique : jours après l'événement (0 à 60)", "Automatic deletion: days after the event (0 to 60)")} defaultValue={s.retention.graceDays} min={0} max={60} />
+              <p className="text-muted-foreground mt-1.5 text-xs">{t("L'invitation, ses invités, réponses, mots doux et photos restent en ligne ce nombre de jours après le jour de l'événement, puis sont supprimés. S'applique aux invitations créées ou enregistrées après le changement.", "The invitation, its guests, replies, messages and photos stay online this many days after the event day, then are deleted. Applies to invitations created or saved after the change.")}</p>
+            </div>
             <p className="text-muted-foreground mt-3 text-xs"><strong>{t("Où ça s'applique :", "Where this applies:")}</strong> {t("boutique, page Modèles, accueil, paiement des nouvelles commandes. Les commandes déjà payées gardent leur prix.", "shop, Templates page, home page, payment of new orders. Orders already paid keep their price.")}</p>
             <Save section="prix" text={save} />
           </Panel>
