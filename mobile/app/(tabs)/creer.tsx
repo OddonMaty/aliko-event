@@ -50,6 +50,10 @@ export default function Creer() {
             <Ionicons name="add" size={20} color={C.primary} />
             <Text style={s.secondaryT}>{t("Créer un événement")}</Text>
           </Pressable>
+          <Pressable onPress={() => router.push("/scanner")} style={s.secondary} accessibilityRole="button">
+            <Ionicons name="qr-code-outline" size={20} color={C.primary} />
+            <Text style={s.secondaryT}>{t("Contrôler les entrées")}</Text>
+          </Pressable>
         </View>
 
         <View style={s.head}>
