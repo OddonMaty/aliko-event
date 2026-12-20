@@ -17,14 +17,14 @@ export async function SiteFooter() {
   ];
   return (
     <footer className="bg-secondary border-t">
-      <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-5 px-4 py-8 md:flex-row md:px-6">
+      <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-5 px-4 py-8 text-center md:flex-row md:text-left md:px-6">
         <div className="flex flex-col items-center gap-3 md:flex-row md:gap-6">
           <Brand />
           <span className="text-muted-foreground text-sm">© {new Date().getFullYear()} Aliko Event. {t("Tous droits réservés.", "All rights reserved.")}</span>
         </div>
-        <nav aria-label={t("Informations légales", "Legal information")} className="text-muted-foreground flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm">
+        <nav aria-label={t("Informations légales", "Legal information")} className="text-muted-foreground grid grid-cols-2 gap-x-6 gap-y-1 text-sm sm:flex sm:flex-wrap sm:justify-center sm:gap-y-2">
           {links.map((l) => (
-            <Link key={l.href} href={l.href} className="hover:text-primary transition-colors">
+            <Link key={l.href} href={l.href} className="hover:text-primary flex min-h-10 items-center justify-center transition-colors sm:min-h-0">
               {l.label}
             </Link>
           ))}

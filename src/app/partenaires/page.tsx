@@ -67,16 +67,16 @@ export default async function PartnersPage() {
     <>
       <SiteHeader />
       <main>
-        <section className="mx-auto max-w-4xl px-4 pt-12 pb-8 md:px-6 md:pt-20">
-          <h1 className="mb-4 text-3xl font-extrabold tracking-tight md:text-5xl">{t("Devenez partenaire", "Become a partner")}</h1>
-          <p className="text-muted-foreground max-w-2xl text-lg leading-relaxed">
+        <section className="mx-auto max-w-4xl px-4 pt-8 pb-6 md:px-6 md:pt-20 md:pb-8">
+          <h1 className="mb-3 text-[1.75rem] leading-tight sm:text-3xl font-extrabold tracking-tight md:text-5xl">{t("Devenez partenaire", "Become a partner")}</h1>
+          <p className="text-muted-foreground max-w-2xl text-base leading-relaxed md:text-lg">
             {t("Aliko Event met votre activité devant des voyageurs et des participants qui réservent et paient depuis leur téléphone.", "Aliko Event puts your business in front of travelers and attendees who book and pay from their phone.")}
           </p>
         </section>
 
-        <section className="mx-auto grid max-w-6xl gap-6 px-4 py-8 md:grid-cols-3 md:px-6">
+        <section className="mx-auto grid max-w-6xl gap-4 px-4 py-4 md:grid-cols-3 md:gap-6 md:px-6 md:py-8">
           {kinds.map((k) => (
-            <div key={k.subject} className="bg-card flex flex-col justify-between rounded-2xl border p-7">
+            <div key={k.subject} className="bg-card flex flex-col justify-between rounded-2xl border p-5 md:p-7">
               <div>
                 <div className="bg-primary/10 text-primary mb-5 flex size-12 items-center justify-center rounded-xl">
                   <k.icon className="size-6" aria-hidden />
@@ -87,18 +87,18 @@ export default async function PartnersPage() {
                   {k.points.map((p, i) => <li key={i}>{p}</li>)}
                 </ul>
               </div>
-              <Link href={`/contact?sujet=${k.subject}`} className="text-primary mt-6 border-t pt-4 text-sm font-medium">
+              <Link href={`/contact?sujet=${k.subject}`} className="text-primary mt-5 flex min-h-11 items-center border-t pt-3 text-sm font-medium md:mt-6">
                 {t("Nous écrire", "Write to us")}
               </Link>
             </div>
           ))}
         </section>
 
-        <section className="mx-auto max-w-4xl px-4 py-12 md:px-6">
-          <h2 className="mb-6 text-2xl font-bold md:text-3xl">{t("Comment ça marche", "How it works")}</h2>
+        <section className="mx-auto max-w-4xl px-4 py-8 md:px-6 md:py-12">
+          <h2 className="mb-5 text-xl font-bold sm:text-2xl md:mb-6 md:text-3xl">{t("Comment ça marche", "How it works")}</h2>
           <ol className="space-y-4">
             {steps.map((s, i) => (
-              <li key={i} className="flex gap-4">
+              <li key={i} className="flex gap-3 sm:gap-4">
                 <span className="bg-primary text-primary-foreground flex size-8 shrink-0 items-center justify-center rounded-full text-sm font-bold" aria-hidden>{i + 1}</span>
                 <span className="pt-1 leading-relaxed">{s}</span>
               </li>
@@ -109,13 +109,13 @@ export default async function PartnersPage() {
           </p>
         </section>
 
-        <section className="mx-auto max-w-4xl px-4 pb-20 md:px-6">
-          <div className="bg-primary text-primary-foreground flex flex-col items-start justify-between gap-5 rounded-3xl p-8 md:flex-row md:items-center md:p-10">
+        <section className="mx-auto max-w-4xl px-4 pt-4 pb-14 md:px-6 md:pb-20">
+          <div className="bg-primary text-primary-foreground flex flex-col items-start justify-between gap-5 rounded-3xl p-6 sm:p-8 md:flex-row md:items-center md:p-10">
             <div>
               <h2 className="mb-1 text-2xl font-bold">{t("Parlons de votre activité", "Let's talk about your business")}</h2>
               <p className="text-white/90">{t("Un message suffit pour commencer.", "One message is enough to get started.")}</p>
             </div>
-            <Link href="/contact?sujet=hotel" className="text-primary rounded-xl bg-white px-6 py-3.5 text-sm font-semibold shadow-md">
+            <Link href="/contact?sujet=hotel" className="text-primary w-full rounded-xl bg-white px-6 py-3.5 text-center text-sm font-semibold shadow-md sm:w-auto">
               {t("Devenir partenaire", "Become a partner")}
             </Link>
           </div>

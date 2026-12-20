@@ -14,15 +14,15 @@ export default async function DownloadApp() {
   return (
     <>
       <SiteHeader />
-      <main className="mx-auto max-w-2xl space-y-8 px-4 py-12">
+      <main className="mx-auto max-w-2xl space-y-6 px-4 py-8 md:space-y-8 md:py-16">
         <div className="space-y-2">
-          <h1 className="text-3xl font-semibold">{t("L'application Aliko Event", "The Aliko Event app")}</h1>
+          <h1 className="text-[1.75rem] leading-tight font-extrabold tracking-tight sm:text-3xl">{t("L'application Aliko Event", "The Aliko Event app")}</h1>
           <p className="text-muted-foreground">{t("Vos invitations, vos billets d'événements, vos hôtels et vos trajets, dans une seule application.", "Your invitations, event tickets, hotels and trips, in a single app.")}</p>
         </div>
 
-        <section className="bg-card space-y-4 rounded-xl border p-5">
+        <section className="bg-card space-y-4 rounded-2xl border p-5">
           <div className="flex items-center gap-2 font-semibold"><Smartphone className="size-5" /> Android</div>
-          <a href={APK_URL} className="bg-primary text-primary-foreground inline-flex h-11 items-center gap-2 rounded-md px-5 text-sm font-medium">
+          <a href={APK_URL} className="bg-primary text-primary-foreground inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl px-5 text-sm font-semibold sm:w-auto">
             <Download className="size-4" /> {t("Télécharger l'application (.apk)", "Download the app (.apk)")}
           </a>
           <ol className="text-muted-foreground list-decimal space-y-1.5 pl-5 text-sm">
@@ -34,7 +34,7 @@ export default async function DownloadApp() {
           <p className="text-muted-foreground text-xs">{t("Version de test : le téléphone peut afficher un avertissement de sécurité, c'est normal pour une application installée hors du Play Store.", "Test version: your phone may show a security warning, which is normal for an app installed outside the Play Store.")}</p>
         </section>
 
-        <section className="bg-card space-y-2 rounded-xl border p-5">
+        <section className="bg-card space-y-2 rounded-2xl border p-5">
           <div className="flex items-center gap-2 font-semibold"><Smartphone className="size-5" /> iPhone</div>
           <p className="text-muted-foreground text-sm">{t("La version iPhone arrive plus tard, après la publication sur l'App Store.", "The iPhone version is coming later, once the app is published on the App Store.")}</p>
         </section>

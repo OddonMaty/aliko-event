@@ -2,7 +2,7 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* Thème Aliko Event v3 — vert #0B6E4F, or #D4AF37, fond crème (clair par défaut) */
+/* Thème Aliko Event v3 — une seule couleur de marque : le vert #0B6E4F (fond crème, clair par défaut) */
 :root {
   --background: #fcf9f5;
   --foreground: #1c1c1a;
@@ -16,7 +16,7 @@
   --secondary-foreground: #1c1c1a;
   --muted: #f0edea;
   --muted-foreground: #5b655f;
-  --accent: #f3ebd7;
+  --accent: #e6f2ee;
   --accent-foreground: #1c1c1a;
   --destructive: #ba1a1a;
   --border: #e0dcd5;
@@ -33,18 +33,18 @@
   --card-foreground: #f5f0e6;
   --popover: #141311;
   --popover-foreground: #f5f0e6;
-  --primary: #d4af37;
+  --primary: #3dbe90;
   --primary-foreground: #0b0b0a;
   --secondary: #1c1a17;
   --secondary-foreground: #f5f0e6;
   --muted: #1c1a17;
   --muted-foreground: #a39a8a;
-  --accent: #2a2415;
+  --accent: #16302a;
   --accent-foreground: #f5f0e6;
   --destructive: #f97066;
   --border: #2a2720;
   --input: #2a2720;
-  --ring: #d4af37;
+  --ring: #3dbe90;
   --success: #4ade80;
 }
 

@@ -24,9 +24,9 @@ export default async function ContactPage({ searchParams }: { searchParams: Prom
   return (
     <>
       <SiteHeader />
-      <main className="mx-auto max-w-3xl px-4 py-12 md:px-6 md:py-20">
-        <h1 className="mb-3 text-3xl font-extrabold tracking-tight md:text-5xl">{t("Contact", "Contact")}</h1>
-        <p className="text-muted-foreground mb-8 max-w-xl text-lg leading-relaxed">
+      <main className="mx-auto max-w-3xl px-4 py-8 md:px-6 md:py-20">
+        <h1 className="mb-3 text-[1.75rem] leading-tight font-extrabold tracking-tight sm:text-3xl md:text-5xl">{t("Contact", "Contact")}</h1>
+        <p className="text-muted-foreground mb-6 max-w-xl text-base leading-relaxed md:mb-8 md:text-lg">
           {t("Une question, un partenariat, un souci avec votre compte ? Écrivez-nous, nous vous répondons.", "A question, a partnership, a problem with your account? Write to us and we will reply.")}
         </p>
         {CONTACT_EMAIL && (

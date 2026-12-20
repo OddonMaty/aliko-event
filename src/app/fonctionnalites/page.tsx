@@ -106,12 +106,12 @@ export default async function FeaturesPage() {
     <>
       <SiteHeader />
       <main>
-        <section className="mx-auto max-w-4xl px-4 pt-12 pb-8 md:px-6 md:pt-20">
-          <h1 className="mb-4 text-3xl font-extrabold tracking-tight md:text-5xl">{t("Comment fonctionne Aliko Event", "How Aliko Event works")}</h1>
-          <p className="text-muted-foreground max-w-2xl text-lg leading-relaxed">
+        <section className="mx-auto max-w-4xl px-4 pt-8 pb-6 md:px-6 md:pt-20 md:pb-8">
+          <h1 className="mb-3 text-[1.75rem] leading-tight sm:text-3xl font-extrabold tracking-tight md:text-5xl">{t("Comment fonctionne Aliko Event", "How Aliko Event works")}</h1>
+          <p className="text-muted-foreground max-w-2xl text-base leading-relaxed md:text-lg">
             {t("Une seule application, quatre services. Voici comment chacun fonctionne, étape par étape.", "One app, four services. Here is how each one works, step by step.")}
           </p>
-          <nav aria-label={t("Services", "Services")} className="no-scrollbar mt-8 flex gap-2 overflow-x-auto">
+          <nav aria-label={t("Services", "Services")} className="no-scrollbar -mx-4 mt-6 flex gap-2 overflow-x-auto px-4 md:mx-0 md:mt-8 md:px-0">
             {services.map((s) => (
               <a key={s.id} href={`#${s.id}`} className="bg-secondary hover:bg-accent shrink-0 rounded-full border px-4 py-2 text-sm font-medium transition-colors">
                 {s.title}
@@ -121,13 +121,13 @@ export default async function FeaturesPage() {
         </section>
 
         {services.map((s) => (
-          <section key={s.id} id={s.id} className="mx-auto max-w-4xl scroll-mt-20 px-4 py-8 md:px-6">
-            <div className="bg-card rounded-3xl border p-6 md:p-10">
-              <div className="mb-6 flex flex-wrap items-center gap-4">
-                <div className="bg-primary/10 text-primary flex size-14 items-center justify-center rounded-2xl">
+          <section key={s.id} id={s.id} className="mx-auto max-w-4xl scroll-mt-20 px-4 py-4 md:px-6 md:py-8">
+            <div className="bg-card rounded-3xl border p-5 sm:p-6 md:p-10">
+              <div className="mb-5 flex flex-wrap items-center gap-3 md:mb-6 md:gap-4">
+                <div className="bg-primary/10 text-primary flex size-12 shrink-0 items-center justify-center rounded-2xl">
                   <s.icon className="size-7" aria-hidden />
                 </div>
-                <h2 className="text-2xl font-bold md:text-3xl">{s.title}</h2>
+                <h2 className="text-xl font-bold sm:text-2xl md:text-3xl">{s.title}</h2>
                 <span className={`rounded-full px-3 py-1 text-xs font-semibold ${s.status === "live" ? "bg-primary/10 text-primary" : "bg-accent text-foreground"}`}>
                   {s.status === "live" ? t("Disponible", "Available") : t("Bientôt", "Coming soon")}
                 </span>
@@ -135,13 +135,13 @@ export default async function FeaturesPage() {
               <p className="text-muted-foreground mb-6 max-w-2xl leading-relaxed">{s.intro}</p>
               <ol className="mb-6 space-y-4">
                 {s.steps.map((step, i) => (
-                  <li key={i} className="flex gap-4">
+                  <li key={i} className="flex gap-3 sm:gap-4">
                     <span className="bg-primary text-primary-foreground flex size-8 shrink-0 items-center justify-center rounded-full text-sm font-bold" aria-hidden>{i + 1}</span>
-                    <span className="pt-1 leading-relaxed">{step}</span>
+                    <span className="pt-1 text-[15px] leading-relaxed sm:text-base">{step}</span>
                   </li>
                 ))}
               </ol>
-              <div className="bg-secondary rounded-2xl p-5">
+              <div className="bg-secondary rounded-2xl p-4 sm:p-5">
                 <h3 className="mb-2 text-sm font-semibold">{t("À savoir", "Good to know")}</h3>
                 <ul className="text-muted-foreground list-disc space-y-1.5 pl-5 text-sm leading-relaxed">
                   {s.notes.map((n, i) => <li key={i}>{n}</li>)}
@@ -151,11 +151,11 @@ export default async function FeaturesPage() {
           </section>
         ))}
 
-        <section className="mx-auto max-w-4xl px-4 py-12 md:px-6">
-          <h2 className="mb-6 text-2xl font-bold md:text-3xl">{t("Pour tous les services", "For every service")}</h2>
+        <section className="mx-auto max-w-4xl px-4 py-8 md:px-6 md:py-12">
+          <h2 className="mb-5 text-xl font-bold sm:text-2xl md:mb-6 md:text-3xl">{t("Pour tous les services", "For every service")}</h2>
           <div className="grid gap-4 md:grid-cols-3">
             {common.map((c) => (
-              <div key={c.title} className="bg-card rounded-2xl border p-6">
+              <div key={c.title} className="bg-card rounded-2xl border p-5 md:p-6">
                 <c.icon className="text-primary mb-3 size-6" aria-hidden />
                 <h3 className="mb-1.5 font-semibold">{c.title}</h3>
                 <p className="text-muted-foreground text-sm leading-relaxed">{c.text}</p>
@@ -164,13 +164,13 @@ export default async function FeaturesPage() {
           </div>
         </section>
 
-        <section className="mx-auto max-w-4xl px-4 pb-20 md:px-6">
-          <div className="bg-primary text-primary-foreground flex flex-col items-start justify-between gap-5 rounded-3xl p-8 md:flex-row md:items-center md:p-10">
+        <section className="mx-auto max-w-4xl px-4 pt-4 pb-14 md:px-6 md:pb-20">
+          <div className="bg-primary text-primary-foreground flex flex-col items-start justify-between gap-5 rounded-3xl p-6 sm:p-8 md:flex-row md:items-center md:p-10">
             <div>
               <h2 className="mb-1 text-2xl font-bold">{t("Prêt à essayer ?", "Ready to try it?")}</h2>
               <p className="text-white/90">{t("Téléchargez l'app et créez votre compte gratuitement.", "Download the app and create your account for free.")}</p>
             </div>
-            <Link href="/telecharger" className="text-primary rounded-xl bg-white px-6 py-3.5 text-sm font-semibold shadow-md">
+            <Link href="/telecharger" className="text-primary w-full rounded-xl bg-white px-6 py-3.5 text-center text-sm font-semibold shadow-md sm:w-auto">
               {t("Télécharger l'app", "Download the app")}
             </Link>
           </div>

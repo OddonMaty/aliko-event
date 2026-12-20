@@ -54,7 +54,7 @@ export function ContactForm({ initialKind = "question" }: { initialKind?: Kind }
   }
 
   return (
-    <form onSubmit={onSubmit} className="bg-card space-y-5 rounded-2xl border p-6 md:p-8" noValidate={false}>
+    <form onSubmit={onSubmit} className="bg-card space-y-5 rounded-2xl border p-4 sm:p-6 md:p-8" noValidate={false}>
       <div className="space-y-2">
         <Label htmlFor="kind">{t("Votre demande", "Your request")}</Label>
         <NativeSelect id="kind" value={kind} onChange={(e) => setKind(e.target.value as Kind)}>
