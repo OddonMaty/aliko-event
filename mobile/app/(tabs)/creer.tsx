@@ -1,13 +1,14 @@
 import { Ionicons } from "@expo/vector-icons";
-import { router } from "expo-router";
-import { ComponentProps } from "react";
+import { router, useFocusEffect } from "expo-router";
+import { ComponentProps, useCallback, useState } from "react";
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 
-import { STATUS_LABEL, usd } from "../../lib/api";
+import { api, STATUS_LABEL, usd } from "../../lib/api";
 import { AppHeader } from "../../lib/chrome";
-import { openWeb, useCatalog, useInvitations } from "../../lib/data";
+import { useCatalog, useInvitations } from "../../lib/data";
 import { F, H } from "../../lib/fonts";
 import { useI18n } from "../../lib/i18n";
+import { OrgEvent } from "../../lib/organizer";
 import { C, R, themed, useTheme } from "../../lib/theme";
 
 type IconName = ComponentProps<typeof Ionicons>["name"];
@@ -20,11 +21,17 @@ export default function Creer() {
   const { items, refresh, refreshing } = useInvitations();
   const from = catalog ? Math.min(...catalog.categories.map((c) => c.prices.essentiel)) : 0;
   const list = (items ?? []).slice(0, 4);
+  const [events, setEvents] = useState<OrgEvent[] | null>(null);
+  const loadEvents = useCallback(() => {
+    api<{ events: OrgEvent[] }>("/api/v1/organizer/events").then((r) => setEvents(r.events)).catch(() => setEvents((v) => v ?? []));
+  }, []);
+  useFocusEffect(useCallback(() => { loadEvents(); }, [loadEvents]));
+  const evList = (events ?? []).slice(0, 4);
 
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
       <AppHeader />
-      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 32, gap: 18 }} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={C.primary} />}>
+      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 32, gap: 18 }} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { refresh(); loadEvents(); }} tintColor={C.primary} />}>
         <View style={{ gap: 8 }}>
           <Text style={s.h1}>{t("Que souhaitez-vous créer ?")}</Text>
           <Text style={s.lead}>{t("Lancez vos invitations personnalisées ou vendez des billets pour vos événements.")}</Text>
@@ -46,7 +53,7 @@ export default function Creer() {
           <View style={[s.tag, { backgroundColor: C.card2 }]}><Text style={[s.tagT, { color: C.primary }]}>{t("Grand public")}</Text></View>
           <Text style={s.cardT}>{t("Événement public avec billetterie")}</Text>
           <Text style={s.cardS}>{t("Concert, festival — vendez vos billets en ligne et scannez à l'entrée")}</Text>
-          <Pressable onPress={() => openWeb("/organisateur", t("Espace organisateur"))} style={s.secondary} accessibilityRole="button">
+          <Pressable onPress={() => router.push("/organisateur/nouveau")} style={s.secondary} accessibilityRole="button">
             <Ionicons name="add" size={20} color={C.primary} />
             <Text style={s.secondaryT}>{t("Créer un événement")}</Text>
           </Pressable>
@@ -54,13 +61,34 @@ export default function Creer() {
             <Ionicons name="qr-code-outline" size={20} color={C.primary} />
             <Text style={s.secondaryT}>{t("Contrôler les entrées")}</Text>
           </Pressable>
+          <Pressable onPress={() => router.push("/organisateur/versements")} style={s.secondary} accessibilityRole="button">
+            <Ionicons name="wallet-outline" size={20} color={C.primary} />
+            <Text style={s.secondaryT}>{t("Mes versements")}</Text>
+          </Pressable>
         </View>
 
         <View style={s.head}>
           <Text style={s.h2} numberOfLines={1}>{t("Mes brouillons & éléments actifs")}</Text>
           <Pressable onPress={() => router.push("/mes-invitations")} hitSlop={8}><Text style={s.more}>{t("Voir tout")}</Text></Pressable>
         </View>
-        {items && list.length === 0 && <Text style={s.lead}>{t("Rien pour le moment. Choisissez un modèle pour créer votre première invitation.")}</Text>}
+        {items && events && list.length === 0 && evList.length === 0 && <Text style={s.lead}>{t("Rien pour le moment. Choisissez un modèle pour créer votre première invitation.")}</Text>}
+        {evList.map((e) => {
+          const live = e.status === "published" && !e.cancelled;
+          const label = e.cancelled ? t("Annulé") : e.status === "draft" ? t("Brouillon") : e.status === "published" ? `${e.sold} ${t("billet(s) vendu(s)")}` : t("Suspendu");
+          return (
+            <Pressable key={e.id} onPress={() => router.push(`/organisateur/${e.id}`)} style={s.row} accessibilityRole="button" accessibilityLabel={e.title}>
+              <View style={[s.rowIcon, live && { backgroundColor: C.card2 }]}><Ionicons name="ticket-outline" size={22} color={live ? C.primary : C.muted} /></View>
+              <View style={{ flex: 1, gap: 3 }}>
+                <Text style={s.rowT} numberOfLines={1}>{e.title}</Text>
+                <View style={s.status}>
+                  <View style={[s.dot, { backgroundColor: live ? C.ok : e.cancelled ? C.bad : C.muted }]} />
+                  <Text style={s.statusT} numberOfLines={1}>{label}</Text>
+                </View>
+              </View>
+              <View style={s.manage}><Text style={s.manageT}>{t("Gérer")}</Text></View>
+            </Pressable>
+          );
+        })}
         {list.map((i) => {
           const published = i.status === "published";
           const icon: IconName = published ? "mail" : "document-text-outline";

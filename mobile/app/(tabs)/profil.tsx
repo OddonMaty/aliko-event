@@ -5,7 +5,7 @@ import { Alert, Linking, Modal, Pressable, RefreshControl, ScrollView, StyleShee
 
 import { api, API_URL, clearToken } from "../../lib/api";
 import { Avatar, AppHeader } from "../../lib/chrome";
-import { clearMeCache, Me, openWeb, updateMe, useInvitations, useMe } from "../../lib/data";
+import { clearMeCache, Me, updateMe, useInvitations, useMe } from "../../lib/data";
 import { F, H } from "../../lib/fonts";
 import { LANGS, useI18n } from "../../lib/i18n";
 import { C, R, themed, useTheme } from "../../lib/theme";
@@ -99,7 +99,7 @@ export default function Profil() {
           </View>
           {mode === "organizer" ? (
             <View style={{ gap: 4, marginTop: 6 }}>
-              <Pressable onPress={() => openWeb("/organisateur", t("Espace organisateur"))} style={s.modeRow} accessibilityRole="button">
+              <Pressable onPress={() => router.push("/(tabs)/creer")} style={s.modeRow} accessibilityRole="button">
                 <Ionicons name="calendar-outline" size={20} color={C.primary} />
                 <Text style={s.modeRowT}>{t("Mes événements et ventes de billets")}</Text>
                 <Ionicons name="chevron-forward" size={18} color={C.muted} />

@@ -1,10 +1,10 @@
-import { useLocalSearchParams } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { openEvent } from "../actions";
 import { PosterCard, Section } from "../cards";
-import { openWeb, useCatalog } from "../data";
+import { useCatalog } from "../data";
 import { C, R, themed, useTheme } from "../theme";
 import { useI18n } from "../i18n";
 
@@ -40,7 +40,7 @@ export function EventsPanel() {
             </ScrollView>
           </View>
           <ScrollView contentContainerStyle={{ paddingVertical: 14, paddingBottom: 28, gap: 24 }}>
-            <Pressable onPress={() => openWeb("/organisateur", "Espace organisateur")} style={s.sell}>
+            <Pressable onPress={() => router.push("/organisateur/nouveau")} style={s.sell}>
               <Text style={s.sellT}>Vous organisez un événement ?</Text>
               <Text style={s.sellS}>Vendez vos billets avec QR code d'entrée — commission : {catalog.commission ?? "modique"}.</Text>
             </Pressable>
