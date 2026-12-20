@@ -106,7 +106,7 @@ export function PhotosTab({ id, category, content, set, tier, tr, goPlan }: { id
           </>
         ) : (
           <Pressable onPress={goPlan} style={s.lock} accessibilityRole="button">
-            <Ionicons name="lock-closed" size={18} color={C.accentText} />
+            <Ionicons name="lock-closed" size={18} color={C.primary} />
             <Text style={s.lockT}>{tr("Réservée à la formule Premium", "Reserved for the Premium plan")}</Text>
             <Text style={s.lockLink}>{tr("Voir les formules", "See plans")}</Text>
           </Pressable>
@@ -133,8 +133,8 @@ const s = themed(() => StyleSheet.create({
   trackT: { flex: 1, color: C.text, fontFamily: F.medium, fontSize: 14 },
   addRow: { minHeight: 52, borderRadius: R.btn, borderWidth: 1.5, borderStyle: "dashed", borderColor: C.primary, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
   addRowT: { color: C.primary, fontFamily: F.bold, fontSize: 14 },
-  lock: { backgroundColor: "#FFF6DD", borderRadius: R.card, padding: 14, gap: 6, alignItems: "flex-start" },
-  lockT: { color: "#4D3A00", fontFamily: F.medium, fontSize: 14 },
+  lock: { backgroundColor: C.card2, borderRadius: R.card, padding: 14, gap: 6, alignItems: "flex-start" },
+  lockT: { color: C.text, fontFamily: F.medium, fontSize: 14 },
   lockLink: { color: C.primary, fontFamily: F.bold, fontSize: 14 },
   busy: { flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: C.card, borderRadius: R.field, padding: 12, borderWidth: 1, borderColor: C.border },
 }));

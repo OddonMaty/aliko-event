@@ -73,7 +73,7 @@ export function Card({ children, style, onPress }: { children: ReactNode; style?
 
 /** Badge : le texte porte toujours le sens (pas seulement la couleur). */
 export function Badge({ label, tone = "neutral" }: { label: string; tone?: "neutral" | "ok" | "wait" | "gold" }) {
-  const t = { neutral: [C.card2, C.text], ok: [C.card2, C.primary], wait: ["#FFF1CC", "#6B4E00"], gold: [C.accent, "#111827"] }[tone];
+  const t = { neutral: [C.card2, C.text], ok: [C.card2, C.primary], wait: [C.card2, C.primary], gold: [C.primary, C.onPrimary] }[tone];
   return <Text style={{ backgroundColor: t[0], color: t[1], fontFamily: F.bold, fontSize: 12, paddingHorizontal: 10, paddingVertical: 4, borderRadius: R.pill, overflow: "hidden", alignSelf: "flex-start" }} numberOfLines={1}>{label}</Text>;
 }
 

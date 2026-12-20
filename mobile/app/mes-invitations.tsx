@@ -101,7 +101,7 @@ export default function MesInvitations() {
                 <Text style={s.cardTitle} numberOfLines={2}>{current.title || tr("Sans titre")}</Text>
                 <Text style={s.cardSub} numberOfLines={1}>{fmtDate(current.date)}</Text>
               </View>
-              <View style={s.qr}><Ionicons name="qr-code" size={26} color={C.accentText} /></View>
+              <View style={s.qr}><Ionicons name="qr-code" size={26} color={C.primary} /></View>
             </View>
             {current.status === "published" && (
               <View style={{ gap: 8 }}>
@@ -197,10 +197,10 @@ const s = themed(() => StyleSheet.create({
   card: { backgroundColor: C.card, borderRadius: R.card, padding: 16, gap: 14, borderWidth: 1, borderColor: C.border },
   cardTop: { flexDirection: "row", alignItems: "flex-start", gap: 12 },
   badge: { alignSelf: "flex-start", backgroundColor: C.card2, color: C.primary, fontFamily: F.bold, fontSize: 12, paddingHorizontal: 10, paddingVertical: 4, borderRadius: R.pill, overflow: "hidden" },
-  badgeWait: { backgroundColor: "#FFF1CC", color: "#6B4E00" },
+  badgeWait: { backgroundColor: C.border, color: C.muted },
   cardTitle: { color: C.text, fontFamily: F.semibold, fontSize: 17, lineHeight: 22 },
   cardSub: { color: C.muted, fontFamily: F.regular, fontSize: 13 },
-  qr: { width: 48, height: 48, borderRadius: 24, backgroundColor: "#FBEFC9", alignItems: "center", justifyContent: "center" },
+  qr: { width: 48, height: 48, borderRadius: 24, backgroundColor: C.card2, alignItems: "center", justifyContent: "center" },
   rsvpRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   rsvpN: { color: C.primary, fontFamily: F.extrabold, fontSize: 16 },
   bar: { height: 8, borderRadius: 4, backgroundColor: C.card2, overflow: "hidden" },
@@ -219,7 +219,7 @@ const s = themed(() => StyleSheet.create({
   tpl: { width: "47.5%", backgroundColor: C.card, borderRadius: R.card, overflow: "hidden", borderWidth: 1, borderColor: C.border },
   tplImgBox: { width: "100%", aspectRatio: 3 / 4, backgroundColor: C.card2 },
   tplImg: { width: "100%", height: "100%" },
-  priceBadge: { position: "absolute", top: 8, right: 8, backgroundColor: "#FBEFC9", color: "#6B4E00", fontFamily: F.extrabold, fontSize: 14, paddingHorizontal: 10, paddingVertical: 4, borderRadius: R.btn, overflow: "hidden" },
+  priceBadge: { position: "absolute", top: 8, right: 8, backgroundColor: C.primary, color: C.onPrimary, fontFamily: F.extrabold, fontSize: 14, paddingHorizontal: 10, paddingVertical: 4, borderRadius: R.btn, overflow: "hidden" },
   tplName: { color: C.text, fontFamily: F.semibold, fontSize: 16 },
   perso: { marginTop: 6, backgroundColor: C.card2, borderRadius: R.btn, minHeight: 44, alignItems: "center", justifyContent: "center" },
   persoT: { color: C.text, fontFamily: F.medium, fontSize: 14 },

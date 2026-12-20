@@ -37,7 +37,7 @@ export function ProgramTab({ content, set, data, tier, tr, goPlan }: { content: 
 
       {locked ? (
         <Pressable onPress={goPlan} style={s.lock} accessibilityRole="button">
-          <Ionicons name="lock-closed" size={20} color={C.accentText} />
+          <Ionicons name="lock-closed" size={20} color={C.primary} />
           <Text style={s.lockT}>{tr("Le programme est disponible à partir de la formule Standard.", "The program is available from the Standard plan.")}</Text>
           <Text style={s.lockLink}>{tr("Changer de formule", "Change plan")}</Text>
         </Pressable>
@@ -101,8 +101,8 @@ const s = themed(() => StyleSheet.create({
   input: { minHeight: 48, borderRadius: R.field, borderWidth: 1, borderColor: C.field, backgroundColor: C.bg, color: C.text, fontFamily: F.regular, fontSize: 15, paddingHorizontal: 14 },
   add: { minHeight: 52, borderRadius: R.btn, borderWidth: 1.5, borderStyle: "dashed", borderColor: C.primary, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, paddingHorizontal: 12 },
   addT: { color: C.primary, fontFamily: F.bold, fontSize: 14, flexShrink: 1, textAlign: "center" },
-  lock: { backgroundColor: "#FFF6DD", borderRadius: R.card, padding: 14, gap: 6, alignItems: "flex-start" },
-  lockT: { color: "#4D3A00", fontFamily: F.medium, fontSize: 14 },
+  lock: { backgroundColor: C.card2, borderRadius: R.card, padding: 14, gap: 6, alignItems: "flex-start" },
+  lockT: { color: C.text, fontFamily: F.medium, fontSize: 14 },
   lockLink: { color: C.primary, fontFamily: F.bold, fontSize: 14 },
   row: { flexDirection: "row", alignItems: "center", gap: 12 },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },

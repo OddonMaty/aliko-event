@@ -32,7 +32,7 @@ export default function Creer() {
 
         <View style={s.card}>
           <View style={s.icon}><Ionicons name="mail-outline" size={26} color={C.primary} /></View>
-          <View style={[s.tag, { backgroundColor: "#FFF1CC" }]}><Text style={[s.tagT, { color: "#6B4E00" }]}>{t("Privé & exclusif")}</Text></View>
+          <View style={[s.tag, { backgroundColor: C.card2 }]}><Text style={[s.tagT, { color: C.primary }]}>{t("Privé & exclusif")}</Text></View>
           <Text style={s.cardT}>{t("Invitation numérique privée")}</Text>
           <Text style={s.cardS}>{t("Mariage, dot, anniversaire — lien unique + QR codes RSVP")}{from ? ` · ${t("dès")} ${usd(from)}` : ""}</Text>
           <Pressable onPress={() => router.push("/modeles")} style={s.primary} accessibilityRole="button">
@@ -60,7 +60,7 @@ export default function Creer() {
         {list.map((i) => {
           const published = i.status === "published";
           const icon: IconName = published ? "mail" : "document-text-outline";
-          const dot = published ? C.ok : i.status === "awaiting_payment" ? C.bad : "#E8A317";
+          const dot = published ? C.ok : i.status === "awaiting_payment" ? C.bad : C.muted;
           return (
             <Pressable key={i.id} onPress={() => router.push(i.status === "unpaid" ? `/editeur/${i.id}` : `/invitation/${i.id}`)} style={s.row} accessibilityRole="button" accessibilityLabel={i.title}>
               <View style={[s.rowIcon, published && { backgroundColor: C.card2 }]}><Ionicons name={icon} size={22} color={published ? C.primary : C.muted} /></View>

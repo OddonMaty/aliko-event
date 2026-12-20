@@ -85,7 +85,7 @@ export default function Home() {
         <View style={s.offer}>
           <View style={s.offerGlow} />
           <View style={s.offerTag}>
-            <Ionicons name="pricetag-outline" size={14} color={C.accent} />
+            <Ionicons name="pricetag-outline" size={14} color="#B6E8D2" />
             <Text style={s.offerTagT}>{t("Offre combinée")}</Text>
           </View>
           <Text style={s.offerT}>{t("Vous allez à un événement ? Réservez bateau + hôtel")}</Text>
@@ -167,8 +167,8 @@ const s = themed(() => StyleSheet.create({
   tileS: { color: C.muted, fontFamily: F.regular, fontSize: 13, lineHeight: 18 },
   offer: { overflow: "hidden", borderRadius: 24, padding: 20, gap: 10, backgroundColor: C.primary },
   offerGlow: { position: "absolute", right: -60, bottom: -70, width: 220, height: 220, borderRadius: 110, backgroundColor: "rgba(255,255,255,0.08)" },
-  offerTag: { alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 12, paddingVertical: 5, borderRadius: 99, borderWidth: 1, borderColor: "rgba(200,162,74,0.6)", backgroundColor: "rgba(200,162,74,0.18)" },
-  offerTagT: { color: "#E8CF8A", fontFamily: F.semibold, fontSize: 13 },
+  offerTag: { alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 12, paddingVertical: 5, borderRadius: 99, borderWidth: 1, borderColor: "rgba(182,232,210,0.6)", backgroundColor: "rgba(182,232,210,0.18)" },
+  offerTagT: { color: "#B6E8D2", fontFamily: F.semibold, fontSize: 13 },
   offerT: { color: "#FFFFFF", fontFamily: H.bold, fontSize: 19, lineHeight: 26 },
   offerS: { color: "#B6E8D2", fontFamily: F.regular, fontSize: 14, lineHeight: 20 },
   offerBtn: { alignSelf: "flex-start", height: 46, paddingHorizontal: 22, borderRadius: 14, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center", marginTop: 4 },

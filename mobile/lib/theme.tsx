@@ -2,16 +2,16 @@ import * as SecureStore from "expo-secure-store";
 import { createContext, ReactNode, useContext, useEffect, useMemo, useState } from "react";
 import { useColorScheme } from "react-native";
 
-// Palette v3 « Super-App » (maquette Stitch du 17 déc. 2026) : vert profond #0B6E4F, or doux #C8A24A, vert pâle #E6F2EE, anthracite #111827.
-// `gold` garde son nom pour les écrans existants mais porte maintenant la couleur d'action principale (vert) ; `accent` est l'or.
+// Palette v3 « Super-App » : une seule couleur de marque, le vert profond #0B6E4F (+ vert pâle #E6F2EE et anthracite #111827). Pas de jaune ni d'or dans l'app (consigne du 20 déc. 2026).
+// `gold` garde son nom pour les écrans existants mais porte la couleur d'action (vert) ; `accent` et `accentText` sont aussi des verts.
 export const LIGHT = {
   bg: "#F5F7F6", card: "#FFFFFF", card2: "#E6F2EE", border: "#E5E7EB",
-  gold: "#0B6E4F", primary: "#0B6E4F", onPrimary: "#FFFFFF", accent: "#C8A24A", accentText: "#8A6D1F",
+  gold: "#0B6E4F", primary: "#0B6E4F", onPrimary: "#FFFFFF", accent: "#0B6E4F", accentText: "#0B6E4F",
   text: "#111827", muted: "#4B5563", ok: "#0B6E4F", bad: "#B42318", field: "#9AA3B0",
 };
 export const DARK: typeof LIGHT = {
   bg: "#0E1512", card: "#16211C", card2: "#1C2B25", border: "#2A3A33",
-  gold: "#3DBE90", primary: "#3DBE90", onPrimary: "#08261B", accent: "#C8A24A", accentText: "#E0C170",
+  gold: "#3DBE90", primary: "#3DBE90", onPrimary: "#08261B", accent: "#3DBE90", accentText: "#3DBE90",
   text: "#F3F6F4", muted: "#A3B3AC", ok: "#4CC38A", bad: "#F0716A", field: "#5C6F67",
 };
 export const R = { card: 16, btn: 14, pill: 99, field: 12 };

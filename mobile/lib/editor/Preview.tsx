@@ -33,7 +33,7 @@ const s = themed(() => StyleSheet.create({
   img: { ...StyleSheet.absoluteFillObject, width: "100%", height: "100%" },
   shade: { ...StyleSheet.absoluteFillObject, backgroundColor: "rgba(0,0,0,0.42)" },
   text: { position: "absolute", left: 16, right: 16, bottom: 18, gap: 4, alignItems: "center" },
-  eyebrow: { color: "#E7CF8E", fontFamily: F.medium, fontSize: 12, textAlign: "center" },
+  eyebrow: { color: "#B6E8D2", fontFamily: F.medium, fontSize: 12, textAlign: "center" },
   title: { color: "#FFFFFF", fontFamily: H.extrabold, fontSize: 26, lineHeight: 32, textAlign: "center" },
   sub: { color: "#FFFFFF", fontFamily: F.regular, fontSize: 13, textAlign: "center", opacity: 0.92 },
 }));

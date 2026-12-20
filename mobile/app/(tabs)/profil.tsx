@@ -180,7 +180,7 @@ const s = themed(() => StyleSheet.create({
   rowIcon: { width: 46, height: 46, borderRadius: 23, backgroundColor: C.card2, alignItems: "center", justifyContent: "center" },
   rowT: { color: C.text, fontFamily: F.semibold, fontSize: 15, lineHeight: 20 },
   rowS: { color: C.muted, fontFamily: F.regular, fontSize: 13 },
-  soon: { color: C.accentText, fontFamily: F.semibold, fontSize: 12, backgroundColor: "#FFF1CC", paddingHorizontal: 10, paddingVertical: 4, borderRadius: 99, overflow: "hidden" },
+  soon: { color: C.primary, fontFamily: F.semibold, fontSize: 12, backgroundColor: C.card2, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 99, overflow: "hidden" },
   logout: { height: 54, borderRadius: R.btn, borderWidth: 1.5, borderColor: C.bad, flexDirection: "row", gap: 8, alignItems: "center", justifyContent: "center" },
   logoutT: { color: C.bad, fontFamily: F.bold, fontSize: 15 },
   foot: { color: C.muted, fontFamily: F.regular, fontSize: 12, textAlign: "center" },
