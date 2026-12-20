@@ -71,7 +71,7 @@ export function TicketScanner({ eventId }: { eventId: string }) {
     }
   }
 
-  const tone = result?.kind === "ok" ? "bg-green-600 text-white" : result?.kind === "used" ? "bg-amber-500 text-black" : "bg-red-600 text-white";
+  const tone = result?.kind === "ok" ? "bg-green-600 text-white" : result?.kind === "used" ? "bg-zinc-700 text-white" : "bg-red-600 text-white";
   return (
     <div className="space-y-4">
       <div className="bg-muted relative aspect-[4/3] overflow-hidden rounded-xl">

@@ -52,7 +52,7 @@ export default async function SystemPage() {
           <ul className="divide-y">
             {checks.map((c) => (
               <li key={c.label} className="flex items-start gap-3 py-3 first:pt-0 last:pb-0">
-                {c.ok ? <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-emerald-600 dark:text-emerald-400" /> : <CircleAlert className={`mt-0.5 size-5 shrink-0 ${c.critical ? "text-destructive" : "text-amber-600 dark:text-amber-400"}`} />}
+                {c.ok ? <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-emerald-600 dark:text-emerald-400" /> : <CircleAlert className={`mt-0.5 size-5 shrink-0 ${c.critical ? "text-destructive" : "text-muted-foreground"}`} />}
                 <div className="text-sm">
                   <p className="font-medium">{c.label} <span className="text-muted-foreground font-normal">· {c.ok ? t("configuré", "configured") : t("à configurer", "to configure")}</span></p>
                   <p className="text-muted-foreground text-xs">{c.hint}</p>

@@ -22,7 +22,7 @@ export default async function MyHotelBookings() {
            b.status, b.admin_note, b.estimated_usd_cents AS est, h.address
     FROM hotel_bookings b JOIN hotels h ON h.id = b.hotel_id LEFT JOIN hotel_rooms r ON r.id = b.room_id
     WHERE b.user_id = ${user.id} ORDER BY b.created_at DESC LIMIT 50`;
-  const tone: Record<string, string> = { pending: "bg-amber-500/15 text-amber-600", confirmed: "bg-emerald-500/15 text-emerald-600", declined: "bg-destructive/15 text-destructive", cancelled: "bg-muted text-muted-foreground" };
+  const tone: Record<string, string> = { pending: "bg-primary/10 text-primary", confirmed: "bg-emerald-500/15 text-emerald-600", declined: "bg-destructive/15 text-destructive", cancelled: "bg-muted text-muted-foreground" };
 
   return (
     <>

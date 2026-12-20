@@ -36,7 +36,7 @@ export default async function AdminHotelBookings() {
                     <p className="font-medium">{b.hotel}{b.room ? ` · ${b.room}` : ""}</p>
                     <p className="text-muted-foreground text-xs">{b.check_in} → {b.check_out} · {b.guests} {t("pers.", "guest(s)")}{b.est ? ` · ${t("estimation", "estimate")} ${formatUsdCents(b.est)}` : ""}</p>
                   </div>
-                  <span className={b.status === "pending" ? "text-amber-600 text-xs font-medium" : "text-muted-foreground text-xs"}>{label[b.status] ?? b.status}</span>
+                  <span className={b.status === "pending" ? "text-primary text-xs font-medium" : "text-muted-foreground text-xs"}>{label[b.status] ?? b.status}</span>
                 </div>
                 <p className="mt-2 text-sm">{b.guest_name} · <a className="text-primary underline-offset-4 hover:underline" href={`tel:${b.phone.replace(/[^\d+]/g, "")}`}>{b.phone}</a> · {b.email}</p>
                 {b.note && <p className="bg-accent/30 mt-2 rounded-lg border p-2.5 text-sm">{b.note}</p>}
