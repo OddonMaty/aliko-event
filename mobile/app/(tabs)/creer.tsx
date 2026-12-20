@@ -62,7 +62,7 @@ export default function Creer() {
           const icon: IconName = published ? "mail" : "document-text-outline";
           const dot = published ? C.ok : i.status === "awaiting_payment" ? C.bad : "#E8A317";
           return (
-            <Pressable key={i.id} onPress={() => router.push(`/invitation/${i.id}`)} style={s.row} accessibilityRole="button" accessibilityLabel={i.title}>
+            <Pressable key={i.id} onPress={() => router.push(i.status === "unpaid" ? `/editeur/${i.id}` : `/invitation/${i.id}`)} style={s.row} accessibilityRole="button" accessibilityLabel={i.title}>
               <View style={[s.rowIcon, published && { backgroundColor: C.card2 }]}><Ionicons name={icon} size={22} color={published ? C.primary : C.muted} /></View>
               <View style={{ flex: 1, gap: 3 }}>
                 <Text style={s.rowT} numberOfLines={1}>{i.title || t("Sans titre")}</Text>

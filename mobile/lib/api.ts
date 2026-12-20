@@ -34,6 +34,20 @@ export async function api<T>(path: string, init: { method?: string; body?: unkno
   return data as T;
 }
 
+/** Envoie un fichier (photo ou musique) à /api/upload ; renvoie l'adresse stockée. */
+export async function uploadFile(file: { uri: string; name: string; type: string }, fields: Record<string, string>): Promise<string> {
+  const form = new FormData();
+  for (const [k, v] of Object.entries(fields)) form.append(k, v);
+  form.append("file", { uri: file.uri, name: file.name, type: file.type } as unknown as Blob);
+  const headers: Record<string, string> = { Accept: "application/json", "Accept-Language": apiLang };
+  const token = await getToken();
+  if (token) headers.Authorization = `Bearer ${token}`;
+  const res = await fetch(`${API_URL}/api/upload`, { method: "POST", headers, body: form });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new ApiError(res.status, (data as { error?: string }).error ?? "Envoi impossible", (data as { code?: string }).code);
+  return (data as { url: string }).url;
+}
+
 export interface Invitation {
   id: string; slug: string; url: string; category: string; tier: string; status: string;
   title: string; date: string | null; guestLimit: number; guestCount: number; rsvpCount: number; photo: string | null;
@@ -42,7 +56,7 @@ export interface Guest { id: string; name: string; partyType: string; attendance
 export interface Rsvp { id: string; name: string; phone: string | null; attendance: string; party_size: number; drink: string | null; message: string | null; created_at: string }
 
 export const STATUS_LABEL: Record<string, string> = {
-  awaiting_payment: "Paiement en attente", draft: "Brouillon", published: "Publiée", suspended: "Suspendue", archived: "Archivée",
+  unpaid: "Brouillon", awaiting_payment: "Paiement en attente", draft: "Brouillon", published: "Publiée", suspended: "Suspendue", archived: "Archivée",
 };
 
 /** Ouvre une page du site dans l'app, déjà connecté (jeton à usage court). */
