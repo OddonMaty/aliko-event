@@ -1,4 +1,5 @@
-// Paiement d'une invitation : la page SaaSpay s'ouvre ici ; au retour on vérifie la commande, on publie, puis on ouvre l'invitation.
+// Paiement d'une invitation ou de billets : la page SaaSpay s'ouvre ici ; au retour on vérifie la commande,
+// puis (invitation) on la publie et on l'ouvre, ou (billets) on ouvre Mes Pass.
 import { Ionicons } from "@expo/vector-icons";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -16,7 +17,8 @@ type Phase = "pay" | "check" | "done" | "failed" | "timeout";
 export default function Paiement() {
   useTheme();
   const { t: tr } = useI18n();
-  const p = useLocalSearchParams<{ orderId: string; invitationId: string; url: string }>();
+  const p = useLocalSearchParams<{ orderId: string; invitationId?: string; url?: string; kind?: string; eventId?: string }>();
+  const tickets = p.kind === "tickets";
   const [phase, setPhase] = useState<Phase>(p.url ? "pay" : "check");
   const [note, setNote] = useState("");
   const running = useRef(false);
@@ -28,10 +30,12 @@ export default function Paiement() {
     setNote("");
     try {
       for (let i = 0; i < 40; i++) {
-        const r = await api<{ status: string }>(`/api/orders/${p.orderId}`);
+        const r = await api<{ status: string }>(tickets ? `/api/v1/ticket-orders/${p.orderId}` : `/api/orders/${p.orderId}`);
         if (r.status === "paid") {
-          try { await api(`/api/invitations/${p.invitationId}/publish`, { method: "POST" }); }
-          catch (e) { setNote(e instanceof Error ? e.message : ""); }
+          if (!tickets) {
+            try { await api(`/api/invitations/${p.invitationId}/publish`, { method: "POST" }); }
+            catch (e) { setNote(e instanceof Error ? e.message : ""); }
+          }
           setPhase("done");
           return;
         }
@@ -43,16 +47,17 @@ export default function Paiement() {
       setNote(e instanceof Error ? e.message : "");
       setPhase("timeout");
     } finally { running.current = false; }
-  }, [p.orderId, p.invitationId]);
+  }, [p.orderId, p.invitationId, tickets]);
 
   useEffect(() => { if (!p.url) verify(); }, [p.url, verify]);
 
   function onNav(n: WebViewNavigation) {
     // Retour du prestataire : on quitte la page web et on vérifie nous-mêmes auprès du serveur.
-    if (n.url.includes("/acheter/retour") && phase === "pay") verify();
+    if ((n.url.includes("/acheter/retour") || n.url.includes("/billets/retour")) && phase === "pay") verify();
   }
 
-  const finish = () => router.replace(`/invitation/${p.invitationId}`);
+  const finish = () => (tickets ? router.replace("/(tabs)/mes-pass") : router.replace(`/invitation/${p.invitationId}`));
+  const retry = () => (tickets ? router.replace(p.eventId ? `/evenement/${p.eventId}` : "/(tabs)/explorer") : router.replace(`/editeur/${p.invitationId}`));
 
   if (phase === "pay") {
     return (
@@ -79,8 +84,8 @@ export default function Paiement() {
         <>
           <View style={s.okIcon}><Ionicons name="checkmark" size={40} color={C.onPrimary} /></View>
           <Text style={s.t}>{tr("Paiement reçu")}</Text>
-          <Text style={s.m}>{note || tr("Votre invitation est en ligne. Partagez-la à vos invités.")}</Text>
-          <Button label={tr("Ouvrir mon invitation")} onPress={finish} style={{ alignSelf: "stretch" }} />
+          <Text style={s.m}>{note || (tickets ? tr("Vos billets avec QR code sont prêts dans Mes Pass.") : tr("Votre invitation est en ligne. Partagez-la à vos invités."))}</Text>
+          <Button label={tickets ? tr("Voir mes billets") : tr("Ouvrir mon invitation")} onPress={finish} style={{ alignSelf: "stretch" }} />
         </>
       )}
       {phase === "failed" && (
@@ -88,7 +93,7 @@ export default function Paiement() {
           <Ionicons name="close-circle" size={56} color={C.bad} />
           <Text style={s.t}>{tr("Paiement non abouti")}</Text>
           <Text style={s.m}>{tr("Aucun montant n'a été prélevé. Vous pouvez réessayer.")}</Text>
-          <Button label={tr("Revenir à l'invitation")} onPress={() => router.replace(`/editeur/${p.invitationId}`)} style={{ alignSelf: "stretch" }} />
+          <Button label={tickets ? tr("Revenir à l'événement") : tr("Revenir à l'invitation")} onPress={retry} style={{ alignSelf: "stretch" }} />
         </>
       )}
       {phase === "timeout" && (
@@ -97,7 +102,7 @@ export default function Paiement() {
           <Text style={s.t}>{tr("Paiement en cours de confirmation")}</Text>
           <Text style={s.m}>{note || tr("Nous n'avons pas encore reçu la confirmation. Si vous avez payé, elle arrivera sous peu.")}</Text>
           <Button label={tr("Vérifier à nouveau")} onPress={verify} style={{ alignSelf: "stretch" }} />
-          <Button label={tr("Retour à mes invitations")} variant="secondary" onPress={() => router.replace("/mes-invitations")} style={{ alignSelf: "stretch" }} />
+          <Button label={tickets ? tr("Voir mes billets") : tr("Retour à mes invitations")} variant="secondary" onPress={() => (tickets ? router.replace("/(tabs)/mes-pass") : router.replace("/mes-invitations"))} style={{ alignSelf: "stretch" }} />
         </>
       )}
     </View>

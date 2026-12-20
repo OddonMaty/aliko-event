@@ -1,0 +1,279 @@
+// Fiche d'un événement (maquette « fiche_v_nement_aliko_event_2 ») : affiche, infos, à propos, choix des billets, total et achat.
+import { Ionicons } from "@expo/vector-icons";
+import { router, Stack, useFocusEffect, useLocalSearchParams } from "expo-router";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { ActivityIndicator, Alert, Image, Linking, Pressable, ScrollView, Share, StyleSheet, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+
+import { api, API_URL, ApiError } from "../../lib/api";
+import { useMe } from "../../lib/data";
+import { F, H } from "../../lib/fonts";
+import { useI18n } from "../../lib/i18n";
+import { Button, Field } from "../../lib/kit";
+import { C, R, themed, useTheme } from "../../lib/theme";
+
+interface EventData {
+  event: { id: string; slug: string; title: string; description: string; kind: string; venue: string; city: string; startsAt: string; coverUrl: string | null; nominative: boolean; status: string; ended: boolean };
+  types: { id: string; name: string; priceUsdCents: number; left: number }[];
+  rate: number;
+  maxPerOrder: number;
+  payment: "saspay" | "test" | "none";
+}
+
+const KIND: Record<string, string> = { concert: "Concert", soiree: "Soirée", festival: "Festival", conference: "Conférence", formation: "Formation", humour: "Humour et théâtre", sport: "Sport" };
+const day = (iso: string) => new Date(iso).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "Africa/Lubumbashi" });
+const hour = (iso: string) => new Date(iso).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "Africa/Lubumbashi" });
+const usd = (c: number) => { const v = c / 100; return c === 0 ? "Gratuit" : `$${Number.isInteger(v) ? v : v.toFixed(2)}`; };
+/** Même arrondi que le serveur : CDF à la centaine supérieure. */
+const cdf = (usdCents: number, rate: number) => Math.ceil(((usdCents / 100) * rate) / 100) * 100;
+const fc = (n: number) => `${n.toLocaleString("fr-FR")} FC`;
+
+export default function Evenement() {
+  useTheme();
+  const { t: tr } = useI18n();
+  const insets = useSafeAreaInsets();
+  const me = useMe();
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const [d, setD] = useState<EventData | null>(null);
+  const [error, setError] = useState("");
+  const [qty, setQty] = useState<Record<string, number>>({});
+  const [holders, setHolders] = useState<string[]>([]);
+  const [currency, setCurrency] = useState<"USD" | "CDF">("USD");
+  const [busy, setBusy] = useState(false);
+
+  const load = useCallback(async () => {
+    try {
+      setD(await api<EventData>(`/api/v1/events/${id}`));
+      setError("");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : tr("Erreur réseau", "Network error"));
+    }
+  }, [id, tr]);
+  useFocusEffect(useCallback(() => { load(); }, [load]));
+
+  const count = useMemo(() => Object.values(qty).reduce((a, b) => a + b, 0), [qty]);
+  const totalCents = useMemo(() => (d ? d.types.reduce((n, x) => n + x.priceUsdCents * (qty[x.id] ?? 0), 0) : 0), [d, qty]);
+
+  // Billets nominatifs : un champ de nom par billet, le premier prérempli avec le nom du compte.
+  useEffect(() => {
+    if (!d?.event.nominative) return;
+    setHolders((h) => Array.from({ length: count }, (_, i) => h[i] ?? (i === 0 ? me?.name ?? "" : "")));
+  }, [count, d?.event.nominative, me?.name]);
+
+  const back = () => (router.canGoBack() ? router.back() : router.replace("/(tabs)/explorer"));
+
+  if (!d) {
+    return (
+      <View style={[s.root, { justifyContent: "center", padding: 24 }]}>
+        <Stack.Screen options={{ headerShown: false }} />
+        {error ? (
+          <View style={{ gap: 12 }}>
+            <Text style={s.err}>{error}</Text>
+            <Button label={tr("Réessayer", "Try again")} onPress={load} />
+            <Button label={tr("Retour", "Back")} variant="secondary" onPress={back} />
+          </View>
+        ) : <ActivityIndicator color={C.primary} />}
+      </View>
+    );
+  }
+
+  const ev = d.event;
+  const place = [ev.venue, ev.city].filter(Boolean).join(", ");
+  const canBuy = !ev.ended && (d.payment !== "none" || totalCents === 0);
+  const money = currency === "USD" ? `$${(totalCents / 100).toFixed(2)}` : fc(cdf(totalCents, d.rate));
+
+  function step(typeId: string, delta: number, left: number) {
+    setQty((q) => {
+      const cur = q[typeId] ?? 0;
+      const total = Object.values(q).reduce((a, b) => a + b, 0);
+      const next = Math.max(0, Math.min(cur + delta, left, cur + (d!.maxPerOrder - total)));
+      return { ...q, [typeId]: next };
+    });
+  }
+
+  async function buy() {
+    if (!d || count === 0 || busy) return;
+    if (ev.nominative && (holders.length < count || holders.some((h) => h.trim().length < 2))) {
+      Alert.alert(tr("Noms manquants", "Missing names"), tr("Indiquez le nom de chaque personne : les billets sont nominatifs.", "Enter each person's name: tickets are named."));
+      return;
+    }
+    setBusy(true);
+    try {
+      const items = d.types.filter((x) => (qty[x.id] ?? 0) > 0).map((x) => ({ typeId: x.id, qty: qty[x.id]! }));
+      const r = await api<{ orderId: string; free: boolean; redirectUrl?: string }>(`/api/events/${ev.id}/buy`, {
+        method: "POST",
+        body: { items, holders: ev.nominative ? holders.map((h) => h.trim()) : [], currency },
+      });
+      if (r.redirectUrl) {
+        router.push({ pathname: "/paiement", params: { kind: "tickets", orderId: r.orderId, eventId: ev.slug, url: r.redirectUrl } });
+      } else if (r.free) {
+        router.push({ pathname: "/paiement", params: { kind: "tickets", orderId: r.orderId, eventId: ev.slug } });
+      } else {
+        // Mode test : paiement simulé, sans argent réel.
+        Alert.alert(tr("Paiement de test", "Test payment"), tr("Aucun argent réel n'est échangé. Simuler un paiement réussi ?", "No real money is exchanged. Simulate a successful payment?"), [
+          { text: tr("Échec", "Fail"), style: "destructive", onPress: () => api("/api/ticket-payment", { method: "POST", body: { orderId: r.orderId, outcome: "failure" } }).finally(load) },
+          { text: tr("Réussi", "Success"), onPress: async () => {
+            try {
+              await api("/api/ticket-payment", { method: "POST", body: { orderId: r.orderId, outcome: "success" } });
+              router.push({ pathname: "/paiement", params: { kind: "tickets", orderId: r.orderId, eventId: ev.slug } });
+            } catch (e) { Alert.alert(tr("Erreur", "Error"), e instanceof Error ? e.message : ""); }
+          } },
+        ]);
+      }
+    } catch (e) {
+      Alert.alert(tr("Achat impossible", "Could not buy"), e instanceof ApiError || e instanceof Error ? e.message : "Erreur");
+      load();
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const share = () => Share.share({ message: `${ev.title}\n${API_URL}/evenements/${ev.slug}` }).catch(() => {});
+  const openMap = () => Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place)}`).catch(() => {});
+
+  return (
+    <View style={s.root}>
+      <Stack.Screen options={{ headerShown: false }} />
+      <ScrollView contentContainerStyle={{ paddingBottom: 24 }} keyboardShouldPersistTaps="handled">
+        <View style={s.hero}>
+          {ev.coverUrl ? <Image source={{ uri: ev.coverUrl }} style={StyleSheet.absoluteFill} resizeMode="cover" /> : <View style={[StyleSheet.absoluteFill, { alignItems: "center", justifyContent: "center" }]}><Ionicons name="ticket-outline" size={56} color={C.primary} /></View>}
+          <View style={[s.heroBtns, { top: insets.top + 8 }]}>
+            <Pressable onPress={back} hitSlop={8} accessibilityRole="button" accessibilityLabel={tr("Retour", "Back")} style={s.round}><Ionicons name="arrow-back" size={22} color={C.text} /></Pressable>
+            <Pressable onPress={share} hitSlop={8} accessibilityRole="button" accessibilityLabel={tr("Partager", "Share")} style={s.round}><Ionicons name="share-social-outline" size={22} color={C.text} /></Pressable>
+          </View>
+        </View>
+
+        <View style={s.sheet}>
+          <View style={s.metaRow}>
+            <Text style={s.kind}>{KIND[ev.kind] ?? ev.kind}</Text>
+            <View style={s.date}>
+              <Ionicons name="calendar-outline" size={16} color={C.muted} />
+              <Text style={s.dateT} numberOfLines={1}>{day(ev.startsAt)}</Text>
+            </View>
+          </View>
+          <Text style={s.title}>{ev.title}</Text>
+          <Text style={s.time}>{hour(ev.startsAt)}</Text>
+          {!!place && (
+            <View style={s.placeRow}>
+              <Ionicons name="location" size={22} color={C.primary} />
+              <Text style={s.place} numberOfLines={2}>{place}</Text>
+              <Pressable onPress={openMap} hitSlop={8} accessibilityRole="link" style={s.mapLink}>
+                <Ionicons name="map-outline" size={16} color={C.primary} />
+                <Text style={s.mapT}>{tr("Voir sur la carte", "See on map")}</Text>
+              </Pressable>
+            </View>
+          )}
+
+          {!!ev.description && (
+            <View style={{ gap: 8 }}>
+              <Text style={s.h2}>{tr("À propos de l'événement", "About the event")}</Text>
+              <Text style={s.body}>{ev.description}</Text>
+            </View>
+          )}
+
+          <View style={{ gap: 10 }}>
+            <Text style={s.h2}>{tr("Choisir vos billets", "Choose your tickets")}</Text>
+            {ev.ended && <Text style={s.note}>{tr("Cet événement est terminé.", "This event is over.")}</Text>}
+            {d.types.map((x) => {
+              const n = qty[x.id] ?? 0;
+              const out = x.left === 0;
+              return (
+                <View key={x.id} style={[s.ticket, n > 0 && { borderColor: C.primary }]}>
+                  <View style={{ flex: 1, gap: 2 }}>
+                    <Text style={s.tName}>{x.name}</Text>
+                    <Text style={s.tSub}>{out ? tr("Épuisé", "Sold out") : x.left <= 10 ? tr(`Plus que ${x.left} place${x.left > 1 ? "s" : ""}`, `Only ${x.left} left`) : tr("Disponible", "Available")}</Text>
+                  </View>
+                  <Text style={s.tPrice}>{usd(x.priceUsdCents)}</Text>
+                  <View style={s.stepper}>
+                    <Pressable onPress={() => step(x.id, -1, x.left)} disabled={n === 0} hitSlop={6} accessibilityRole="button" accessibilityLabel={tr("Retirer un billet", "Remove a ticket")} style={[s.stepBtn, n === 0 && { opacity: 0.35 }]}><Ionicons name="remove" size={20} color={C.primary} /></Pressable>
+                    <Text style={s.qty}>{n}</Text>
+                    <Pressable onPress={() => step(x.id, 1, x.left)} disabled={out || ev.ended || count >= d.maxPerOrder} hitSlop={6} accessibilityRole="button" accessibilityLabel={tr("Ajouter un billet", "Add a ticket")} style={[s.stepBtn, (out || ev.ended || count >= d.maxPerOrder) && { opacity: 0.35 }]}><Ionicons name="add" size={20} color={C.primary} /></Pressable>
+                  </View>
+                </View>
+              );
+            })}
+            {d.types.length === 0 && <Text style={s.note}>{tr("Aucun billet en vente pour le moment.", "No tickets on sale yet.")}</Text>}
+          </View>
+
+          {ev.nominative && count > 0 && (
+            <View style={{ gap: 10 }}>
+              <Text style={s.h2}>{tr("Noms des titulaires", "Ticket holders")}</Text>
+              {Array.from({ length: count }, (_, i) => (
+                <Field
+                  key={i}
+                  label={tr(`Billet ${i + 1}`, `Ticket ${i + 1}`)}
+                  value={holders[i] ?? ""}
+                  onChangeText={(v) => setHolders((h) => { const c = [...h]; c[i] = v; return c; })}
+                  autoCapitalize="words"
+                  placeholder={tr("Prénom et nom", "Full name")}
+                />
+              ))}
+            </View>
+          )}
+        </View>
+      </ScrollView>
+
+      <View style={[s.bar, { paddingBottom: insets.bottom + 12 }]}>
+        <View style={s.totalRow}>
+          <Text style={s.totalL}>{tr("Total à payer", "Total to pay")}</Text>
+          <Text style={s.totalV}>{money}</Text>
+        </View>
+        <View style={s.payRow}>
+          <Text style={s.payL}>{tr("Paiement :", "Payment:")}</Text>
+          {["M-Pesa", "Airtel", "Orange", "Visa/MC"].map((m) => <Text key={m} style={s.payChip}>{m}</Text>)}
+          <View style={{ flex: 1 }} />
+          {(["USD", "CDF"] as const).map((c) => (
+            <Pressable key={c} onPress={() => setCurrency(c)} accessibilityRole="button" accessibilityState={{ selected: currency === c }} style={[s.cur, currency === c && { backgroundColor: C.primary, borderColor: C.primary }]}>
+              <Text style={{ color: currency === c ? C.onPrimary : C.text, fontFamily: F.bold, fontSize: 12 }}>{c}</Text>
+            </Pressable>
+          ))}
+        </View>
+        {d.payment === "none" && totalCents > 0 && <Text style={s.note}>{tr("Le paiement des billets sera bientôt disponible.", "Ticket payment will be available soon.")}</Text>}
+        <Button
+          label={count > 1 ? tr(`Acheter ${count} billets`, `Buy ${count} tickets`) : tr("Acheter le billet", "Buy the ticket")}
+          icon={<Ionicons name="ticket-outline" size={22} color={C.onPrimary} />}
+          onPress={buy}
+          disabled={count === 0 || !canBuy}
+          busy={busy}
+        />
+      </View>
+    </View>
+  );
+}
+
+const s = themed(() => StyleSheet.create({
+  root: { flex: 1, backgroundColor: C.bg },
+  err: { color: C.bad, fontFamily: F.medium, fontSize: 14, textAlign: "center" },
+  hero: { height: 300, backgroundColor: C.card2 },
+  heroBtns: { position: "absolute", left: 16, right: 16, flexDirection: "row", justifyContent: "space-between" },
+  round: { width: 44, height: 44, borderRadius: 22, backgroundColor: "rgba(255,255,255,0.9)", alignItems: "center", justifyContent: "center" },
+  sheet: { marginTop: -28, backgroundColor: C.bg, borderTopLeftRadius: 28, borderTopRightRadius: 28, padding: 20, gap: 16 },
+  metaRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10 },
+  kind: { color: C.primary, backgroundColor: C.card2, fontFamily: F.semibold, fontSize: 14, paddingHorizontal: 14, paddingVertical: 6, borderRadius: R.pill, overflow: "hidden" },
+  date: { flexDirection: "row", alignItems: "center", gap: 6, flexShrink: 1 },
+  dateT: { color: C.text, fontFamily: F.medium, fontSize: 13, flexShrink: 1 },
+  title: { color: C.text, fontFamily: H.extrabold, fontSize: 26, lineHeight: 33 },
+  time: { color: C.muted, fontFamily: F.medium, fontSize: 15, marginTop: -10 },
+  placeRow: { flexDirection: "row", alignItems: "center", gap: 10, paddingBottom: 16, borderBottomWidth: 1, borderBottomColor: C.border },
+  place: { flex: 1, color: C.text, fontFamily: F.regular, fontSize: 15 },
+  mapLink: { flexDirection: "row", alignItems: "center", gap: 4 },
+  mapT: { color: C.primary, fontFamily: F.semibold, fontSize: 13 },
+  h2: { color: C.text, fontFamily: H.bold, fontSize: 18 },
+  body: { color: C.text, fontFamily: F.regular, fontSize: 15, lineHeight: 23 },
+  note: { color: C.muted, fontFamily: F.regular, fontSize: 13 },
+  ticket: { flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: C.card, borderRadius: 18, borderWidth: 1.5, borderColor: C.border, padding: 14 },
+  tName: { color: C.text, fontFamily: F.bold, fontSize: 16 },
+  tSub: { color: C.muted, fontFamily: F.regular, fontSize: 12 },
+  tPrice: { color: C.primary, fontFamily: H.bold, fontSize: 17 },
+  stepper: { flexDirection: "row", alignItems: "center", gap: 6 },
+  stepBtn: { width: 34, height: 34, borderRadius: 17, borderWidth: 1.5, borderColor: C.primary, alignItems: "center", justifyContent: "center" },
+  qty: { minWidth: 22, textAlign: "center", color: C.text, fontFamily: F.bold, fontSize: 16 },
+  bar: { backgroundColor: C.card, paddingHorizontal: 20, paddingTop: 12, gap: 10, borderTopWidth: 1, borderTopColor: C.border, shadowColor: "#111827", shadowOpacity: 0.1, shadowRadius: 12, shadowOffset: { width: 0, height: -3 }, elevation: 8 },
+  totalRow: { flexDirection: "row", alignItems: "baseline", justifyContent: "space-between" },
+  totalL: { color: C.muted, fontFamily: F.regular, fontSize: 15 },
+  totalV: { color: C.primary, fontFamily: H.extrabold, fontSize: 28 },
+  payRow: { flexDirection: "row", alignItems: "center", gap: 6, flexWrap: "wrap" },
+  payL: { color: C.muted, fontFamily: F.regular, fontSize: 12 },
+  payChip: { color: C.muted, backgroundColor: C.card2, fontFamily: F.semibold, fontSize: 11, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8, overflow: "hidden" },
+  cur: { minWidth: 44, height: 30, borderRadius: 15, borderWidth: 1, borderColor: C.field, alignItems: "center", justifyContent: "center", paddingHorizontal: 8 },
+}));
