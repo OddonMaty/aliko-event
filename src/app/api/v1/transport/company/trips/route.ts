@@ -6,6 +6,7 @@ import { getSql, q } from "@/lib/db";
 import { handle, json, readJson } from "@/lib/http";
 import { hasRole } from "@/lib/roles";
 import { assertSameOrigin, audit, HttpError, rateLimit } from "@/lib/security";
+import { getSettings } from "@/lib/settings";
 import { CITIES } from "@/lib/transport";
 import { assertManagesCompany, managedCompanies } from "@/lib/transport-company";
 
@@ -14,7 +15,8 @@ export const GET = handle(async () => {
   const user = await requireApiUser();
   const admin = hasRole(user);
   const companies = await managedCompanies(user.id, admin);
-  if (companies.length === 0) return json({ companies: [], trips: [] });
+  if (companies.length === 0) return json({ companies: [], trips: [], commission: null });
+  const commission = (await getSettings()).transport;
   const ids = companies.map((c) => c.id);
   const trips = await q`
     SELECT t.id::text AS id, t.company_id::text AS "companyId", c.name AS company, t.mode, t.vessel, t.from_city AS "fromCity", t.to_city AS "toCity",
@@ -26,7 +28,7 @@ export const GET = handle(async () => {
     FROM transport_trips t JOIN transport_companies c ON c.id = t.company_id
     WHERE t.company_id = ANY(${ids}::uuid[]) AND t.departs_at > now() - interval '3 days'
     ORDER BY t.departs_at LIMIT 150`;
-  return json({ companies, trips });
+  return json({ companies, trips, commission });
 });
 
 const place = z.string().trim().max(80);

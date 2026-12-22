@@ -6,7 +6,7 @@ import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, Pressable, Sc
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { api } from "../../lib/api";
-import { MyCompany } from "../../lib/company";
+import { CommissionCfg, commissionOf, MyCompany } from "../../lib/company";
 import { PickRow } from "../../lib/editor/pickers";
 import { fromIso, toIso } from "../../lib/editor/types";
 import { F, H } from "../../lib/fonts";
@@ -22,6 +22,7 @@ export default function NouveauDepart() {
   const { t: tr } = useI18n();
   const insets = useSafeAreaInsets();
   const [companies, setCompanies] = useState<MyCompany[] | null>(null);
+  const [cfg, setCfg] = useState<CommissionCfg | null>(null);
   const [companyId, setCompanyId] = useState("");
   const [mode, setMode] = useState<"boat" | "bus">("boat");
   const [vessel, setVessel] = useState("");
@@ -39,8 +40,9 @@ export default function NouveauDepart() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    api<{ companies: MyCompany[] }>("/api/v1/transport/company/trips").then((r) => {
+    api<{ companies: MyCompany[]; commission: CommissionCfg | null }>("/api/v1/transport/company/trips").then((r) => {
       setCompanies(r.companies);
+      setCfg(r.commission);
       if (r.companies[0]) { setCompanyId(r.companies[0].id); if (r.companies[0].mode !== "both") setMode(r.companies[0].mode); }
     }).catch(() => setCompanies([]));
   }, []);
@@ -91,6 +93,14 @@ export default function NouveauDepart() {
   }
 
   const today = fromIso(toIso(new Date()));
+  const fmt = (c: number) => `${(c / 100).toFixed(2).replace(".", ",")} $`;
+  // Ce que la compagnie reçoit par billet, d'après la commission réglée par Aliko Event.
+  const net = (x: ClassRow) => {
+    const p = Math.round(Number(x.price.replace(",", ".")) * 100);
+    if (!cfg || !Number.isFinite(p) || p < 50) return "";
+    const c = commissionOf(p, cfg);
+    return tr(`Commission d'Aliko Event : ${fmt(c)} par billet. Vous recevez ${fmt(p - c)}.`, `Aliko Event commission: ${fmt(c)} per ticket. You receive ${fmt(p - c)}.`);
+  };
 
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: C.bg }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
@@ -166,6 +176,7 @@ export default function NouveauDepart() {
                     <View style={{ flex: 1 }}><Field label={tr("Prix ($)", "Price ($)")} value={x.price} onChangeText={(v) => setRow(i, { price: v })} keyboardType="decimal-pad" /></View>
                     <View style={{ flex: 1 }}><Field label={tr("Places", "Seats")} value={x.qty} onChangeText={(v) => setRow(i, { qty: v.replace(/\D/g, "") })} keyboardType="number-pad" /></View>
                   </View>
+                  {!!net(x) && <Text style={s.hint}>{net(x)}</Text>}
                 </View>
               ))}
               {classes.length < 6 && <Button variant="secondary" label={tr("Ajouter une classe", "Add a class")} icon={<Ionicons name="add" size={20} color={C.primary} />} onPress={() => setClasses((a) => [...a, { name: "", price: "", qty: "" }])} />}

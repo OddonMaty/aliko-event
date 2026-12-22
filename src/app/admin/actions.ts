@@ -176,6 +176,14 @@ export async function updateSettings(fd: FormData) {
     const win = num(fd.get("refundHours"));
     if (!Number.isFinite(win) || win < 0 || win > 720) throw new Error(t("Délai de remboursement invalide (0 à 720 h)", "Invalid refund window (0 to 720 h)"));
     next.refunds = { windowHours: Math.round(win) };
+  } else if (section === "transport") {
+    const pct = Number(String(fd.get("tpercent") ?? "").replace(",", "."));
+    const fixed = cents(fd.get("tfixed"));
+    const cap = cents(fd.get("tcap"));
+    if (!Number.isFinite(pct) || pct < 0 || pct > 30) throw new Error(t("Pourcentage invalide (0 à 30)", "Invalid percentage (0 to 30)"));
+    if (!Number.isFinite(fixed) || fixed < 0 || fixed > 500) throw new Error(t("Montant fixe invalide (0 à 5 $)", "Invalid fixed amount (0 to $5)"));
+    if (!Number.isFinite(cap) || cap < 0 || cap > 5000) throw new Error(t("Plafond invalide (0 à 50 $)", "Invalid cap (0 to $50)"));
+    next.transport = { percentBps: Math.round(pct * 100), fixedCents: fixed, capCents: cap };
   } else if (section === "reset") {
     const fresh = defaultSettings();
     fresh.samples = (await getSettings()).samples; // les photos d'exemple ont leur propre page

@@ -1,4 +1,12 @@
 // Types partagés par l'espace compagnie (gestionnaire de départs).
+export interface CommissionCfg { percentBps: number; fixedCents: number; capCents: number }
+/** Même formule que le serveur : % du prix + fixe, plafonné, jamais plus que le prix. */
+export function commissionOf(priceCents: number, c: CommissionCfg): number {
+  if (priceCents <= 0) return 0;
+  let v = Math.round((priceCents * c.percentBps) / 10_000) + c.fixedCents;
+  if (c.capCents > 0) v = Math.min(v, c.capCents);
+  return Math.min(priceCents, v);
+}
 export interface MyCompany { id: string; name: string; mode: "boat" | "bus" | "both" }
 export interface CompanyTrip {
   id: string; companyId: string; company: string; mode: "boat" | "bus"; vessel: string; fromCity: string; toCity: string;

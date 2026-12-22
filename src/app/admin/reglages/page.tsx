@@ -41,6 +41,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
     boissons: t("Boissons enregistrées.", "Drinks saved."),
     invites: t("Réglages des invitations enregistrés.", "Invitation settings saved."),
     billetterie: t("Commission de la billetterie enregistrée.", "Ticketing commission saved."),
+    transport: t("Commission des voyages enregistrée.", "Travel commission saved."),
     reset: t("Réglages remis aux valeurs d'origine.", "Settings restored to their original values."),
   };
   const ERRORS: Record<string, string> = {
@@ -192,6 +193,33 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
               <p className="text-muted-foreground mt-2 text-xs">{t("Tableau calculé avec les valeurs enregistrées. Pensez à retirer les frais de paiement FlexPay de votre commission pour connaître votre vrai bénéfice.", "Table computed with the saved values. Remember to subtract FlexPay payment fees from your commission to get your real profit.")}</p>
             </div>
             <Save section="billetterie" text={save} />
+          </Panel>
+        </form>
+
+        <form action={updateSettings}>
+          <Panel title={t("Voyages : commission", "Travel: commission")} hint={t("Retenue sur chaque billet de bateau ou de bus vendu : un pourcentage du prix plus un petit montant fixe, plafonnable. Elle s'applique aux nouvelles ventes ; les ventes déjà faites gardent leur commission, et elle est rendue en cas de remboursement. Les compagnies voient ce taux quand elles créent un départ.", "Withheld on each boat or bus ticket sold: a percentage of the price plus a small fixed amount, optionally capped. It applies to new sales; past sales keep their commission, and it is returned on refunds. Companies see this rate when they create a trip.")}>
+            <div className="grid gap-3 sm:grid-cols-3">
+              <Num name="tpercent" label={t("Pourcentage du prix (0 à 30 %)", "Percentage of price (0 to 30%)")} defaultValue={s.transport.percentBps / 100} step="0.1" min={0} max={30} />
+              <Num name="tfixed" label={t("Montant fixe par billet ($)", "Fixed amount per ticket ($)")} defaultValue={usd(s.transport.fixedCents)} step="0.01" min={0} max={5} />
+              <Num name="tcap" label={t("Plafond par billet ($, 0 = aucun)", "Cap per ticket ($, 0 = none)")} defaultValue={usd(s.transport.capCents)} step="0.01" min={0} max={50} />
+            </div>
+            <div className="mt-4 overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead><tr className="text-muted-foreground border-b text-left text-xs"><th className="py-1.5 pr-3 font-normal">{t("Prix du billet", "Ticket price")}</th><th className="pr-3 font-normal">{t("Votre commission", "Your commission")}</th><th className="pr-3 font-normal">{t("En %", "As %")}</th><th className="font-normal">{t("La compagnie reçoit", "Company receives")}</th></tr></thead>
+                <tbody>
+                  {[500, 1000, 1500, 3000, 4500, 10000].map((p) => {
+                    const c = ticketCommission(p, s.transport);
+                    return (
+                      <tr key={p} className="border-b last:border-0 tabular-nums">
+                        <td className="py-1.5 pr-3">{usd(p)} $</td><td className="pr-3">{usd(c)} $</td><td className="pr-3">{((c / p) * 100).toFixed(1)} %</td><td>{usd(p - c)} $</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+              <p className="text-muted-foreground mt-2 text-xs">{t("Tableau calculé avec les valeurs enregistrées. Retirez les frais de paiement SaaSpay de votre commission pour connaître votre vrai bénéfice.", "Table computed with the saved values. Subtract SaaSpay payment fees from your commission to get your real profit.")}</p>
+            </div>
+            <Save section="transport" text={save} />
           </Panel>
         </form>
 
