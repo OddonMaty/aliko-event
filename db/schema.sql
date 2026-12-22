@@ -394,3 +394,11 @@ ALTER TABLE users ADD COLUMN IF NOT EXISTS email_verified_at timestamptz DEFAULT
 --   * user_id et category figés ; order_id, tier et guest_limit figés sauf quand OLD.status = 'unpaid' ;
 --   * passage de 'awaiting_payment'/'unpaid' vers un autre statut seulement si la commande est payée ET correspond (tier, guest_limit) ;
 --   * pas de réactivation après remboursement.
+
+-- Étape 5 (transport) : compagnies, départs, classes, commandes et billets de voyage (manifeste passagers inclus).
+-- Tables créées sur Neon (migration « transport ») ; rôles transport_company / boarding_agent via user_roles.scope_id = id de la compagnie.
+--   transport_companies(id, name, slug, mode boat|bus|both, phone, active, is_demo)
+--   transport_trips(id, company_id, mode boat|bus, vessel, from_city, from_place, to_city, to_place, departs_at, arrives_at, stops, notes, status draft|published|cancelled, cancelled_at, cancel_reason)
+--   transport_classes(id, trip_id, name, price_usd_cents, quantity, position)
+--   transport_orders(id, trip_id, buyer_id, items [{classId,qty}], passengers [...], total_usd_cents, commission_usd_cents, currency, amount, payment_method, reference, status, saspay_session_id, paid_at, refunded_at, refund_reason, refund_done_at, refund_note)
+--   transport_tickets(id, order_id, trip_id, class_id, buyer_id, code 'TR-…', full_name, phone, id_type, id_number, emergency_name, emergency_phone, status valid|boarded|void, boarded_at, boarded_by)

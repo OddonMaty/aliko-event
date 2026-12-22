@@ -7,6 +7,7 @@ import { openWeb, useMyTickets } from "../../lib/data";
 import { F, H } from "../../lib/fonts";
 import { useI18n } from "../../lib/i18n";
 import { isPastTicket, TicketsPanel } from "../../lib/panels/TicketsPanel";
+import { isPastTrip, TripTickets, useMyTrips } from "../../lib/panels/TripTickets";
 import { C, themed, useTheme } from "../../lib/theme";
 
 // Mes Pass & Billets (maquette) : onglets À venir / Passés, cartes avec QR code.
@@ -14,15 +15,17 @@ export default function MesPass() {
   useTheme();
   const { t } = useI18n();
   const { items, error, reload } = useMyTickets();
+  const trips = useMyTrips();
   const [past, setPast] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
-  const upcoming = (items ?? []).filter((k) => !isPastTicket(k)).length;
-  const done = (items ?? []).filter(isPastTicket).length;
+  const upcoming = (items ?? []).filter((k) => !isPastTicket(k)).length + trips.items.filter((k) => !isPastTrip(k)).length;
+  const done = (items ?? []).filter(isPastTicket).length + trips.items.filter(isPastTrip).length;
+  const tripsNow = trips.items.filter((k) => isPastTrip(k) === past).length;
 
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
       <AppHeader />
-      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 32, gap: 16 }} refreshControl={<RefreshControl refreshing={refreshing} tintColor={C.primary} onRefresh={async () => { setRefreshing(true); await reload(); setRefreshing(false); }} />}>
+      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 32, gap: 16 }} refreshControl={<RefreshControl refreshing={refreshing} tintColor={C.primary} onRefresh={async () => { setRefreshing(true); await Promise.all([reload(), trips.reload()]); setRefreshing(false); }} />}>
         <Text style={s.h1}>{t("Mes Pass & Billets")}</Text>
         <View style={s.seg}>
           <Pressable onPress={() => setPast(false)} style={[s.segItem, !past && { backgroundColor: C.primary }]} accessibilityRole="tab" accessibilityState={{ selected: !past }}>
@@ -33,7 +36,7 @@ export default function MesPass() {
           </Pressable>
         </View>
 
-        <TicketsPanel items={items} error={error} reload={reload} past={past} />
+        <TicketsPanel items={items} error={error} reload={() => { reload(); trips.reload(); }} past={past} extra={<TripTickets items={trips.items} past={past} />} extraCount={tripsNow} />
 
         <Pressable onPress={() => openWeb("/hotels/reservations", t("Mes réservations"))} style={s.row} accessibilityRole="button">
           <View style={s.rowIcon}><Ionicons name="bed-outline" size={22} color={C.primary} /></View>

@@ -20,6 +20,8 @@ export interface AppSettings {
   samples: Record<string, string>;
   /** Commission de la billetterie (modifiable dans l'administration). */
   ticketing: CommissionConfig;
+  /** Commission sur les billets de transport (retenue sur la part de la compagnie). */
+  transport: CommissionConfig;
   /** Reversement aux organisateurs : délai de sécurité après la date de l'événement. */
   payouts: { delayDays: number };
   /** Conservation des invitations : jours en ligne après le jour de l'événement avant suppression automatique. */
@@ -37,6 +39,7 @@ const DEFAULTS: AppSettings = {
   sections: { guestbook: true, map: true, drinks: true },
   samples: {},
   ticketing: { ...DEFAULT_COMMISSION },
+  transport: { percentBps: 500, fixedCents: 0, capCents: 200 },
   payouts: { delayDays: 1 },
   refunds: { windowHours: 72 },
   retention: { graceDays: 7 },
@@ -101,6 +104,10 @@ export function sanitizeSettings(raw: unknown): AppSettings {
   d.ticketing.percentBps = int(at(raw, "ticketing", "percentBps"), 0, 3000, d.ticketing.percentBps);
   d.ticketing.fixedCents = int(at(raw, "ticketing", "fixedCents"), 0, 500, d.ticketing.fixedCents);
   d.ticketing.capCents = int(at(raw, "ticketing", "capCents"), 0, 5000, d.ticketing.capCents);
+
+  d.transport.percentBps = int(at(raw, "transport", "percentBps"), 0, 3000, d.transport.percentBps);
+  d.transport.fixedCents = int(at(raw, "transport", "fixedCents"), 0, 500, d.transport.fixedCents);
+  d.transport.capCents = int(at(raw, "transport", "capCents"), 0, 5000, d.transport.capCents);
 
   d.payouts.delayDays = int(at(raw, "payouts", "delayDays"), 0, 30, d.payouts.delayDays);
   d.retention.graceDays = int(at(raw, "retention", "graceDays"), 0, 60, d.retention.graceDays);

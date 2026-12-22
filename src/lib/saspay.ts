@@ -162,6 +162,16 @@ export async function settleSaspayTicketOrder(o: { id: string; saspay_session_id
   return o.status;
 }
 
+/** Réconcilie une commande de voyage (table transport_orders). */
+export async function settleSaspayTransportOrder(o: { id: string; saspay_session_id: string; amount: number; currency: Currency; status: string }): Promise<string> {
+  if (o.status === "paid") return "paid";
+  const { markTransportOrderPaid } = await import("./transport");
+  const r = await sessionState(o.saspay_session_id, { amountMinor: o.amount, currency: o.currency });
+  if (r.state === "paid") { await markTransportOrderPaid(o.id, r.paymentId ?? o.saspay_session_id); return "paid"; }
+  if (r.state === "failed") { await q`UPDATE transport_orders SET status = 'failed' WHERE id = ${o.id} AND status = 'pending'`; return "failed"; }
+  return o.status;
+}
+
 /** Appelée par le webhook : le payload ne référence pas notre commande, on relit donc toutes les sessions récentes en attente. */
 export async function reconcilePending(): Promise<number> {
   const orders = await q<{ id: string; saspay_session_id: string; amount: number; currency: Currency; status: string }>`
@@ -170,8 +180,12 @@ export async function reconcilePending(): Promise<number> {
   const tickets = await q<{ id: string; saspay_session_id: string; amount: number; currency: Currency; status: string }>`
     SELECT id::text AS id, saspay_session_id, amount, currency, status FROM ticket_orders
     WHERE saspay_session_id IS NOT NULL AND status = 'pending' AND created_at > now() - interval '3 hours' ORDER BY created_at DESC LIMIT 25`;
+  const trips = await q<{ id: string; saspay_session_id: string; amount: number; currency: Currency; status: string }>`
+    SELECT id::text AS id, saspay_session_id, amount, currency, status FROM transport_orders
+    WHERE saspay_session_id IS NOT NULL AND status = 'pending' AND created_at > now() - interval '3 hours' ORDER BY created_at DESC LIMIT 25`;
   let paid = 0;
   for (const o of orders) { try { if ((await settleSaspayOrder(o, false)) === "paid") paid++; } catch (e) { console.error("[saspay] order", o.id, e); } }
   for (const o of tickets) { try { if ((await settleSaspayTicketOrder(o)) === "paid") paid++; } catch (e) { console.error("[saspay] ticket", o.id, e); } }
+  for (const o of trips) { try { if ((await settleSaspayTransportOrder(o)) === "paid") paid++; } catch (e) { console.error("[saspay] transport", o.id, e); } }
   return paid;
 }

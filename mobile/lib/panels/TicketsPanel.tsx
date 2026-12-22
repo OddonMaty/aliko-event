@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { ActivityIndicator, Alert, Image, Linking, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { api, API_URL, getToken, MyTicket, webUrl } from "../api";
@@ -16,7 +16,7 @@ const fmtHour = (iso: string) => new Date(iso).toLocaleTimeString("fr-FR", { hou
 export const isPastTicket = (k: MyTicket) => k.status === "used" || k.status === "refunded" || new Date(k.startsAt).getTime() < Date.now() - 12 * 3600 * 1000;
 
 // Liste des billets (onglet Mes Pass) : carte verte en-tête, titulaire / date / type, QR code d'entrée, référence, consigne.
-export function TicketsPanel({ items, error, reload, past }: { items: MyTicket[] | null; error: string; reload: () => void; past: boolean }) {
+export function TicketsPanel({ items, error, reload, past, extra, extraCount = 0 }: { items: MyTicket[] | null; error: string; reload: () => void; past: boolean; extra?: ReactNode; extraCount?: number }) {
   useTheme();
   const { t } = useI18n();
   const [token, setToken] = useState<string | null>(null);
@@ -51,6 +51,7 @@ export function TicketsPanel({ items, error, reload, past }: { items: MyTicket[]
     );
   }
   const list = items.filter((k) => isPastTicket(k) === past);
+  if (list.length === 0 && extraCount > 0) return <View style={{ gap: 18 }}>{extra}</View>;
   if (list.length === 0) {
     return (
       <View style={s.center}>
@@ -61,6 +62,7 @@ export function TicketsPanel({ items, error, reload, past }: { items: MyTicket[]
   }
   return (
     <View style={{ gap: 18 }}>
+      {extra}
       {list.map((k) => {
         const refunded = k.status === "refunded";
         const used = k.status === "used";

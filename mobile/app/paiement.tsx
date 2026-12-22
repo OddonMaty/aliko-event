@@ -17,8 +17,9 @@ type Phase = "pay" | "check" | "done" | "failed" | "timeout";
 export default function Paiement() {
   useTheme();
   const { t: tr } = useI18n();
-  const p = useLocalSearchParams<{ orderId: string; invitationId?: string; url?: string; kind?: string; eventId?: string }>();
-  const tickets = p.kind === "tickets";
+  const p = useLocalSearchParams<{ orderId: string; invitationId?: string; url?: string; kind?: string; eventId?: string; tripId?: string }>();
+  const transport = p.kind === "transport";
+  const tickets = p.kind === "tickets" || transport;
   const [phase, setPhase] = useState<Phase>(p.url ? "pay" : "check");
   const [note, setNote] = useState("");
   const running = useRef(false);
@@ -30,7 +31,7 @@ export default function Paiement() {
     setNote("");
     try {
       for (let i = 0; i < 40; i++) {
-        const r = await api<{ status: string }>(tickets ? `/api/v1/ticket-orders/${p.orderId}` : `/api/orders/${p.orderId}`);
+        const r = await api<{ status: string }>(transport ? `/api/v1/transport/orders/${p.orderId}` : tickets ? `/api/v1/ticket-orders/${p.orderId}` : `/api/orders/${p.orderId}`);
         if (r.status === "paid") {
           if (!tickets) {
             try { await api(`/api/invitations/${p.invitationId}/publish`, { method: "POST" }); }
@@ -47,17 +48,17 @@ export default function Paiement() {
       setNote(e instanceof Error ? e.message : "");
       setPhase("timeout");
     } finally { running.current = false; }
-  }, [p.orderId, p.invitationId, tickets]);
+  }, [p.orderId, p.invitationId, tickets, transport]);
 
   useEffect(() => { if (!p.url) verify(); }, [p.url, verify]);
 
   function onNav(n: WebViewNavigation) {
     // Retour du prestataire : on quitte la page web et on vérifie nous-mêmes auprès du serveur.
-    if ((n.url.includes("/acheter/retour") || n.url.includes("/billets/retour")) && phase === "pay") verify();
+    if ((n.url.includes("/acheter/retour") || n.url.includes("/billets/retour") || n.url.includes("/transport/retour")) && phase === "pay") verify();
   }
 
   const finish = () => (tickets ? router.replace("/(tabs)/mes-pass") : router.replace(`/invitation/${p.invitationId}`));
-  const retry = () => (tickets ? router.replace(p.eventId ? `/evenement/${p.eventId}` : "/(tabs)/explorer") : router.replace(`/editeur/${p.invitationId}`));
+  const retry = () => (transport ? router.replace("/(tabs)/explorer") : tickets ? router.replace(p.eventId ? `/evenement/${p.eventId}` : "/(tabs)/explorer") : router.replace(`/editeur/${p.invitationId}`));
 
   if (phase === "pay") {
     return (
@@ -84,7 +85,7 @@ export default function Paiement() {
         <>
           <View style={s.okIcon}><Ionicons name="checkmark" size={40} color={C.onPrimary} /></View>
           <Text style={s.t}>{tr("Paiement reçu")}</Text>
-          <Text style={s.m}>{note || (tickets ? tr("Vos billets avec QR code sont prêts dans Mes Pass.") : tr("Votre invitation est en ligne. Partagez-la à vos invités."))}</Text>
+          <Text style={s.m}>{note || (transport ? tr("Vos billets de voyage avec QR code sont prêts dans Mes Pass.") : tickets ? tr("Vos billets avec QR code sont prêts dans Mes Pass.") : tr("Votre invitation est en ligne. Partagez-la à vos invités."))}</Text>
           <Button label={tickets ? tr("Voir mes billets") : tr("Ouvrir mon invitation")} onPress={finish} style={{ alignSelf: "stretch" }} />
         </>
       )}
@@ -93,7 +94,7 @@ export default function Paiement() {
           <Ionicons name="close-circle" size={56} color={C.bad} />
           <Text style={s.t}>{tr("Paiement non abouti")}</Text>
           <Text style={s.m}>{tr("Aucun montant n'a été prélevé. Vous pouvez réessayer.")}</Text>
-          <Button label={tickets ? tr("Revenir à l'événement") : tr("Revenir à l'invitation")} onPress={retry} style={{ alignSelf: "stretch" }} />
+          <Button label={transport ? tr("Revenir aux voyages") : tickets ? tr("Revenir à l'événement") : tr("Revenir à l'invitation")} onPress={retry} style={{ alignSelf: "stretch" }} />
         </>
       )}
       {phase === "timeout" && (
