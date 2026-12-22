@@ -30,6 +30,9 @@ function Shell() {
         <Stack.Screen name="organisateur/versements" options={{ headerShown: false }} />
         <Stack.Screen name="scanner/index" options={{ headerShown: false }} />
         <Stack.Screen name="scanner/[id]" options={{ headerShown: false }} />
+        <Stack.Screen name="embarquement/index" options={{ headerShown: false }} />
+        <Stack.Screen name="embarquement/[id]" options={{ headerShown: false }} />
+        <Stack.Screen name="embarquement/manifeste/[id]" options={{ headerShown: false }} />
         <Stack.Screen name="web" options={{ title: "Aliko Event" }} />
         <Stack.Screen name="reglages" options={{ title: t("Paramètres") }} />
       </Stack>

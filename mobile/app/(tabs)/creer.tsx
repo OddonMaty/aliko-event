@@ -5,7 +5,7 @@ import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "r
 
 import { api, STATUS_LABEL, usd } from "../../lib/api";
 import { AppHeader } from "../../lib/chrome";
-import { useCatalog, useInvitations } from "../../lib/data";
+import { useCatalog, useInvitations, useMe } from "../../lib/data";
 import { F, H } from "../../lib/fonts";
 import { useI18n } from "../../lib/i18n";
 import { OrgEvent } from "../../lib/organizer";
@@ -18,6 +18,8 @@ export default function Creer() {
   useTheme();
   const { t } = useI18n();
   const { catalog } = useCatalog();
+  const me = useMe();
+  const canBoard = !!me?.roles.some((r) => r === "admin" || r === "transport_company" || r === "boarding_agent");
   const { items, refresh, refreshing } = useInvitations();
   const from = catalog ? Math.min(...catalog.categories.map((c) => c.prices.essentiel)) : 0;
   const list = (items ?? []).slice(0, 4);
@@ -66,6 +68,18 @@ export default function Creer() {
             <Text style={s.secondaryT}>{t("Mes versements")}</Text>
           </Pressable>
         </View>
+
+        {canBoard && (
+          <View style={s.card}>
+            <View style={s.icon}><Ionicons name="boat-outline" size={26} color={C.primary} /></View>
+            <Text style={s.cardT}>{t("Embarquement", "Boarding")}</Text>
+            <Text style={s.cardS}>{t("Contrôlez les billets de voyage à l'embarquement, même sans connexion.", "Check travel tickets at boarding, even offline.")}</Text>
+            <Pressable onPress={() => router.push("/embarquement")} style={s.secondary} accessibilityRole="button">
+              <Ionicons name="qr-code-outline" size={20} color={C.primary} />
+              <Text style={s.secondaryT}>{t("Contrôler l'embarquement", "Check boarding")}</Text>
+            </Pressable>
+          </View>
+        )}
 
         <View style={s.head}>
           <Text style={s.h2} numberOfLines={1}>{t("Mes brouillons & éléments actifs")}</Text>
