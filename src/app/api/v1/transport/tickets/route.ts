@@ -1,6 +1,7 @@
 import { requireApiUser } from "@/lib/auth";
 import { q } from "@/lib/db";
 import { handle, json } from "@/lib/http";
+import { getSettings } from "@/lib/settings";
 
 // Mes billets de voyage (portefeuille). Les billets remboursés restent visibles.
 export const GET = handle(async () => {
@@ -15,5 +16,6 @@ export const GET = handle(async () => {
     JOIN transport_classes cl ON cl.id = k.class_id JOIN transport_orders o ON o.id = k.order_id
     WHERE k.buyer_id = ${user.id} AND (k.status <> 'void' OR o.status = 'refunded')
     ORDER BY t.departs_at, k.created_at`;
-  return json({ tickets: rows });
+  const refundHours = (await getSettings()).refunds.windowHours;
+  return json({ tickets: rows, refundHours });
 });

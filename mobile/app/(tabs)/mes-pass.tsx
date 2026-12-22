@@ -36,7 +36,7 @@ export default function MesPass() {
           </Pressable>
         </View>
 
-        <TicketsPanel items={items} error={error} reload={() => { reload(); trips.reload(); }} past={past} extra={<TripTickets items={trips.items} past={past} />} extraCount={tripsNow} />
+        <TicketsPanel items={items} error={error} reload={() => { reload(); trips.reload(); }} past={past} extra={<TripTickets items={trips.items} past={past} refundHours={trips.refundHours} onChanged={() => { trips.reload(); reload(); }} />} extraCount={tripsNow} />
 
         <Pressable onPress={() => openWeb("/hotels/reservations", t("Mes réservations"))} style={s.row} accessibilityRole="button">
           <View style={s.rowIcon}><Ionicons name="bed-outline" size={22} color={C.primary} /></View>

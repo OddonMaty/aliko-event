@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Banknote, BedDouble, Mail, ClipboardList, Undo2, CalendarDays, ImageIcon, LayoutDashboard, Receipt, ScrollText, Settings2, ShieldAlert, SlidersHorizontal, Ticket, Users } from "lucide-react";
+import { Banknote, BedDouble, Ship, Mail, ClipboardList, Undo2, CalendarDays, ImageIcon, LayoutDashboard, Receipt, ScrollText, Settings2, ShieldAlert, SlidersHorizontal, Ticket, Users } from "lucide-react";
 
 import { useT } from "@/components/lang-provider";
 import { cn } from "@/lib/utils";
@@ -14,6 +14,7 @@ const ITEMS = [
   { href: "/admin/evenements", label: "Événements", en: "Events", icon: CalendarDays },
   { href: "/admin/hotels", label: "Hôtels", en: "Hotels", icon: BedDouble },
   { href: "/admin/reservations-hotel", label: "Réservations d'hôtel", en: "Hotel bookings", icon: ClipboardList },
+  { href: "/admin/transport", label: "Transport", en: "Transport", icon: Ship },
   { href: "/admin/versements", label: "Versements", en: "Payouts", icon: Banknote },
   { href: "/admin/remboursements", label: "Remboursements", en: "Refunds", icon: Undo2 },
   { href: "/admin/invitations", label: "Invitations", en: "Invitations", icon: Ticket },

@@ -30,6 +30,10 @@ function Shell() {
         <Stack.Screen name="organisateur/versements" options={{ headerShown: false }} />
         <Stack.Screen name="scanner/index" options={{ headerShown: false }} />
         <Stack.Screen name="scanner/[id]" options={{ headerShown: false }} />
+        <Stack.Screen name="compagnie/index" options={{ headerShown: false }} />
+        <Stack.Screen name="compagnie/nouveau" options={{ headerShown: false }} />
+        <Stack.Screen name="compagnie/equipe" options={{ headerShown: false }} />
+        <Stack.Screen name="compagnie/[id]" options={{ headerShown: false }} />
         <Stack.Screen name="embarquement/index" options={{ headerShown: false }} />
         <Stack.Screen name="embarquement/[id]" options={{ headerShown: false }} />
         <Stack.Screen name="embarquement/manifeste/[id]" options={{ headerShown: false }} />

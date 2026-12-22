@@ -2,7 +2,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
-import { Image, StyleSheet, Text, View } from "react-native";
+import { Alert, Image, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { api, API_URL, getToken } from "../api";
 import { F, H } from "../fonts";
@@ -13,22 +13,39 @@ import { dayShort, hhmm, type MyTrip } from "../transport";
 /** Billets de voyage payés, rafraîchis à chaque affichage de l'écran. */
 export function useMyTrips() {
   const [items, setItems] = useState<MyTrip[]>([]);
+  const [refundHours, setRefundHours] = useState(0);
   const load = useCallback(async () => {
-    try { setItems((await api<{ tickets: MyTrip[] }>("/api/v1/transport/tickets")).tickets); } catch { /* le portefeuille d'événements affiche l'erreur réseau */ }
+    try { const r = await api<{ tickets: MyTrip[]; refundHours?: number }>("/api/v1/transport/tickets"); setItems(r.tickets); setRefundHours(r.refundHours ?? 0); } catch { /* le portefeuille d'événements affiche l'erreur réseau */ }
   }, []);
   useFocusEffect(useCallback(() => { load(); }, [load]));
-  return { items, reload: load };
+  return { items, reload: load, refundHours };
 }
 
 /** Passé : embarqué, annulé/remboursé, ou parti depuis plus de 12 h. */
 export const isPastTrip = (k: MyTrip) => k.status === "boarded" || k.status === "void" || k.orderStatus === "refunded" || new Date(k.departsAt).getTime() < Date.now() - 12 * 3600 * 1000;
 
-export function TripTickets({ items, past }: { items: MyTrip[]; past: boolean }) {
+export function TripTickets({ items, past, refundHours = 0, onChanged }: { items: MyTrip[]; past: boolean; refundHours?: number; onChanged?: () => void }) {
   useTheme();
   const { t } = useI18n();
   const [token, setToken] = useState<string | null>(null);
   useEffect(() => { getToken().then(setToken); }, []);
   const list = items.filter((k) => isPastTrip(k) === past);
+  const canCancel = (k: MyTrip) => k.orderStatus === "paid" && k.status === "valid" && !k.tripCancelled && k.tripStatus !== "cancelled" && refundHours > 0
+    && list.find((x) => x.orderId === k.orderId) === k && new Date(k.departsAt).getTime() - refundHours * 3600_000 > Date.now();
+  const askCancel = (k: MyTrip) => {
+    const n = items.filter((x) => x.orderId === k.orderId).length;
+    Alert.alert(
+      t("Annuler cette réservation ?", "Cancel this booking?"),
+      t(`Les ${n} billet(s) de cette commande seront annulés et remboursés. Vous serez contacté pour la restitution de l'argent.`, `The ${n} ticket(s) in this order will be cancelled and refunded. You will be contacted to get your money back.`),
+      [
+        { text: t("Garder mes billets", "Keep my tickets"), style: "cancel" },
+        { text: t("Annuler et être remboursé", "Cancel and get a refund"), style: "destructive", onPress: async () => {
+          try { await api(`/api/v1/transport/orders/${k.orderId}/refund`, { method: "POST" }); onChanged?.(); }
+          catch (e) { Alert.alert(t("Annulation impossible", "Could not cancel"), e instanceof Error ? e.message : "Erreur"); }
+        } },
+      ],
+    );
+  };
   if (!token || list.length === 0) return null;
   return (
     <View style={{ gap: 18 }}>
@@ -61,6 +78,9 @@ export function TripTickets({ items, past }: { items: MyTrip[]; past: boolean })
               <Text style={[s.footT, (boarded || refunded) && { color: C.muted }]}>
                 {refunded ? (k.tripCancelled ? t("Départ annulé — billet remboursé") : t("Billet annulé — remboursé")) : boarded ? t("Déjà embarqué") : t("Présentez ce code QR à l'embarquement")}
               </Text>
+              {canCancel(k) && (
+                <Pressable onPress={() => askCancel(k)} hitSlop={8} accessibilityRole="button"><Text style={s.cancelT}>{t("Annuler et être remboursé", "Cancel and get a refund")}</Text></Pressable>
+              )}
             </View>
           </View>
         );
@@ -94,5 +114,6 @@ const s = themed(() => StyleSheet.create({
   ref: { color: C.text, fontFamily: F.medium, fontSize: 13 },
   dash: { marginHorizontal: 18, borderTopWidth: 1, borderStyle: "dashed", borderColor: C.border },
   foot: { backgroundColor: C.card2, padding: 16, alignItems: "center", gap: 8, marginTop: 14 },
+  cancelT: { color: C.bad, fontFamily: F.semibold, fontSize: 14, textDecorationLine: "underline" },
   footT: { color: C.text, fontFamily: F.regular, fontSize: 14, textAlign: "center" },
 }));

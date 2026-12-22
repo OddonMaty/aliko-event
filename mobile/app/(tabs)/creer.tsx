@@ -19,6 +19,7 @@ export default function Creer() {
   const { t } = useI18n();
   const { catalog } = useCatalog();
   const me = useMe();
+  const isManager = !!me?.roles.some((r) => r === "admin" || r === "transport_company");
   const canBoard = !!me?.roles.some((r) => r === "admin" || r === "transport_company" || r === "boarding_agent");
   const { items, refresh, refreshing } = useInvitations();
   const from = catalog ? Math.min(...catalog.categories.map((c) => c.prices.essentiel)) : 0;
@@ -72,8 +73,14 @@ export default function Creer() {
         {canBoard && (
           <View style={s.card}>
             <View style={s.icon}><Ionicons name="boat-outline" size={26} color={C.primary} /></View>
-            <Text style={s.cardT}>{t("Embarquement", "Boarding")}</Text>
-            <Text style={s.cardS}>{t("Contrôlez les billets de voyage à l'embarquement, même sans connexion.", "Check travel tickets at boarding, even offline.")}</Text>
+            <Text style={s.cardT}>{t("Transport", "Transport")}</Text>
+            <Text style={s.cardS}>{t("Gérez vos départs et contrôlez les billets de voyage à l'embarquement, même sans connexion.", "Manage your trips and check travel tickets at boarding, even offline.")}</Text>
+            {isManager && (
+              <Pressable onPress={() => router.push("/compagnie")} style={s.secondary} accessibilityRole="button">
+                <Ionicons name="calendar-outline" size={20} color={C.primary} />
+                <Text style={s.secondaryT}>{t("Mes départs", "My trips")}</Text>
+              </Pressable>
+            )}
             <Pressable onPress={() => router.push("/embarquement")} style={s.secondary} accessibilityRole="button">
               <Ionicons name="qr-code-outline" size={20} color={C.primary} />
               <Text style={s.secondaryT}>{t("Contrôler l'embarquement", "Check boarding")}</Text>
