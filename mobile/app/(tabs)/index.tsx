@@ -89,7 +89,7 @@ export default function Home() {
             <Text style={s.offerTagT}>{t("Offre combinée")}</Text>
           </View>
           <Text style={s.offerT}>{t("Vous allez à un événement ? Réservez bateau + hôtel")}</Text>
-          <Text style={s.offerS}>{t("Profitez de réductions exclusives sur vos trajets et séjours.")}</Text>
+          <Text style={s.offerS}>{t("Trajet et hôtel au même endroit, avec un seul compte.")}</Text>
           <Pressable onPress={() => router.push({ pathname: "/explorer", params: { section: "travel" } })} style={s.offerBtn} accessibilityRole="button">
             <Text style={s.offerBtnT}>{t("Explorer le pack")}</Text>
           </Pressable>

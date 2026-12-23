@@ -43,13 +43,14 @@ function CityField({ label, value, onPick, icon }: { label: string; value: strin
   );
 }
 
-export function TravelPanel() {
+export function TravelPanel({ to: toParam, date: dateParam }: { to?: string; date?: string } = {}) {
   useTheme();
   const { t } = useI18n();
   const [mode, setMode] = useState<"boat" | "bus">("boat");
-  const [from, setFrom] = useState("Kalemie");
-  const [to, setTo] = useState("Uvira");
-  const [date, setDate] = useState(tomorrow());
+  const target = CITIES.find((c) => c.toLowerCase() === (toParam ?? "").trim().toLowerCase());
+  const [from, setFrom] = useState(target === "Kalemie" ? "Uvira" : "Kalemie");
+  const [to, setTo] = useState(target ?? "Uvira");
+  const [date, setDate] = useState(dateParam && dateParam >= tomorrow() ? dateParam : tomorrow());
   const [n, setN] = useState(1);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");

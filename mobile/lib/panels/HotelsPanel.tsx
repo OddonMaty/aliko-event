@@ -14,14 +14,15 @@ import { Chip } from "../kit";
 import { C, themed, useTheme } from "../theme";
 import { price } from "../transport";
 
-export function HotelsPanel() {
+export function HotelsPanel({ city: cityParam, checkIn: inParam, checkOut: outParam }: { city?: string; checkIn?: string; checkOut?: string } = {}) {
   useTheme();
   const { t } = useI18n();
   const today = toIso(new Date());
-  const [city, setCity] = useState("");
+  const [city, setCity] = useState(cityParam ?? "");
   const [cities, setCities] = useState<string[]>([]);
-  const [checkIn, setCheckIn] = useState(addDays(today, 1));
-  const [checkOut, setCheckOut] = useState(addDays(today, 2));
+  const validIn = inParam && inParam > today ? inParam : addDays(today, 1);
+  const [checkIn, setCheckIn] = useState(validIn);
+  const [checkOut, setCheckOut] = useState(outParam && outParam > validIn ? outParam : addDays(validIn, 1));
   const [guests, setGuests] = useState(2);
   const [wanted, setWanted] = useState<string[]>([]);
   const [hotels, setHotels] = useState<HotelCard[] | null>(null);
@@ -32,7 +33,12 @@ export function HotelsPanel() {
     setError("");
     const qs = new URLSearchParams({ city, amenities: wanted.join(",") });
     api<{ hotels: HotelCard[]; cities: string[] }>(`/api/v1/hotels?${qs}`)
-      .then((r) => { if (!live) return; setHotels(r.hotels); setCities(r.cities); })
+      .then((r) => {
+        if (!live) return;
+        setHotels(r.hotels); setCities(r.cities);
+        const same = r.cities.find((c) => c.toLowerCase() === city.toLowerCase());
+        if (same && same !== city) setCity(same);
+      })
       .catch((e) => { if (live) setError(e instanceof Error ? e.message : t("Erreur réseau")); });
     return () => { live = false; };
   // eslint-disable-next-line react-hooks/exhaustive-deps

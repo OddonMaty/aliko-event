@@ -9,8 +9,11 @@ import { api, API_URL, ApiError } from "../../lib/api";
 import { useMe } from "../../lib/data";
 import { F, H } from "../../lib/fonts";
 import { useI18n } from "../../lib/i18n";
+import { addDays } from "../../lib/hotels";
 import { Button, Field } from "../../lib/kit";
 import { C, R, themed, useTheme } from "../../lib/theme";
+import { CITIES } from "../../lib/transport";
+import { toIso } from "../../lib/editor/types";
 
 interface EventData {
   event: { id: string; slug: string; title: string; description: string; kind: string; venue: string; city: string; startsAt: string; coverUrl: string | null; nominative: boolean; status: string; ended: boolean };
@@ -27,6 +30,16 @@ const usd = (c: number) => { const v = c / 100; return c === 0 ? "Gratuit" : `$$
 /** Même arrondi que le serveur : CDF à la centaine supérieure. */
 const cdf = (usdCents: number, rate: number) => Math.ceil(((usdCents / 100) * rate) / 100) * 100;
 const fc = (n: number) => `${n.toLocaleString("fr-FR")} FC`;
+
+/** Dates proposées pour un voyage vers l'événement : arrivée la veille (au plus tôt demain), départ le lendemain. */
+function packDates(startsAt: string) {
+  const day = toIso(new Date(startsAt));
+  const tomorrow = addDays(toIso(new Date()), 1);
+  const eve = addDays(day, -1);
+  const checkIn = eve > tomorrow ? eve : tomorrow;
+  const after = addDays(day, 1);
+  return { travel: checkIn, checkIn, checkOut: after > checkIn ? after : addDays(checkIn, 1) };
+}
 
 export default function Evenement() {
   useTheme();
@@ -171,6 +184,28 @@ export default function Evenement() {
             </View>
           )}
 
+          {!ev.ended && !!ev.city && (
+            <View style={s.pack}>
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+                <View style={s.packIcon}><Ionicons name="trail-sign-outline" size={22} color={C.primary} /></View>
+                <View style={{ flex: 1 }}>
+                  <Text style={s.packT}>{tr("Vous venez d'une autre ville ?", "Coming from another city?")}</Text>
+                  <Text style={s.packS}>{tr(`Trouvez votre trajet et votre hôtel pour ${ev.city}, avec le même compte.`, `Find your trip and your hotel for ${ev.city}, with the same account.`)}</Text>
+                </View>
+              </View>
+              <View style={{ flexDirection: "row", gap: 10 }}>
+                {CITIES.some((c) => c.toLowerCase() === ev.city.trim().toLowerCase()) && (
+                  <Pressable onPress={() => router.push({ pathname: "/explorer", params: { section: "travel", city: ev.city.trim(), date: packDates(ev.startsAt).travel } })} style={s.packBtn} accessibilityRole="button">
+                    <Ionicons name="boat-outline" size={18} color={C.primary} /><Text style={s.packBtnT}>{tr("Trajets", "Trips")}</Text>
+                  </Pressable>
+                )}
+                <Pressable onPress={() => router.push({ pathname: "/explorer", params: { section: "hotels", city: ev.city.trim(), date: packDates(ev.startsAt).checkIn, out: packDates(ev.startsAt).checkOut } })} style={s.packBtn} accessibilityRole="button">
+                  <Ionicons name="bed-outline" size={18} color={C.primary} /><Text style={s.packBtnT}>{tr("Hôtels", "Hotels")}</Text>
+                </Pressable>
+              </View>
+            </View>
+          )}
+
           <View style={{ gap: 10 }}>
             <Text style={s.h2}>{tr("Choisir vos billets", "Choose your tickets")}</Text>
             {ev.ended && <Text style={s.note}>{tr("Cet événement est terminé.", "This event is over.")}</Text>}
@@ -259,6 +294,12 @@ const s = themed(() => StyleSheet.create({
   mapLink: { flexDirection: "row", alignItems: "center", gap: 4 },
   mapT: { color: C.primary, fontFamily: F.semibold, fontSize: 13 },
   h2: { color: C.text, fontFamily: H.bold, fontSize: 18 },
+  pack: { gap: 14, padding: 16, borderRadius: 20, backgroundColor: C.card2 },
+  packIcon: { width: 44, height: 44, borderRadius: 12, backgroundColor: C.card, alignItems: "center", justifyContent: "center" },
+  packT: { color: C.text, fontFamily: F.semibold, fontSize: 15 },
+  packS: { color: C.muted, fontFamily: F.regular, fontSize: 13, lineHeight: 18, marginTop: 2 },
+  packBtn: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, height: 46, borderRadius: 14, backgroundColor: C.card },
+  packBtnT: { color: C.primary, fontFamily: F.bold, fontSize: 14 },
   body: { color: C.text, fontFamily: F.regular, fontSize: 15, lineHeight: 23 },
   note: { color: C.muted, fontFamily: F.regular, fontSize: 13 },
   ticket: { flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: C.card, borderRadius: 18, borderWidth: 1.5, borderColor: C.border, padding: 14 },
