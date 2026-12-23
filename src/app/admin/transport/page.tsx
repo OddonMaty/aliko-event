@@ -7,8 +7,9 @@ import { q } from "@/lib/db";
 import { getT } from "@/lib/i18n-server";
 import { formatUsdCents } from "@/lib/money";
 import { isTestPayments } from "@/lib/testmode";
+import { companyBalances } from "@/lib/transport-payouts";
 import { PageTitle, Panel, Stat } from "../ui";
-import { addCompanyManager, markTransportRefundDone, removeCompanyMember } from "./actions";
+import { addCompanyManager, markTransportRefundDone, recordTransportPayout, removeCompanyMember } from "./actions";
 
 export const dynamic = "force-dynamic";
 
@@ -19,6 +20,7 @@ interface Refund { id: string; reference: string; total: number; reason: string 
 export default async function TransportAdmin() {
   const t = await getT();
   const demo = isTestPayments();
+  const balances = await companyBalances();
   const [companies, members, refunds] = await Promise.all([
     q<Company>`
       SELECT c.id::text AS id, c.name, c.mode, c.is_demo,
@@ -50,6 +52,7 @@ export default async function TransportAdmin() {
       <div className="mt-6 space-y-3">
         {companies.map((c) => {
           const mine = members.filter((m) => m.company_id === c.id);
+          const bal = balances.find((b) => b.id === c.id);
           return (
             <Panel key={c.id} title={`${c.name}${c.is_demo ? ` (${t("démo", "demo")})` : ""}`} hint={`${c.mode === "boat" ? t("Bateau", "Boat") : c.mode === "bus" ? "Bus" : t("Bateau et bus", "Boat and bus")} · ${t("ventes", "sales")} ${formatUsdCents(c.gross)} · ${t("commission", "commission")} ${formatUsdCents(c.commission)} · ${t("remboursé", "refunded")} ${formatUsdCents(c.refunded)}`}>
               <ul className="divide-y text-sm">
@@ -67,6 +70,20 @@ export default async function TransportAdmin() {
                   </li>
                 ))}
               </ul>
+              {bal && (
+                <div className="mt-3 border-t pt-3">
+                  <p className="text-sm font-medium">{t("Versements à la compagnie", "Payouts to the company")}</p>
+                  <p className="text-muted-foreground mt-0.5 text-xs">{t(`À verser maintenant ${formatUsdCents(bal.due)} · en attente (départs récents ou à venir) ${formatUsdCents(bal.pending)} · déjà versé ${formatUsdCents(bal.paid)}`, `Due now ${formatUsdCents(bal.due)} · pending (recent or upcoming trips) ${formatUsdCents(bal.pending)} · already paid ${formatUsdCents(bal.paid)}`)}</p>
+                  {bal.due > 0 && (
+                    <form action={recordTransportPayout} className="mt-2 flex flex-wrap items-end gap-2">
+                      <input type="hidden" name="companyId" value={c.id} />
+                      <div className="space-y-1"><label className="text-xs" htmlFor={`a-${c.id}`}>{t("Montant versé ($)", "Amount paid ($)")}</label><Input id={`a-${c.id}`} name="amount" type="number" inputMode="decimal" step="0.01" min="0.01" defaultValue={(bal.due / 100).toFixed(2)} required className="w-32" /></div>
+                      <div className="space-y-1"><label className="text-xs" htmlFor={`r-${c.id}`}>{t("Référence du virement", "Transfer reference")}</label><Input id={`r-${c.id}`} name="reference" maxLength={100} className="w-48" /></div>
+                      <Button type="submit" size="sm"><Check className="size-4" />{t("Consigner le versement", "Record payout")}</Button>
+                    </form>
+                  )}
+                </div>
+              )}
               <form action={addCompanyManager} className="mt-3 flex flex-wrap items-end gap-2 border-t pt-3">
                 <input type="hidden" name="companyId" value={c.id} />
                 <div className="space-y-1"><label className="text-xs" htmlFor={`e-${c.id}`}>{t("E-mail du compte à nommer gestionnaire", "Account email to make manager")}</label><Input id={`e-${c.id}`} name="email" type="email" required maxLength={200} className="w-64" /></div>

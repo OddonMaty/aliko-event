@@ -13,7 +13,7 @@ export interface TripClass { id: string; name: string; priceUsdCents: number; le
 export interface Trip {
   id: string; company: string; mode: "boat" | "bus"; vessel: string;
   fromCity: string; fromPlace: string; toCity: string; toPlace: string;
-  departsAt: string; arrivesAt: string; stops: number; notes: string; status: string; sellable: boolean;
+  departsAt: string; arrivesAt: string; stops: number; notes: string; status: string; sellable: boolean; delayMinutes: number; delayNote: string | null;
   classes: TripClass[];
 }
 export interface TripData { trip: Trip; rate: number; maxPassengers: number; payment: "saspay" | "test" | "none" }
@@ -21,13 +21,18 @@ export interface TripData { trip: Trip; rate: number; maxPassengers: number; pay
 export interface MyTrip {
   code: string; passenger: string; status: string; orderId: string; orderStatus: string; className: string;
   mode: "boat" | "bus"; vessel: string; company: string; fromCity: string; fromPlace: string; toCity: string; toPlace: string;
-  departsAt: string; arrivesAt: string; tripStatus: string; tripCancelled: boolean;
+  departsAt: string; arrivesAt: string; tripStatus: string; tripCancelled: boolean; delayMinutes: number; delayNote: string | null; canRefund: boolean;
 }
 
 const TZ = "Africa/Lubumbashi";
 export const hhmm = (iso: string) => new Date(iso).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: TZ });
 export const dayLong = (iso: string) => new Date(iso).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: TZ });
 export const dayShort = (iso: string) => new Date(iso).toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short", timeZone: TZ });
+
+/** Heure de départ réelle quand un retard est annoncé. */
+export const hhmmPlus = (iso: string, minutes: number) => hhmm(new Date(Date.parse(iso) + minutes * 60_000).toISOString());
+/** « 45 min » ou « 1 h 30 » */
+export const delayLabel = (m: number) => (m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${String(m % 60).padStart(2, "0")}` : ""}`);
 
 /** « 14h 30m » */
 export function duration(from: string, to: string): string {

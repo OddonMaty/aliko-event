@@ -12,7 +12,7 @@ import { F, H } from "../../lib/fonts";
 import { useI18n } from "../../lib/i18n";
 import { Button, Field } from "../../lib/kit";
 import { C, R, themed, useTheme } from "../../lib/theme";
-import { dayLong, hhmm, ID_TYPES } from "../../lib/transport";
+import { dayLong, delayLabel, hhmm, hhmmPlus, ID_TYPES } from "../../lib/transport";
 
 export default function DepartDetail() {
   useTheme();
@@ -25,6 +25,15 @@ export default function DepartDetail() {
   const [refreshing, setRefreshing] = useState(false);
   const [filter, setFilter] = useState("");
   const [reason, setReason] = useState("");
+  const [delayMin, setDelayMin] = useState("");
+  const [delayNote, setDelayNote] = useState("");
+  const [editId, setEditId] = useState("");
+  const [ePrice, setEPrice] = useState("");
+  const [eQty, setEQty] = useState("");
+  const [adding, setAdding] = useState(false);
+  const [nName, setNName] = useState("");
+  const [nPrice, setNPrice] = useState("");
+  const [nQty, setNQty] = useState("");
 
   const load = useCallback(async () => {
     try { setD(await api<CompanyTripDetail>(`/api/v1/transport/company/trips/${id}`)); setError(""); }
@@ -73,6 +82,40 @@ export default function DepartDetail() {
     try { await Share.share({ message: `${tr("Manifeste", "Manifest")} — ${head}\n\n${rows.join("\n")}` }); } catch { /* fermé */ }
   }
 
+  async function announce(minutes: number) {
+    setBusy(true);
+    try {
+      const r = await api<{ notified: number }>(`/api/v1/transport/company/trips/${id}/delay`, { method: "POST", body: { minutes, note: delayNote.trim() } });
+      setDelayMin(""); setDelayNote(""); await load();
+      Alert.alert(minutes > 0 ? tr("Retard annoncé", "Delay announced") : tr("Retard levé", "Delay cleared"), tr(`${r.notified} voyageur(s) prévenu(s) par e-mail.`, `${r.notified} traveller(s) notified by email.`));
+    } catch (e) { Alert.alert(tr("Action impossible", "Action failed"), e instanceof Error ? e.message : "Erreur"); }
+    finally { setBusy(false); }
+  }
+  const money = (v: string) => Math.round(Number(v.replace(",", ".")) * 100);
+  function startEdit(c: CompanyTripDetail["classes"][number]) { setEditId(c.id); setEPrice((c.priceUsdCents / 100).toFixed(2)); setEQty(String(c.quantity)); }
+  async function saveEdit(c: CompanyTripDetail["classes"][number]) {
+    const price = money(ePrice), qty = Number(eQty);
+    if (!Number.isInteger(qty) || qty < 1) return Alert.alert(tr("Places invalides", "Invalid seats"), tr("Indiquez un nombre de places d'au moins 1.", "Enter at least 1 seat."));
+    const row: Record<string, unknown> = { id: c.id, quantity: qty };
+    if (c.sold === 0) { if (!Number.isFinite(price) || price < 50) return Alert.alert(tr("Prix invalide", "Invalid price"), tr("Minimum 0,50 $.", "Minimum $0.50.")); row.priceUsdCents = price; }
+    await patch({ classes: [row] });
+    setEditId("");
+  }
+  function askRemove(c: CompanyTripDetail["classes"][number]) {
+    Alert.alert(tr("Supprimer cette classe ?", "Remove this class?"), c.name, [
+      { text: tr("Annuler", "Cancel"), style: "cancel" },
+      { text: tr("Supprimer", "Remove"), style: "destructive", onPress: () => patch({ removeClassIds: [c.id] }) },
+    ]);
+  }
+  async function addClass() {
+    const price = money(nPrice), qty = Number(nQty);
+    if (nName.trim().length < 2) return Alert.alert(tr("Nom manquant", "Missing name"), tr("Donnez un nom à la classe.", "Give the class a name."));
+    if (!Number.isFinite(price) || price < 50) return Alert.alert(tr("Prix invalide", "Invalid price"), tr("Minimum 0,50 $.", "Minimum $0.50."));
+    if (!Number.isInteger(qty) || qty < 1) return Alert.alert(tr("Places invalides", "Invalid seats"), tr("Indiquez un nombre de places d'au moins 1.", "Enter at least 1 seat."));
+    await patch({ addClasses: [{ name: nName.trim(), priceUsdCents: price, quantity: qty }] });
+    setAdding(false); setNName(""); setNPrice(""); setNQty("");
+  }
+
   const t = d?.trip;
   const cancelled = t?.status === "cancelled";
   const stLabel = t?.status === "published" ? tr("En vente", "On sale") : t?.status === "draft" ? tr("Brouillon", "Draft") : tr("Annulé", "Cancelled");
@@ -118,13 +161,47 @@ export default function DepartDetail() {
           <View style={s.card}>
             <Text style={s.h}>{tr("Classes", "Classes")}</Text>
             {d.classes.map((c) => (
-              <View key={c.id} style={s.classRow}>
-                <View style={{ flex: 1 }}>
-                  <Text style={s.name}>{c.name}</Text>
-                  <Text style={s.sub}>{tr(`${c.sold} vendu(s) sur ${c.quantity}`, `${c.sold} sold of ${c.quantity}`)}</Text>
+              <View key={c.id} style={{ gap: 8 }}>
+                <View style={s.classRow}>
+                  <View style={{ flex: 1 }}>
+                    <Text style={s.name}>{c.name}</Text>
+                    <Text style={s.sub}>{tr(`${c.sold} vendu(s) sur ${c.quantity}`, `${c.sold} sold of ${c.quantity}`)}</Text>
+                  </View>
+                  <Text style={s.price}>{usd(c.priceUsdCents)}</Text>
+                  {!cancelled && editId !== c.id && (
+                    <Pressable onPress={() => startEdit(c)} hitSlop={8} accessibilityRole="button" accessibilityLabel={tr("Modifier cette classe", "Edit this class")} style={s.miniBtn}><Ionicons name="create-outline" size={18} color={C.primary} /></Pressable>
+                  )}
                 </View>
-                <Text style={s.price}>{usd(c.priceUsdCents)}</Text>
+                {editId === c.id && (
+                  <View style={s.editBox}>
+                    <View style={{ flexDirection: "row", gap: 12 }}>
+                      <View style={{ flex: 1 }}><Field label={tr("Prix ($)", "Price ($)")} value={ePrice} onChangeText={setEPrice} keyboardType="decimal-pad" editable={c.sold === 0} /></View>
+                      <View style={{ flex: 1 }}><Field label={tr("Places", "Seats")} value={eQty} onChangeText={(v) => setEQty(v.replace(/\D/g, ""))} keyboardType="number-pad" /></View>
+                    </View>
+                    {c.sold > 0 && <Text style={s.sub}>{tr(`Le prix ne change plus (${c.sold} billet(s) vendu(s)). Les places ne peuvent pas descendre sous ${c.sold}.`, `The price is locked (${c.sold} ticket(s) sold). Seats cannot go below ${c.sold}.`)}</Text>}
+                    <View style={{ flexDirection: "row", gap: 10 }}>
+                      <Button variant="secondary" label={tr("Annuler", "Cancel")} onPress={() => setEditId("")} style={{ flex: 1 }} />
+                      <Button label={tr("Enregistrer", "Save")} onPress={() => saveEdit(c)} busy={busy} style={{ flex: 1 }} />
+                    </View>
+                    {c.sold === 0 && d.classes.length > 1 && <Button variant="ghost" label={tr("Supprimer cette classe", "Remove this class")} onPress={() => askRemove(c)} />}
+                  </View>
+                )}
               </View>
+            ))}
+            {!cancelled && d.classes.length < 6 && (adding ? (
+              <View style={s.editBox}>
+                <Field label={tr("Nom de la classe", "Class name")} value={nName} onChangeText={setNName} maxLength={40} placeholder="VIP, Standard…" />
+                <View style={{ flexDirection: "row", gap: 12 }}>
+                  <View style={{ flex: 1 }}><Field label={tr("Prix ($)", "Price ($)")} value={nPrice} onChangeText={setNPrice} keyboardType="decimal-pad" /></View>
+                  <View style={{ flex: 1 }}><Field label={tr("Places", "Seats")} value={nQty} onChangeText={(v) => setNQty(v.replace(/\D/g, ""))} keyboardType="number-pad" /></View>
+                </View>
+                <View style={{ flexDirection: "row", gap: 10 }}>
+                  <Button variant="secondary" label={tr("Annuler", "Cancel")} onPress={() => setAdding(false)} style={{ flex: 1 }} />
+                  <Button label={tr("Ajouter", "Add")} onPress={addClass} busy={busy} style={{ flex: 1 }} />
+                </View>
+              </View>
+            ) : (
+              <Button variant="secondary" label={tr("Ajouter une classe", "Add a class")} icon={<Ionicons name="add" size={20} color={C.primary} />} onPress={() => setAdding(true)} />
             ))}
           </View>
 
@@ -137,6 +214,32 @@ export default function DepartDetail() {
                   {d.passengers.length === 0 && <Button variant="secondary" label={tr("Retirer de la vente", "Take off sale")} onPress={() => patch({ action: "unpublish" })} busy={busy} />}
                 </>
               )}
+            </View>
+          )}
+
+          {d.trip.status === "published" && (
+            <View style={s.card}>
+              <Text style={s.h}>{tr("Retard", "Delay")}</Text>
+              {d.trip.delayMinutes > 0 ? (
+                <Text style={[s.sub, { color: C.bad, fontFamily: F.semibold }]}>{tr("Retard annoncé", "Delay announced")} : {delayLabel(d.trip.delayMinutes)} · {tr("départ vers", "departure around")} {hhmmPlus(d.trip.departsAt, d.trip.delayMinutes)}{d.trip.delayNote ? ` · ${d.trip.delayNote}` : ""}</Text>
+              ) : (
+                <Text style={s.sub}>{tr("Prévenez les voyageurs : ils le voient dans la recherche et Mes Pass, et reçoivent un e-mail. À partir de 2 h de retard, ils peuvent annuler et être remboursés.", "Warn travellers: they see it in search and My Passes, and get an email. From 2 hours of delay, they can cancel and be refunded.")}</Text>
+              )}
+              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+                {[15, 30, 60, 120, 180].map((m) => (
+                  <Pressable key={m} onPress={() => setDelayMin(String(m))} accessibilityRole="button" style={[s.pill, delayMin === String(m) && { backgroundColor: C.primary }]}>
+                    <Text style={[s.pillT, delayMin === String(m) && { color: C.onPrimary }]}>{delayLabel(m)}</Text>
+                  </Pressable>
+                ))}
+              </View>
+              <Field label={tr("Retard en minutes", "Delay in minutes")} value={delayMin} onChangeText={(v) => setDelayMin(v.replace(/\D/g, "").slice(0, 4))} keyboardType="number-pad" />
+              <Field label={tr("Message (facultatif)", "Message (optional)")} value={delayNote} onChangeText={setDelayNote} maxLength={200} placeholder={tr("Ex. attente du carburant", "e.g. waiting for fuel")} />
+              <Button label={tr("Annoncer le retard", "Announce the delay")} onPress={() => {
+                const m = Number(delayMin);
+                if (!Number.isInteger(m) || m < 1 || m > 1440) return Alert.alert(tr("Retard invalide", "Invalid delay"), tr("Indiquez entre 1 et 1440 minutes.", "Enter between 1 and 1440 minutes."));
+                announce(m);
+              }} busy={busy} />
+              {d.trip.delayMinutes > 0 && <Button variant="secondary" label={tr("Lever le retard", "Clear the delay")} onPress={() => announce(0)} busy={busy} />}
             </View>
           )}
 
@@ -203,6 +306,10 @@ const s = themed(() => StyleSheet.create({
   grid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
   stat: { width: "47%", backgroundColor: C.card2, borderRadius: R.field, padding: 12, gap: 2 },
   statV: { color: C.text, fontFamily: H.extrabold, fontSize: 18 },
+  miniBtn: { width: 36, height: 36, borderRadius: 10, backgroundColor: C.card2, alignItems: "center", justifyContent: "center" },
+  editBox: { gap: 12, backgroundColor: C.card2, borderRadius: R.field, padding: 12 },
+  pill: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: R.pill, backgroundColor: C.card2 },
+  pillT: { color: C.text, fontFamily: F.semibold, fontSize: 13 },
   classRow: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 4 },
   shareBtn: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 10, paddingVertical: 6, borderRadius: R.pill, backgroundColor: C.card2 },
   shareT: { color: C.primary, fontFamily: F.semibold, fontSize: 13 },

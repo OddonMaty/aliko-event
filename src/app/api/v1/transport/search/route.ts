@@ -21,7 +21,7 @@ export const GET = handle(async (req) => {
   const demo = isTestPayments();
   const rows = await q<TripRow>`
     SELECT t.id::text AS id, t.company_id::text AS company_id, c.name AS company, t.mode, t.vessel, t.from_city, t.from_place, t.to_city, t.to_place,
-      t.departs_at::text AS departs_at, t.arrives_at::text AS arrives_at, t.stops, t.notes, t.status, c.is_demo
+      t.departs_at::text AS departs_at, t.arrives_at::text AS arrives_at, t.stops, t.notes, t.status, c.is_demo, t.delay_minutes, t.delay_note
     FROM transport_trips t JOIN transport_companies c ON c.id = t.company_id
     WHERE t.status = 'published' AND c.active AND (c.is_demo = false OR ${demo}::boolean)
       AND t.mode = ${p.mode} AND lower(t.from_city) = lower(${p.from}) AND lower(t.to_city) = lower(${p.to})

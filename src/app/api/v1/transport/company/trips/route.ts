@@ -9,18 +9,19 @@ import { assertSameOrigin, audit, HttpError, rateLimit } from "@/lib/security";
 import { getSettings } from "@/lib/settings";
 import { CITIES } from "@/lib/transport";
 import { assertManagesCompany, managedCompanies } from "@/lib/transport-company";
+import { companyBalances } from "@/lib/transport-payouts";
 
 // Espace compagnie : mes départs (à venir et récents) avec ventes, et création d'un départ.
 export const GET = handle(async () => {
   const user = await requireApiUser();
   const admin = hasRole(user);
   const companies = await managedCompanies(user.id, admin);
-  if (companies.length === 0) return json({ companies: [], trips: [], commission: null });
+  if (companies.length === 0) return json({ companies: [], trips: [], commission: null, balances: [] });
   const commission = (await getSettings()).transport;
   const ids = companies.map((c) => c.id);
   const trips = await q`
     SELECT t.id::text AS id, t.company_id::text AS "companyId", c.name AS company, t.mode, t.vessel, t.from_city AS "fromCity", t.to_city AS "toCity",
-      t.departs_at::text AS "departsAt", t.arrives_at::text AS "arrivesAt", t.status,
+      t.departs_at::text AS "departsAt", t.arrives_at::text AS "arrivesAt", t.status, t.delay_minutes AS "delayMinutes",
       (SELECT count(*)::int FROM transport_tickets k WHERE k.trip_id = t.id AND k.status <> 'void') AS sold,
       (SELECT count(*)::int FROM transport_tickets k WHERE k.trip_id = t.id AND k.status = 'boarded') AS boarded,
       (SELECT COALESCE(sum(quantity),0)::int FROM transport_classes x WHERE x.trip_id = t.id) AS capacity,
@@ -28,7 +29,8 @@ export const GET = handle(async () => {
     FROM transport_trips t JOIN transport_companies c ON c.id = t.company_id
     WHERE t.company_id = ANY(${ids}::uuid[]) AND t.departs_at > now() - interval '3 days'
     ORDER BY t.departs_at LIMIT 150`;
-  return json({ companies, trips, commission });
+  const balances = await companyBalances(ids);
+  return json({ companies, trips, commission, balances });
 });
 
 const place = z.string().trim().max(80);

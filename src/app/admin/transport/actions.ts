@@ -8,6 +8,7 @@ import { getT } from "@/lib/i18n-server";
 import { isUuid } from "@/lib/invitations";
 import { grantRole, revokeRole } from "@/lib/roles";
 import { audit } from "@/lib/security";
+import { insertTransportPayout } from "@/lib/transport-payouts";
 
 /** Nomme un gestionnaire de compagnie (rôle transport_company) à partir de l'e-mail de son compte. */
 export async function addCompanyManager(fd: FormData) {
@@ -45,5 +46,21 @@ export async function markTransportRefundDone(fd: FormData) {
   const note = String(fd.get("note") ?? "").trim().slice(0, 200) || null;
   await q`UPDATE transport_orders SET refund_done_at = now(), refund_note = ${note} WHERE id = ${orderId}::uuid AND status = 'refunded' AND refund_done_at IS NULL`;
   await audit(admin.id, "admin.transport.refund.done", "transport_order", orderId);
+  revalidatePath("/admin/transport");
+}
+
+/** Consigne un versement fait à une compagnie (le virement se fait hors de l'app). Refusé s'il dépasse le solde disponible. */
+export async function recordTransportPayout(fd: FormData) {
+  const admin = await requireAdmin();
+  const t = await getT();
+  const companyId = String(fd.get("companyId") ?? "");
+  if (!isUuid(companyId)) throw new Error(t("Compagnie invalide", "Invalid company"));
+  const amount = Math.round(Number(String(fd.get("amount") ?? "").replace(",", ".")) * 100);
+  if (!Number.isFinite(amount) || amount < 1 || amount > 10_000_000) throw new Error(t("Montant invalide", "Invalid amount"));
+  const reference = String(fd.get("reference") ?? "").trim().slice(0, 100) || null;
+  const note = String(fd.get("note") ?? "").trim().slice(0, 300) || null;
+  const ok = await insertTransportPayout({ companyId, amount, reference, note, createdBy: admin.id });
+  if (!ok) throw new Error(t("Versement refusé : plus que le solde disponible (ou déjà versé). Actualisez la page.", "Payout refused: more than the available balance (or already paid). Refresh the page."));
+  await audit(admin.id, "admin.transport.payout", "transport_company", companyId, { amount });
   revalidatePath("/admin/transport");
 }

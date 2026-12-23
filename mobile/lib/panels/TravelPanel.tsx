@@ -11,7 +11,7 @@ import { F, H } from "../fonts";
 import { useI18n } from "../i18n";
 import { Button } from "../kit";
 import { C, R, themed, useTheme } from "../theme";
-import { CITIES, duration, hhmm, MAX_PASSENGERS, price, type Trip } from "../transport";
+import { CITIES, delayLabel, duration, hhmm, hhmmPlus, MAX_PASSENGERS, price, type Trip } from "../transport";
 
 const tomorrow = () => { const d = new Date(); d.setDate(d.getDate() + 1); return toIso(d); };
 
@@ -160,6 +160,9 @@ export function TravelPanel() {
                     <Text style={s.place} numberOfLines={1}>{tr.toPlace || tr.toCity}</Text>
                   </View>
                 </View>
+                {tr.delayMinutes > 0 && (
+                  <Text style={s.delay}>{t("Retard d'environ")} {delayLabel(tr.delayMinutes)} · {t("départ vers")} {hhmmPlus(tr.departsAt, tr.delayMinutes)}</Text>
+                )}
                 <View style={s.bottom}>
                   <Text style={[s.seats, low && { color: C.bad, backgroundColor: "#FDECEA" }]}>
                     {c.left === 0 ? t("Complet") : c.available === false ? `${c.left} ${c.left > 1 ? t("places seulement") : t("place seulement")}` : `${c.left} ${c.left > 1 ? t("places restantes") : t("place restante")}`}
@@ -214,6 +217,7 @@ const s = themed(() => StyleSheet.create({
   dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: C.muted },
   stops: { color: C.muted, fontFamily: F.medium, fontSize: 12 },
   bottom: { flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between", paddingTop: 12, borderTopWidth: 1, borderTopColor: C.border },
+  delay: { color: C.bad, backgroundColor: "#FDECEA", fontFamily: F.semibold, fontSize: 12, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 10, overflow: "hidden", alignSelf: "flex-start", marginTop: 10 },
   seats: { color: C.muted, backgroundColor: C.card2, fontFamily: F.medium, fontSize: 12, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 8, overflow: "hidden" },
   priceL: { color: C.muted, fontFamily: F.regular, fontSize: 12 },
   price: { color: C.primary, fontFamily: H.extrabold, fontSize: 28 },

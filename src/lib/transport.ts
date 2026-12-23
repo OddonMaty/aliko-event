@@ -27,14 +27,14 @@ export interface TripRow {
   id: string; company_id: string; company: string; mode: "boat" | "bus"; vessel: string;
   from_city: string; from_place: string; to_city: string; to_place: string;
   departs_at: string; arrives_at: string; stops: number; notes: string; status: "draft" | "published" | "cancelled";
-  is_demo: boolean;
+  is_demo: boolean; delay_minutes: number; delay_note: string | null;
 }
 
 export async function findTrip(id: string): Promise<TripRow | null> {
   if (!UUID_RE.test(id)) return null;
   const rows = await q<TripRow>`
     SELECT t.id::text AS id, t.company_id::text AS company_id, c.name AS company, t.mode, t.vessel, t.from_city, t.from_place, t.to_city, t.to_place,
-      t.departs_at::text AS departs_at, t.arrives_at::text AS arrives_at, t.stops, t.notes, t.status, c.is_demo
+      t.departs_at::text AS departs_at, t.arrives_at::text AS arrives_at, t.stops, t.notes, t.status, c.is_demo, t.delay_minutes, t.delay_note
     FROM transport_trips t JOIN transport_companies c ON c.id = t.company_id WHERE t.id = ${id}`;
   return rows[0] ?? null;
 }
@@ -60,6 +60,7 @@ export function tripPayload(t: TripRow, classes: ClassAvail[]) {
     id: t.id, company: t.company, mode: t.mode, vessel: t.vessel,
     fromCity: t.from_city, fromPlace: t.from_place, toCity: t.to_city, toPlace: t.to_place,
     departsAt: t.departs_at, arrivesAt: t.arrives_at, stops: t.stops, notes: t.notes, status: t.status,
+    delayMinutes: t.delay_minutes, delayNote: t.delay_note,
     sellable: isSellable(t),
     classes: classes.map((c) => ({ id: c.id, name: c.name, priceUsdCents: c.price_usd_cents, left: c.left })),
   };

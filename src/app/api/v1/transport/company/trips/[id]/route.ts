@@ -33,6 +33,7 @@ export const GET = handle(async (_req, ctx) => {
     trip: {
       id: trip.id, company: trip.company, companyId: trip.company_id, mode: trip.mode, vessel: trip.vessel, fromCity: trip.from_city, fromPlace: trip.from_place,
       toCity: trip.to_city, toPlace: trip.to_place, departsAt: trip.departs_at, arrivesAt: trip.arrives_at, stops: trip.stops, notes: trip.notes, status: trip.status,
+      delayMinutes: trip.delay_minutes, delayNote: trip.delay_note,
       cancelReason: cancel?.cancel_reason ?? null,
     },
     classes: classes.map((c) => ({ id: c.id, name: c.name, priceUsdCents: c.price_usd_cents, quantity: c.quantity, sold: c.sold, left: c.left })),
@@ -48,6 +49,8 @@ const patch = z.object({
   departsAt: z.string().datetime().optional(),
   arrivesAt: z.string().datetime().optional(),
   classes: z.array(z.object({ id: z.string().uuid(), quantity: z.number().int().min(1).max(2000).optional(), priceUsdCents: z.number().int().min(50).max(100_000).optional() })).max(6).optional(),
+  addClasses: z.array(z.object({ name: z.string().trim().min(2).max(40), priceUsdCents: z.number().int().min(50).max(100_000), quantity: z.number().int().min(1).max(2000) })).max(6).optional(),
+  removeClassIds: z.array(z.string().uuid()).max(6).optional(),
 });
 
 // Modifier un départ. Les horaires et les prix ne changent plus dès qu'il y a une vente ; le navire, la note et la capacité (jamais sous le nombre vendu) restent modifiables.
@@ -87,6 +90,25 @@ export const PATCH = handle(async (req, ctx) => {
       stmts.push(sql`UPDATE transport_classes SET quantity = COALESCE(${c.quantity ?? null}::int, quantity), price_usd_cents = COALESCE(${c.priceUsdCents ?? null}::int, price_usd_cents)
         WHERE id = ${c.id}::uuid AND trip_id = ${trip.id}::uuid`);
     }
+  }
+  if (b.addClasses?.length || b.removeClassIds?.length) {
+    const rows = await q<{ id: string; name: string; sold: number }>`
+      SELECT k.id::text AS id, k.name, (SELECT count(*)::int FROM transport_tickets x WHERE x.class_id = k.id) AS sold
+      FROM transport_classes k WHERE k.trip_id = ${trip.id}::uuid`;
+    const removing = new Set(b.removeClassIds ?? []);
+    for (const rid of removing) {
+      const row = rows.find((r) => r.id === rid);
+      if (!row) throw new HttpError(404, "Classe introuvable");
+      if (row.sold > 0) throw new HttpError(409, `La classe « ${row.name} » a déjà eu des billets : elle ne peut plus être supprimée`);
+    }
+    const kept = rows.filter((r) => !removing.has(r.id));
+    const names = [...kept.map((r) => r.name.toLowerCase()), ...(b.addClasses ?? []).map((c) => c.name.toLowerCase())];
+    if (new Set(names).size !== names.length) throw new HttpError(400, "Deux classes portent le même nom");
+    if (names.length < 1) throw new HttpError(400, "Un départ garde au moins une classe");
+    if (names.length > 6) throw new HttpError(400, "6 classes au maximum");
+    for (const rid of removing) stmts.push(sql`DELETE FROM transport_classes WHERE id = ${rid}::uuid AND trip_id = ${trip.id}::uuid`);
+    (b.addClasses ?? []).forEach((c, i) => stmts.push(sql`INSERT INTO transport_classes (trip_id, name, price_usd_cents, quantity, position)
+        VALUES (${trip.id}::uuid, ${c.name}, ${c.priceUsdCents}::int, ${c.quantity}::int, ${kept.length + i}::int)`));
   }
   await sql.transaction(stmts);
   await audit(user.id, "transport.trip.updated", "transport_trip", trip.id, { action: b.action ?? null });

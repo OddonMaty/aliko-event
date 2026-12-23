@@ -8,7 +8,7 @@ import { api, API_URL, getToken } from "../api";
 import { F, H } from "../fonts";
 import { useI18n } from "../i18n";
 import { C, themed, useTheme } from "../theme";
-import { dayShort, hhmm, type MyTrip } from "../transport";
+import { dayShort, delayLabel, hhmm, hhmmPlus, type MyTrip } from "../transport";
 
 /** Billets de voyage payés, rafraîchis à chaque affichage de l'écran. */
 export function useMyTrips() {
@@ -30,8 +30,8 @@ export function TripTickets({ items, past, refundHours = 0, onChanged }: { items
   const [token, setToken] = useState<string | null>(null);
   useEffect(() => { getToken().then(setToken); }, []);
   const list = items.filter((k) => isPastTrip(k) === past);
-  const canCancel = (k: MyTrip) => k.orderStatus === "paid" && k.status === "valid" && !k.tripCancelled && k.tripStatus !== "cancelled" && refundHours > 0
-    && list.find((x) => x.orderId === k.orderId) === k && new Date(k.departsAt).getTime() - refundHours * 3600_000 > Date.now();
+  // Le serveur dit si l'annulation est encore possible (date limite, ou retard de 2 h et plus) ; on ne la propose que sur la première carte de la commande.
+  const canCancel = (k: MyTrip) => k.canRefund && list.find((x) => x.orderId === k.orderId) === k;
   const askCancel = (k: MyTrip) => {
     const n = items.filter((x) => x.orderId === k.orderId).length;
     Alert.alert(
@@ -67,6 +67,12 @@ export function TripTickets({ items, past, refundHours = 0, onChanged }: { items
               <Col label={t("Classe")} value={k.className} accent />
             </View>
             <Text style={s.place} numberOfLines={2}>{k.vessel} · {k.company}{k.fromPlace ? ` · ${k.fromPlace}` : ""}</Text>
+            {k.delayMinutes > 0 && !boarded && !refunded && (
+              <View style={s.delayBox}>
+                <Ionicons name="time-outline" size={18} color={C.bad} />
+                <Text style={s.delayT}>{t("Retard d'environ", "Delay of about")} {delayLabel(k.delayMinutes)} · {t("nouveau départ vers", "new departure around")} {hhmmPlus(k.departsAt, k.delayMinutes)}{k.delayNote ? `\n${k.delayNote}` : ""}</Text>
+              </View>
+            )}
             <View style={s.qrBox}>
               <View style={s.qrWrap}>
                 <Image source={{ uri: `${API_URL}/api/v1/transport/tickets/${k.code}/qr`, headers: { Authorization: `Bearer ${token}` } }} style={[s.qr, (boarded || refunded) && { opacity: 0.3 }]} />
@@ -114,6 +120,8 @@ const s = themed(() => StyleSheet.create({
   ref: { color: C.text, fontFamily: F.medium, fontSize: 13 },
   dash: { marginHorizontal: 18, borderTopWidth: 1, borderStyle: "dashed", borderColor: C.border },
   foot: { backgroundColor: C.card2, padding: 16, alignItems: "center", gap: 8, marginTop: 14 },
+  delayBox: { flexDirection: "row", alignItems: "center", gap: 8, marginHorizontal: 18, marginTop: 12, padding: 12, borderRadius: 12, backgroundColor: "#FDECEA" },
+  delayT: { flex: 1, color: C.bad, fontFamily: F.semibold, fontSize: 13, lineHeight: 18 },
   cancelT: { color: C.bad, fontFamily: F.semibold, fontSize: 14, textDecorationLine: "underline" },
   footT: { color: C.text, fontFamily: F.regular, fontSize: 14, textAlign: "center" },
 }));

@@ -6,18 +6,18 @@ import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, T
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { api, usd } from "../../lib/api";
-import { CompanyTrip, MyCompany } from "../../lib/company";
+import { CompanyBalance, CompanyTrip, MyCompany } from "../../lib/company";
 import { F, H } from "../../lib/fonts";
 import { useI18n } from "../../lib/i18n";
 import { Button } from "../../lib/kit";
 import { C, R, themed, useTheme } from "../../lib/theme";
-import { dayShort, hhmm } from "../../lib/transport";
+import { dayShort, delayLabel, hhmm } from "../../lib/transport";
 
 export default function Compagnie() {
   useTheme();
   const { t: tr } = useI18n();
   const insets = useSafeAreaInsets();
-  const [data, setData] = useState<{ companies: MyCompany[]; trips: CompanyTrip[] } | null>(null);
+  const [data, setData] = useState<{ companies: MyCompany[]; trips: CompanyTrip[]; balances?: CompanyBalance[] } | null>(null);
   const [error, setError] = useState("");
   const [refreshing, setRefreshing] = useState(false);
 
@@ -60,6 +60,17 @@ export default function Compagnie() {
             <Text style={s.sub}>{tr("Créez un départ avec ses classes et ses prix : il apparaît dans la recherche des voyageurs dès qu'il est en vente.", "Create a trip with its classes and prices: it shows up in travellers' search as soon as it is on sale.")}</Text>
           </View>
         )}
+        {data?.balances?.filter((b) => b.net > 0 || b.paid > 0).map((b) => (
+          <View key={b.id} style={s.balance}>
+            <Text style={s.balT}>{tr("Versements", "Payouts")}{data.companies.length > 1 ? ` · ${b.name}` : ""}</Text>
+            <View style={{ flexDirection: "row", gap: 10 }}>
+              <View style={{ flex: 1 }}><Text style={s.balV}>{usd(b.due)}</Text><Text style={s.sub}>{tr("À recevoir", "To receive")}</Text></View>
+              <View style={{ flex: 1 }}><Text style={s.balV}>{usd(b.pending)}</Text><Text style={s.sub}>{tr("En attente", "Pending")}</Text></View>
+              <View style={{ flex: 1 }}><Text style={s.balV}>{usd(b.paid)}</Text><Text style={s.sub}>{tr("Déjà versé", "Paid out")}</Text></View>
+            </View>
+            <Text style={s.sub}>{tr("Votre part (ventes moins commission) devient disponible quelques jours après le départ. Aliko Event consigne chaque versement.", "Your share (sales minus commission) becomes available a few days after departure. Aliko Event records each payout.")}</Text>
+          </View>
+        ))}
         {data?.trips.map((x) => (
           <Pressable key={x.id} onPress={() => router.push(`/compagnie/${x.id}`)} accessibilityRole="button" style={({ pressed }) => [s.row, pressed && { opacity: 0.85 }]}>
             <View style={s.icon}><Ionicons name={x.mode === "boat" ? "boat-outline" : "bus-outline"} size={24} color={x.status === "cancelled" ? C.muted : C.primary} /></View>
@@ -67,6 +78,7 @@ export default function Compagnie() {
               <Text style={s.name} numberOfLines={1}>{x.fromCity} → {x.toCity}</Text>
               <Text style={s.sub} numberOfLines={1}>{x.vessel}{data.companies.length > 1 ? ` · ${x.company}` : ""}</Text>
               <Text style={s.sub} numberOfLines={1}>{dayShort(x.departsAt)} · {hhmm(x.departsAt)} · {tr(`${x.sold} / ${x.capacity} places`, `${x.sold} / ${x.capacity} seats`)} · {usd(x.grossUsdCents)}</Text>
+              {x.delayMinutes > 0 && x.status === "published" && <Text style={[s.sub, { color: C.bad, fontFamily: F.semibold }]}>{tr("Retard", "Delay")} {delayLabel(x.delayMinutes)}</Text>}
             </View>
             <Text style={[s.badge, x.status === "published" && { color: C.onPrimary, backgroundColor: C.primary }]}>{label(x.status)}</Text>
           </Pressable>
@@ -93,6 +105,9 @@ const s = themed(() => StyleSheet.create({
   name: { color: C.text, fontFamily: F.bold, fontSize: 15 },
   sub: { color: C.muted, fontFamily: F.regular, fontSize: 12, lineHeight: 17 },
   badge: { color: C.muted, backgroundColor: C.card2, fontFamily: F.semibold, fontSize: 11, paddingHorizontal: 9, paddingVertical: 4, borderRadius: R.pill, overflow: "hidden" },
+  balance: { backgroundColor: C.card, borderRadius: R.card, padding: 14, gap: 10, borderWidth: 1, borderColor: C.border },
+  balT: { color: C.text, fontFamily: H.bold, fontSize: 15 },
+  balV: { color: C.primary, fontFamily: H.extrabold, fontSize: 18 },
   empty: { alignItems: "center", gap: 8, paddingVertical: 40, paddingHorizontal: 24 },
   emptyIcon: { width: 60, height: 60, borderRadius: 30, backgroundColor: C.card2, alignItems: "center", justifyContent: "center" },
   emptyT: { color: C.text, fontFamily: H.bold, fontSize: 16, textAlign: "center" },
