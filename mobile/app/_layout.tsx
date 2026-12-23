@@ -26,6 +26,8 @@ function Shell() {
         <Stack.Screen name="evenement/[id]" options={{ headerShown: false }} />
         <Stack.Screen name="voyage/[id]" options={{ headerShown: false }} />
         <Stack.Screen name="hotel/[id]" options={{ headerShown: false }} />
+        <Stack.Screen name="hotelier/index" options={{ headerShown: false }} />
+        <Stack.Screen name="hotelier/[id]" options={{ headerShown: false }} />
         <Stack.Screen name="organisateur/nouveau" options={{ headerShown: false }} />
         <Stack.Screen name="organisateur/[id]" options={{ headerShown: false }} />
         <Stack.Screen name="organisateur/versements" options={{ headerShown: false }} />

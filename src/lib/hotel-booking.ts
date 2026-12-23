@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 
 import { q } from "./db";
 import { esc } from "./email";
-import { DATE_RE, emailAdmins, MAX_NIGHTS, nightsBetween, todayIso } from "./hotels";
+import { DATE_RE, emailAdmins, emailHoteliers, MAX_NIGHTS, nightsBetween, todayIso } from "./hotels";
 import { getT } from "./i18n-server";
 import { formatUsdCents } from "./money";
 import { audit, HttpError } from "./security";
@@ -59,20 +59,26 @@ export async function requestHotelBooking(userId: string, hotelId: string, b: Bo
     `Nouvelle demande de réservation : ${hotel.name}`,
     `<p><strong>${esc(b.guestName)}</strong> (${esc(b.phone)}) demande ${esc(hotel.name)}${roomName ? ` — ${esc(roomName)}` : ""}<br/>${b.checkIn} → ${b.checkOut} (${nights} nuit(s)), ${b.guests} personne(s)${estimate ? ` · env. ${formatUsdCents(estimate)}` : ""}.</p>${b.note ? `<p>${esc(b.note)}</p>` : ""}<p>Réf. ${reference}</p>`,
   );
+  await emailHoteliers(
+    hotelId,
+    `Nouvelle demande de réservation : ${hotel.name}`,
+    `<p><strong>${esc(b.guestName)}</strong> demande ${roomName ? `${esc(roomName)}, ` : ""}du ${b.checkIn} au ${b.checkOut} (${nights} nuit(s)), ${b.guests} personne(s).</p><p>Réf. ${reference}</p>`,
+  );
   return { id: rows[0].id, reference };
 }
 
 /** Le client annule sa demande (en attente ou confirmée) ; l'administrateur est prévenu. */
 export async function cancelHotelBooking(userId: string, bookingId: string): Promise<void> {
   const t = await getT();
-  const rows = await q<{ reference: string; hotel: string }>`
+  const rows = await q<{ reference: string; hotel: string; hotelId: string }>`
     UPDATE hotel_bookings b SET status = 'cancelled', updated_at = now()
     FROM hotels h
     WHERE b.id = ${bookingId} AND b.user_id = ${userId} AND b.status IN ('pending','confirmed') AND h.id = b.hotel_id
-    RETURNING b.reference, h.name AS hotel`;
+    RETURNING b.reference, h.name AS hotel, h.id::text AS "hotelId"`;
   if (!rows[0]) throw new HttpError(404, t("Réservation introuvable ou déjà clôturée", "Booking not found or already closed"));
   await audit(userId, "hotel.booking.cancelled", "hotel_booking", bookingId);
   await emailAdmins(`Réservation annulée par le client : ${rows[0].hotel}`, `<p>Le client a annulé la réservation ${rows[0].reference} (${rows[0].hotel}). Prévenez l'hôtel si elle était confirmée.</p>`);
+  await emailHoteliers(rows[0].hotelId, `Réservation annulée par le client : ${rows[0].hotel}`, `<p>Le client a annulé la réservation ${rows[0].reference}.</p>`);
 }
 
 export interface MyHotelBooking {

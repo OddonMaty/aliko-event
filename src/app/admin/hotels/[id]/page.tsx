@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Eye, EyeOff, Trash2 } from "lucide-react";
+import { Eye, EyeOff, Plus, Trash2, X } from "lucide-react";
 
 import { AdminHotelPhotos } from "@/components/admin-hotel-photos";
 import { Button } from "@/components/ui/button";
@@ -11,7 +11,7 @@ import { type HotelRow, MAX_HOTEL_PHOTOS, type RoomRow } from "@/lib/hotels";
 import { getT } from "@/lib/i18n-server";
 import { isUuid } from "@/lib/invitations";
 import { ConfirmButton } from "../../confirm-button";
-import { deleteHotel, deleteRoom, saveRoom, toggleHotel } from "../../hotel-actions";
+import { addHotelManager, deleteHotel, deleteRoom, removeHotelManager, saveRoom, toggleHotel } from "../../hotel-actions";
 import { HotelForm } from "../../hotel-form";
 import { PageTitle, Panel } from "../../ui";
 
@@ -25,6 +25,7 @@ export default async function AdminHotel({ params, searchParams }: { params: Pro
   const h = (await q<HotelRow>`SELECT id::text AS id, name, city, address, description, stars, phone, whatsapp, email, amenities, photos, published FROM hotels WHERE id = ${id}`)[0];
   if (!h) notFound();
   const rooms = await q<RoomRow>`SELECT id::text AS id, hotel_id::text AS hotel_id, name, description, price_usd_cents, capacity FROM hotel_rooms WHERE hotel_id = ${id} ORDER BY price_usd_cents`;
+  const managers = await q<{ user_id: string; name: string; email: string }>`SELECT u.id::text AS user_id, u.name, u.email FROM user_roles r JOIN users u ON u.id = r.user_id WHERE r.role = 'hotelier' AND r.scope_id = ${id} ORDER BY u.name`;
   const ready = h.photos.length > 0 && rooms.length > 0;
 
   return (
@@ -81,6 +82,26 @@ export default async function AdminHotel({ params, searchParams }: { params: Pro
             <div className="space-y-1"><Label className="text-xs">{t("Pers.", "Guests")}</Label><Input name="capacity" type="number" min={1} max={20} defaultValue={2} required /></div>
             <Button type="submit" size="sm">{t("Ajouter", "Add")}</Button>
             <div className="sm:col-span-4"><Input name="description" maxLength={500} placeholder={t("Description (facultatif)", "Description (optional)")} /></div>
+          </form>
+        </Panel>
+
+        <Panel title={t("Gestionnaires de l'hôtel", "Hotel managers")} hint={t("Un gestionnaire voit les demandes de cet hôtel dans l'app (Créer > Mon hôtel), les confirme ou les refuse, modifie les chambres et vérifie les bons à l'arrivée.", "A manager sees this hotel's requests in the app (Create > My hotel), confirms or declines them, edits rooms and checks vouchers on arrival.")}>
+          <ul className="divide-y text-sm">
+            {managers.length === 0 && <li className="text-muted-foreground py-2">{t("Aucun gestionnaire : les demandes restent traitées par l'administration.", "No manager: requests are handled by the administration.")}</li>}
+            {managers.map((m) => (
+              <li key={m.user_id} className="flex items-center justify-between gap-3 py-2">
+                <div className="min-w-0"><p className="truncate font-medium">{m.name}</p><p className="text-muted-foreground truncate text-xs">{m.email}</p></div>
+                <form action={removeHotelManager}>
+                  <input type="hidden" name="hotelId" value={h.id} /><input type="hidden" name="userId" value={m.user_id} />
+                  <Button type="submit" variant="outline" size="sm" aria-label={t("Retirer", "Remove")}><X className="size-4" /></Button>
+                </form>
+              </li>
+            ))}
+          </ul>
+          <form action={addHotelManager} className="mt-3 flex flex-wrap items-end gap-2 border-t pt-3">
+            <input type="hidden" name="hotelId" value={h.id} />
+            <div className="space-y-1"><Label className="text-xs" htmlFor="mgr-email">{t("E-mail du compte à nommer gestionnaire", "Account email to make manager")}</Label><Input id="mgr-email" name="email" type="email" required maxLength={200} className="w-64" /></div>
+            <Button type="submit" size="sm"><Plus className="size-4" />{t("Nommer gestionnaire", "Make manager")}</Button>
           </form>
         </Panel>
 

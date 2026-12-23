@@ -9,6 +9,7 @@ import { requireAdmin } from "@/lib/admin";
 import { q } from "@/lib/db";
 import { AMENITIES, emailGuestDecision } from "@/lib/hotels";
 import { isUuid } from "@/lib/invitations";
+import { grantRole, revokeRole } from "@/lib/roles";
 import { audit } from "@/lib/security";
 
 const hotelSchema = z.object({
@@ -120,4 +121,27 @@ export async function decideBooking(fd: FormData) {
   await audit(admin.id, `admin.hotel.booking.${decision}`, "hotel_booking", bookingId);
   await emailGuestDecision(bookingId);
   revalidatePath("/admin", "layout");
+}
+
+/** Nomme un gestionnaire d'hôtel (rôle hotelier) à partir de l'e-mail de son compte. */
+export async function addHotelManager(fd: FormData) {
+  const admin = await requireAdmin();
+  const hotelId = String(fd.get("hotelId") ?? "");
+  const email = String(fd.get("email") ?? "").trim().toLowerCase();
+  if (!isUuid(hotelId)) throw new Error("Identifiant invalide");
+  const h = await q`SELECT 1 FROM hotels WHERE id = ${hotelId}::uuid`;
+  if (!h[0]) throw new Error("Hôtel introuvable");
+  const u = (await q<{ id: string }>`SELECT id::text AS id FROM users WHERE lower(email) = ${email} AND disabled_at IS NULL`)[0];
+  if (!u) throw new Error("Aucun compte avec cet e-mail : la personne doit d'abord s'inscrire dans l'app");
+  await grantRole(u.id, "hotelier", admin.id, hotelId);
+  revalidatePath(`/admin/hotels/${hotelId}`);
+}
+
+export async function removeHotelManager(fd: FormData) {
+  const admin = await requireAdmin();
+  const hotelId = String(fd.get("hotelId") ?? "");
+  const userId = String(fd.get("userId") ?? "");
+  if (!isUuid(hotelId) || !isUuid(userId)) throw new Error("Identifiant invalide");
+  await revokeRole(userId, "hotelier", admin.id, hotelId);
+  revalidatePath(`/admin/hotels/${hotelId}`);
 }

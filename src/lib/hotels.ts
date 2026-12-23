@@ -59,6 +59,20 @@ export async function emailAdmins(subject: string, bodyHtml: string) {
   }
 }
 
+/** Prévient les gestionnaires d'un hôtel (e-mail, rôle hotelier) ; n'échoue jamais. */
+export async function emailHoteliers(hotelId: string, subject: string, bodyHtml: string) {
+  try {
+    const rows = await q<{ email: string }>`
+      SELECT u.email FROM user_roles r JOIN users u ON u.id = r.user_id
+      WHERE r.role = 'hotelier' AND r.scope_id = ${hotelId} AND u.disabled_at IS NULL`;
+    if (rows.length === 0) return;
+    const html = layout(subject, `${bodyHtml}<p>Ouvrez l'app Aliko Event : Créer &gt; Mon hôtel.</p>`, "fr");
+    await Promise.all(rows.map((a) => sendEmail(a.email, subject, html)));
+  } catch (e) {
+    console.error("[hotels] e-mail hôtelier", e);
+  }
+}
+
 /** Informe le client de la décision (confirmation ou refus) ; n'échoue jamais. */
 export async function emailGuestDecision(bookingId: string) {
   try {

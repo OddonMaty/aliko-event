@@ -416,3 +416,7 @@ CREATE TABLE IF NOT EXISTS transport_payouts (
   created_at timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS transport_payouts_company_idx ON transport_payouts (company_id, created_at DESC);
+
+-- Étape 6 B (espace hôtelier) : arrivée enregistrée à la réception, auteur de la décision (hôtelier ou admin)
+ALTER TABLE hotel_bookings ADD COLUMN IF NOT EXISTS checked_in_at timestamptz;
+ALTER TABLE hotel_bookings ADD COLUMN IF NOT EXISTS decided_by uuid REFERENCES users(id) ON DELETE SET NULL;

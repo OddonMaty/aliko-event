@@ -20,6 +20,7 @@ export default function Creer() {
   const { catalog } = useCatalog();
   const me = useMe();
   const isManager = !!me?.roles.some((r) => r === "admin" || r === "transport_company");
+  const isHotelier = !!me?.roles.some((r) => r === "admin" || r === "hotelier");
   const canBoard = !!me?.roles.some((r) => r === "admin" || r === "transport_company" || r === "boarding_agent");
   const { items, refresh, refreshing } = useInvitations();
   const from = catalog ? Math.min(...catalog.categories.map((c) => c.prices.essentiel)) : 0;
@@ -69,6 +70,18 @@ export default function Creer() {
             <Text style={s.secondaryT}>{t("Mes versements")}</Text>
           </Pressable>
         </View>
+
+        {isHotelier && (
+          <View style={s.card}>
+            <View style={s.icon}><Ionicons name="bed-outline" size={26} color={C.primary} /></View>
+            <Text style={s.cardT}>{t("Hôtel", "Hotel")}</Text>
+            <Text style={s.cardS}>{t("Confirmez les demandes de séjour, gérez vos chambres et tarifs, et vérifiez les bons à l'arrivée.", "Confirm stay requests, manage rooms and rates, and check vouchers on arrival.")}</Text>
+            <Pressable onPress={() => router.push("/hotelier")} style={s.secondary} accessibilityRole="button">
+              <Ionicons name="business-outline" size={20} color={C.primary} />
+              <Text style={s.secondaryT}>{t("Mon hôtel", "My hotel")}</Text>
+            </Pressable>
+          </View>
+        )}
 
         {canBoard && (
           <View style={s.card}>
