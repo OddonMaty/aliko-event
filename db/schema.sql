@@ -402,3 +402,17 @@ ALTER TABLE users ADD COLUMN IF NOT EXISTS email_verified_at timestamptz DEFAULT
 --   transport_classes(id, trip_id, name, price_usd_cents, quantity, position)
 --   transport_orders(id, trip_id, buyer_id, items [{classId,qty}], passengers [...], total_usd_cents, commission_usd_cents, currency, amount, payment_method, reference, status, saspay_session_id, paid_at, refunded_at, refund_reason, refund_done_at, refund_note)
 --   transport_tickets(id, order_id, trip_id, class_id, buyer_id, code 'TR-…', full_name, phone, id_type, id_number, emergency_name, emergency_phone, status valid|boarded|void, boarded_at, boarded_by)
+
+-- Transport : retards annoncés par la compagnie (l'heure officielle ne change pas) et versements aux compagnies.
+ALTER TABLE transport_trips ADD COLUMN IF NOT EXISTS delay_minutes integer NOT NULL DEFAULT 0 CHECK (delay_minutes >= 0 AND delay_minutes <= 1440);
+ALTER TABLE transport_trips ADD COLUMN IF NOT EXISTS delay_note text;
+ALTER TABLE transport_trips ADD COLUMN IF NOT EXISTS delay_at timestamptz;
+CREATE TABLE IF NOT EXISTS transport_payouts (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  company_id uuid NOT NULL REFERENCES transport_companies(id) ON DELETE RESTRICT,
+  amount_usd_cents integer NOT NULL CHECK (amount_usd_cents > 0),
+  reference text, note text,
+  created_by uuid REFERENCES users(id) ON DELETE SET NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS transport_payouts_company_idx ON transport_payouts (company_id, created_at DESC);
