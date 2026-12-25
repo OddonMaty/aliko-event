@@ -110,7 +110,7 @@ export default async function PrivacyPage() {
             <strong>Neon</strong> {t(": base de données.", ": database.")}
           </li>
           <li>
-            <strong>FlexPay</strong> {t(": paiement par Mobile Money et par carte.", ": payment by Mobile Money and by card.")}
+            <strong>SaaSpay</strong> {t(": paiement par Mobile Money et par carte.", ": payment by Mobile Money and by card.")}
           </li>
           <li>
             <strong>Cloudflare Turnstile</strong> {t(": vérification anti-robots sur les formulaires, lorsqu'elle est activée.", ": anti-bot verification on forms, when enabled.")}
@@ -138,8 +138,8 @@ export default async function PrivacyPage() {
       <LegalSection title={t("Vos droits", "Your rights")}>
         <p>
           {t(
-            "Vous pouvez demander à accéder à vos données, les corriger, les supprimer, vous opposer à leur usage ou en obtenir une copie. Si vous êtes invité et que vous souhaitez effacer votre réponse ou votre nom, écrivez-nous ou contactez l'organisateur. Pour exercer ces droits, indiquez l'e-mail de votre compte ou le lien de l'invitation concernée.",
-            "You can ask to access your data, correct it, delete it, object to its use or obtain a copy of it. If you are a guest and want your reply or your name erased, write to us or contact the organizer. To exercise these rights, provide your account email or the link to the invitation concerned.",
+            "Vous pouvez demander à accéder à vos données, les corriger, les supprimer, vous opposer à leur usage ou en obtenir une copie. Si vous êtes invité et que vous souhaitez effacer votre réponse ou votre nom, écrivez-nous ou contactez l'organisateur. Pour exercer ces droits, indiquez l'e-mail de votre compte ou le lien de l'invitation concernée. Vous pouvez aussi supprimer votre compte vous-même depuis l'application (Profil, Paramètres) ; la page « Suppression du compte » explique ce qui est effacé et ce qui est conservé.",
+            "You can ask to access your data, correct it, delete it, object to its use or obtain a copy of it. If you are a guest and want your reply or your name erased, write to us or contact the organizer. To exercise these rights, provide your account email or the link to the invitation concerned. You can also delete your account yourself from the app (Profile, Settings); the \"Account deletion\" page explains what is erased and what is kept.",
           )}
         </p>
         <ContactLine />

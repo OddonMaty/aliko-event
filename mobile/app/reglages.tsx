@@ -1,5 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import Constants from "expo-constants";
+import { router } from "expo-router";
 import { ComponentProps } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
@@ -63,6 +64,15 @@ export default function Reglages() {
             <Ionicons name="chevron-forward" size={18} color={C.muted} />
           </Pressable>
         ))}
+      </Card>
+
+      <Text style={s.h2}>{t("Compte")}</Text>
+      <Card style={{ padding: 0 }}>
+        <Pressable style={s.row} onPress={() => router.push("/supprimer-compte")}>
+          <Ionicons name="trash-outline" size={20} color={C.bad} />
+          <Text style={[s.label, { flex: 1, color: C.bad }]}>{t("Supprimer mon compte")}</Text>
+          <Ionicons name="chevron-forward" size={18} color={C.muted} />
+        </Pressable>
       </Card>
 
       <Text style={s.h2}>{t("À propos")}</Text>

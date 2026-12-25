@@ -4,7 +4,7 @@
 //   NEXT_PUBLIC_CONTACT_EMAIL : adresse de contact pour le support et les demandes de données
 //   NEXT_PUBLIC_COMPANY_ADDRESS : adresse postale (optionnelle)
 export const COMPANY_NAME = process.env.NEXT_PUBLIC_COMPANY_NAME || "Aliko Event";
-export const CONTACT_EMAIL = process.env.NEXT_PUBLIC_CONTACT_EMAIL || "";
+export const CONTACT_EMAIL = process.env.NEXT_PUBLIC_CONTACT_EMAIL || "info@alikoevent.com";
 export const COMPANY_ADDRESS = process.env.NEXT_PUBLIC_COMPANY_ADDRESS || "";
 
 /** Date de dernière mise à jour des textes légaux. */
@@ -31,5 +31,6 @@ export function legalLinks(t: T) {
     { href: "/confidentialite", label: t("Confidentialité", "Privacy") },
     { href: "/remboursement", label: t("Remboursement", "Refunds") },
     { href: "/cookies", label: t("Cookies", "Cookies") },
+    { href: "/suppression-compte", label: t("Suppression du compte", "Account deletion") },
   ] as const;
 }

@@ -62,7 +62,7 @@ export default async function CookiesPage() {
             )}
           </li>
           <li>
-            <strong>FlexPay.</strong>{" "}
+            <strong>SaaSpay.</strong>{" "}
             {t(
               "Lors d'un paiement par carte, vous quittez Aliko Event pour la page sécurisée du prestataire, qui applique ses propres règles.",
               "When paying by card, you leave Aliko Event for the provider's secure page, which applies its own rules.",

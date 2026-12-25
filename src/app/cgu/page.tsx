@@ -57,8 +57,8 @@ export default async function CguPage() {
         </p>
         <p>
           {t(
-            "Le paiement se fait par Mobile Money ou par carte bancaire, via notre prestataire FlexPay. Votre invitation est activée uniquement après confirmation du paiement par le prestataire. Le prix est toujours calculé par nos serveurs : il ne peut pas être modifié depuis votre navigateur.",
-            "Payment is made by Mobile Money or bank card, through our provider FlexPay. Your invitation is activated only after the provider confirms the payment. The price is always calculated by our servers: it cannot be changed from your browser.",
+            "Le paiement se fait par Mobile Money ou par carte bancaire, via notre prestataire SaaSpay. Votre invitation est activée uniquement après confirmation du paiement par le prestataire. Le prix est toujours calculé par nos serveurs : il ne peut pas être modifié depuis votre navigateur.",
+            "Payment is made by Mobile Money or bank card, through our provider SaaSpay. Your invitation is activated only after the provider confirms the payment. The price is always calculated by our servers: it cannot be changed from your browser.",
           )}
         </p>
       </LegalSection>
