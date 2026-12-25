@@ -81,3 +81,16 @@ jobs:
           gh release view mobile-latest >/dev/null 2>&1 || gh release create mobile-latest --title "Application Android (dernière version)" --notes "Fichier d'installation de l'application Aliko Event pour Android. Mis à jour automatiquement." --latest=false
           gh release upload mobile-latest aliko-event.apk --clobber
           gh release edit mobile-latest --notes "Application Android — build n°${{ github.run_number }} (commit ${GITHUB_SHA::7})."
+
+      # Copie publique : le dépôt du code est privé, donc le lien de la release ci-dessus demande un compte GitHub.
+      # Si le secret RELEASES_TOKEN existe, le même fichier est publié dans le dépôt public aliko-event-app (sans code),
+      # d'où le site propose un téléchargement direct sans connexion.
+      - name: Publication publique (téléchargement depuis le site)
+        env:
+          GH_TOKEN: ${{ secrets.RELEASES_TOKEN }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then echo "RELEASES_TOKEN absent : publication publique ignorée."; exit 0; fi
+          REPO=OddonMaty/aliko-event-app
+          gh release view mobile-latest --repo "$REPO" >/dev/null 2>&1 || gh release create mobile-latest --repo "$REPO" --title "Application Android (dernière version)" --notes "Fichier d'installation de l'application Aliko Event pour Android." --latest
+          gh release upload mobile-latest aliko-event.apk --repo "$REPO" --clobber
+          gh release edit mobile-latest --repo "$REPO" --notes "Application Android — build n°${{ github.run_number }}."
