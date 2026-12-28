@@ -13,12 +13,13 @@ import { useI18n } from "../../lib/i18n";
 import { Button } from "../../lib/kit";
 import { downloadManifest, isTicketCode, loadManifest, loadQueue, Manifest, normalizeCode, QueuedScan, saveQueue } from "../../lib/scan-store";
 import { C, themed, useTheme } from "../../lib/theme";
+import { dateLocale } from "../../lib/locale";
 
 type Res = { kind: "ok" | "used" | "invalid" | "error"; title: string; line?: string; note?: string; at: string };
 
 const GREEN = "#0B6E4F";
 const MINT = "#9FE3C6";
-const clock = (d = new Date()) => d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+const clock = (d = new Date()) => d.toLocaleTimeString(dateLocale(), { hour: "2-digit", minute: "2-digit", second: "2-digit" });
 
 function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
   return new Promise((resolve, reject) => {

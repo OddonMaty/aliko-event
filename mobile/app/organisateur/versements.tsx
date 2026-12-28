@@ -12,8 +12,9 @@ import { useI18n } from "../../lib/i18n";
 import { Button, Chip, Field } from "../../lib/kit";
 import { OPERATORS, Payouts } from "../../lib/organizer";
 import { C, R, themed, useTheme } from "../../lib/theme";
+import { dateLocale } from "../../lib/locale";
 
-const day = (iso: string) => new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "Africa/Lubumbashi" });
+const day = (iso: string) => new Date(iso).toLocaleDateString(dateLocale(), { day: "numeric", month: "long", year: "numeric", timeZone: "Africa/Lubumbashi" });
 
 export default function Versements() {
   useTheme();

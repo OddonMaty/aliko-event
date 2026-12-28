@@ -28,7 +28,7 @@
     "android": {
       "package": "com.saotech.alikoevent",
       "adaptiveIcon": {
-        "foregroundImage": "./assets/icon.png",
+        "foregroundImage": "./assets/adaptive-foreground.png",
         "backgroundColor": "#0B6E4F"
       }
     },

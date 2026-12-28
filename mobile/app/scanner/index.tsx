@@ -10,9 +10,10 @@ import { F, H } from "../../lib/fonts";
 import { useI18n } from "../../lib/i18n";
 import { Button } from "../../lib/kit";
 import { C, R, themed, useTheme } from "../../lib/theme";
+import { dateLocale } from "../../lib/locale";
 
 interface Ev { id: string; title: string; status: string; startsAt: string; sold: number; used: number }
-const day = (iso: string) => new Date(iso).toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short", timeZone: "Africa/Lubumbashi" });
+const day = (iso: string) => new Date(iso).toLocaleDateString(dateLocale(), { weekday: "short", day: "numeric", month: "short", timeZone: "Africa/Lubumbashi" });
 
 export default function ScannerChoix() {
   useTheme();

@@ -5,11 +5,14 @@ import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, Text, View } f
 import { STATUS_LABEL } from "../api";
 import { useInvitations } from "../data";
 import { C, themed, useTheme } from "../theme";
+import { F, H } from "../fonts";
+import { useI18n } from "../i18n";
 import { Button, Card, Empty, fmtDate, Pill } from "../ui";
 
 // Panneau « Mes invitations » (onglet Créer) : celles que j'ai achetées, à contrôler ou modifier.
 export function InvitationsPanel() {
   useTheme();
+  const { t } = useI18n();
   const { items, error, refreshing, refresh, loading } = useInvitations();
   if (loading) return <View style={{ flex: 1, backgroundColor: C.bg, justifyContent: "center" }}><ActivityIndicator color={C.gold} /></View>;
   return (
@@ -22,14 +25,14 @@ export function InvitationsPanel() {
       ListHeaderComponent={error ? <Text style={{ color: C.bad }}>{error}</Text> : null}
       ListEmptyComponent={
         <View style={{ gap: 12 }}>
-          <Empty title="Aucune invitation" text="Choisissez un modèle pour créer votre première invitation." />
-          <Button label="Voir les modèles" onPress={() => router.push("/modeles")} />
+          <Empty title={t("Aucune invitation", "No invitations yet")} text={t("Choisissez un modèle pour créer votre première invitation.", "Pick a template to create your first invitation.")} />
+          <Button label={t("Voir les modèles", "Browse templates")} onPress={() => router.push("/modeles")} />
         </View>
       }
       renderItem={({ item }) => (
         <Card onPress={() => router.push(`/invitation/${item.id}`)} style={s.row}>
           <View style={{ flex: 1 }}>
-            <Text style={s.t} numberOfLines={1}>{item.title || "Sans titre"}</Text>
+            <Text style={s.t} numberOfLines={1}>{item.title || t("Sans titre", "Untitled")}</Text>
             <Text style={s.m} numberOfLines={1}>{fmtDate(item.date)}</Text>
             <Text style={s.m} numberOfLines={1}>{item.guestCount}/{item.guestLimit} invités · {item.rsvpCount} réponse(s)</Text>
           </View>
@@ -43,6 +46,6 @@ export function InvitationsPanel() {
 
 const s = themed(() => StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", gap: 8 },
-  t: { color: C.text, fontSize: 15, fontWeight: "600" },
-  m: { color: C.muted, fontSize: 12, marginTop: 2 },
+  t: { color: C.text, fontFamily: F.semibold, fontSize: 15 },
+  m: { color: C.muted, fontFamily: F.regular, fontSize: 12, marginTop: 2 },
 }));

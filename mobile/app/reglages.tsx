@@ -7,6 +7,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { openWeb } from "../lib/data";
 import { LANGS, useI18n } from "../lib/i18n";
 import { C, Mode, themed, useTheme } from "../lib/theme";
+import { F, H } from "../lib/fonts";
 import { Card } from "../lib/ui";
 
 type IconName = ComponentProps<typeof Ionicons>["name"];
@@ -94,10 +95,10 @@ export default function Reglages() {
 }
 
 const s = themed(() => StyleSheet.create({
-  h2: { color: C.text, fontSize: 15, fontWeight: "700", marginTop: 4 },
+  h2: { color: C.text, fontFamily: H.bold, fontSize: 15, marginTop: 4 },
   row: { flexDirection: "row", alignItems: "center", gap: 12, padding: 14 },
   sep: { borderTopWidth: 1, borderTopColor: C.border },
-  label: { color: C.text, fontSize: 14 },
-  hint: { color: C.muted, fontSize: 12, marginTop: 1 },
-  foot: { color: C.muted, fontSize: 11, textAlign: "center", marginTop: 8 },
+  label: { color: C.text, fontFamily: F.regular, fontSize: 14 },
+  hint: { color: C.muted, fontFamily: F.regular, fontSize: 12, marginTop: 1 },
+  foot: { color: C.muted, fontFamily: F.regular, fontSize: 11, textAlign: "center", marginTop: 8 },
 }));

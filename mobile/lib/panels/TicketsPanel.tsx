@@ -8,9 +8,10 @@ import { F, H } from "../fonts";
 import { useI18n } from "../i18n";
 import { C, themed, useTheme } from "../theme";
 import { Button, Empty } from "../ui";
+import { dateLocale } from "../locale";
 
-const fmtDay = (iso: string) => new Date(iso).toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short", timeZone: "Africa/Lubumbashi" });
-const fmtHour = (iso: string) => new Date(iso).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "Africa/Lubumbashi" });
+const fmtDay = (iso: string) => new Date(iso).toLocaleDateString(dateLocale(), { weekday: "short", day: "numeric", month: "short", timeZone: "Africa/Lubumbashi" });
+const fmtHour = (iso: string) => new Date(iso).toLocaleTimeString(dateLocale(), { hour: "2-digit", minute: "2-digit", timeZone: "Africa/Lubumbashi" });
 
 /** Un billet est « passé » s'il est utilisé, remboursé, ou si l'événement date de plus de 12 h. */
 export const isPastTicket = (k: MyTicket) => k.status === "used" || k.status === "refunded" || new Date(k.startsAt).getTime() < Date.now() - 12 * 3600 * 1000;

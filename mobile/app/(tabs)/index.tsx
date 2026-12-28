@@ -11,6 +11,7 @@ import { useCatalog, useInvitations, useMe } from "../../lib/data";
 import { F, H } from "../../lib/fonts";
 import { HotelCard } from "../../lib/hotels";
 import { useI18n } from "../../lib/i18n";
+import { monthShort } from "../../lib/locale";
 import { AppText } from "../../lib/kit";
 import { C, R, themed, useTheme } from "../../lib/theme";
 
@@ -21,10 +22,9 @@ const KIND_ICON: Record<string, IconName> = {
   formation: "school-outline", humour: "happy-outline", sport: "football-outline", autre: "ticket-outline",
 };
 
-const MONTHS = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
 const shortDate = (iso: string) => {
   const [, m, d] = iso.slice(0, 10).split("-").map(Number);
-  return m && d ? `${d} ${MONTHS[m - 1]}` : iso;
+  return m && d ? `${d} ${monthShort(m)}` : iso;
 };
 
 // Accueil (maquette) : bonjour + ville + cloche, recherche, 4 tuiles de services, offre combinée, « À la une ».

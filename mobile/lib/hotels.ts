@@ -1,4 +1,5 @@
 // Types et helpers partagés par les écrans Hôtels (recherche, fiche, portefeuille).
+import { dateLocale } from "./locale";
 export interface HotelCard {
   id: string; name: string; city: string; address: string; stars: number; amenities: string[];
   photo: string | null; photos: number; fromUsdCents: number | null; rooms: number;
@@ -22,6 +23,6 @@ const ICONS: Record<string, string> = {
 export const amenityIcon = (a: string) => (ICONS[a] ?? "checkmark-circle-outline") as "wifi-outline";
 
 const d = (iso: string) => new Date(`${iso}T12:00:00`);
-export const dayMonth = (iso: string) => d(iso).toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" });
+export const dayMonth = (iso: string) => d(iso).toLocaleDateString(dateLocale(), { weekday: "short", day: "numeric", month: "short" });
 export const addDays = (iso: string, n: number) => { const x = d(iso); x.setDate(x.getDate() + n); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`; };
 export const nightsBetween = (a: string, b: string) => Math.round((d(b).getTime() - d(a).getTime()) / 86_400_000);

@@ -14,16 +14,17 @@ export type PartyType = "single" | "couple";
 
 function Sheet({ visible, onClose, title, children }: { visible: boolean; onClose: () => void; title: string; children: ReactNode }) {
   useTheme();
+  const { t: tr } = useI18n();
   const insets = useSafeAreaInsets();
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={s.fill}>
-        <Pressable style={s.backdrop} onPress={onClose} accessibilityLabel="Fermer" />
+        <Pressable style={s.backdrop} onPress={onClose} accessibilityLabel={tr("Fermer", "Close")} />
         <View style={[s.sheet, { paddingBottom: insets.bottom + 16 }]}>
           <View style={s.grab} />
           <View style={s.head}>
             <Text style={s.title} numberOfLines={1}>{title}</Text>
-            <Pressable onPress={onClose} hitSlop={10} accessibilityRole="button" accessibilityLabel="Fermer" style={s.close}>
+            <Pressable onPress={onClose} hitSlop={10} accessibilityRole="button" accessibilityLabel={tr("Fermer", "Close")} style={s.close}>
               <Ionicons name="close" size={22} color={C.text} />
             </Pressable>
           </View>

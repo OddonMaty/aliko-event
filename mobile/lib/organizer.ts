@@ -1,4 +1,5 @@
 import type { Details } from "./event-kinds";
+import { dateLocale } from "./locale";
 
 // Types et libellés partagés par l'espace organisateur natif.
 export const KINDS: { id: string; fr: string; en: string }[] = [
@@ -43,6 +44,6 @@ export interface Payouts {
 }
 
 export const evDate = (iso: string) =>
-  new Date(iso).toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "long", timeZone: "Africa/Lubumbashi" });
+  new Date(iso).toLocaleDateString(dateLocale(), { weekday: "short", day: "numeric", month: "long", timeZone: "Africa/Lubumbashi" });
 export const evDateTime = (iso: string) =>
-  new Date(iso).toLocaleString("fr-FR", { weekday: "short", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", timeZone: "Africa/Lubumbashi" });
+  new Date(iso).toLocaleString(dateLocale(), { weekday: "short", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", timeZone: "Africa/Lubumbashi" });

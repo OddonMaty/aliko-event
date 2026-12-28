@@ -4,19 +4,21 @@ import { Image, Pressable, StyleSheet, Text, View, ViewStyle } from "react-nativ
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { C, R, themed, useTheme } from "./theme";
-
-const MONTHS = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
+import { F, H } from "./fonts";
+import { useI18n } from "./i18n";
+import { dateTbd, monthShort } from "./locale";
 
 /** « 2026-12-20 » → « 20 déc. 2026 » */
 export function fmtDate(iso: string | null | undefined): string {
-  if (!iso) return "Date à définir";
+  if (!iso) return dateTbd();
   const [y, m, d] = iso.slice(0, 10).split("-").map(Number);
   if (!y || !m || !d) return iso;
-  return `${d} ${MONTHS[m - 1]} ${y}`;
+  return `${d} ${monthShort(m)} ${y}`;
 }
 
 /** En-tête d'écran : titre à gauche, action facultative à droite, zone sûre gérée. */
 export function ScreenHeader({ title, subtitle, right, logo, onSettings }: { title: string; subtitle?: string; right?: ReactNode; logo?: boolean; onSettings?: () => void }) {
+  const { t } = useI18n();
   const insets = useSafeAreaInsets();
   return (
     <View style={[s.header, { paddingTop: insets.top + 12 }]}>
@@ -27,7 +29,7 @@ export function ScreenHeader({ title, subtitle, right, logo, onSettings }: { tit
       </View>
       {right}
       {onSettings && (
-        <Pressable onPress={onSettings} hitSlop={10} accessibilityLabel="Paramètres" style={s.gear}>
+        <Pressable onPress={onSettings} hitSlop={10} accessibilityLabel={t("Paramètres", "Settings")} style={s.gear}>
           <Ionicons name="settings-outline" size={22} color={C.text} />
         </Pressable>
       )}
@@ -60,8 +62,8 @@ export function Pill({ label, tone = "muted" }: { label: string; tone?: "muted" 
 export function Empty({ title, text }: { title: string; text?: string }) {
   return (
     <View style={{ alignItems: "center", paddingVertical: 40, paddingHorizontal: 24, gap: 6 }}>
-      <Text style={{ color: C.text, fontSize: 15, fontWeight: "600", textAlign: "center" }}>{title}</Text>
-      {!!text && <Text style={{ color: C.muted, fontSize: 13, textAlign: "center" }}>{text}</Text>}
+      <Text style={{ color: C.text, fontFamily: F.semibold, fontSize: 15, textAlign: "center" }}>{title}</Text>
+      {!!text && <Text style={{ color: C.muted, fontFamily: F.regular, fontSize: 13, textAlign: "center" }}>{text}</Text>}
     </View>
   );
 }
@@ -70,12 +72,12 @@ const s = themed(() => StyleSheet.create({
   logo: { width: 38, height: 38, borderRadius: 19 },
   gear: { width: 38, height: 38, borderRadius: 19, backgroundColor: C.card, borderWidth: 1, borderColor: C.border, alignItems: "center", justifyContent: "center" },
   header: { flexDirection: "row", alignItems: "center", paddingHorizontal: 16, paddingBottom: 10, gap: 12 },
-  title: { color: C.text, fontSize: 22, fontWeight: "700" },
-  subtitle: { color: C.muted, fontSize: 13, marginTop: 2 },
+  title: { color: C.text, fontFamily: H.bold, fontSize: 22 },
+  subtitle: { color: C.muted, fontFamily: F.regular, fontSize: 13, marginTop: 2 },
   card: { backgroundColor: C.card, borderColor: C.border, borderWidth: 1, borderRadius: R.card, padding: 14 },
   btn: { borderRadius: R.btn, paddingVertical: 11, paddingHorizontal: 14, alignItems: "center", justifyContent: "center" },
   btnPrimary: { backgroundColor: C.gold },
   btnGhost: { borderColor: C.gold, borderWidth: 1 },
-  btnT: { fontSize: 14, fontWeight: "700" },
-  pill: { borderWidth: 1, borderRadius: R.pill, paddingHorizontal: 8, paddingVertical: 2, fontSize: 11, overflow: "hidden" },
+  btnT: { fontFamily: F.bold, fontSize: 14 },
+  pill: { borderWidth: 1, borderRadius: R.pill, paddingHorizontal: 8, paddingVertical: 2, fontFamily: F.regular, fontSize: 11, overflow: "hidden" },
 }));

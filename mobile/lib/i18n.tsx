@@ -2,6 +2,7 @@ import * as SecureStore from "expo-secure-store";
 import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useState } from "react";
 
 import { api, getToken, setApiLang } from "./api";
+import { setDateLang } from "./locale";
 import { EN_APP, SW_APP } from "./i18n-data/app";
 import { SW_DATA, SW_DYN } from "./i18n-data/sw-web";
 
@@ -63,7 +64,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     SecureStore.getItemAsync(KEY).then((v) => { if (isLang(v)) setLangState(v); }).catch(() => {});
   }, []);
-  useEffect(() => { setApiLang(lang); }, [lang]);
+  useEffect(() => { setApiLang(lang); setDateLang(lang); }, [lang]);
 
   const setLang = useCallback((l: Lang) => {
     setLangState(l);

@@ -15,6 +15,7 @@ import { useI18n } from "../../lib/i18n";
 import { Button } from "../../lib/kit";
 import { fmtDate } from "../../lib/ui";
 import { C, R, themed, useTheme } from "../../lib/theme";
+import { dateLocale } from "../../lib/locale";
 
 interface Detail {
   invitation: { id: string; slug: string; url: string; status: string; title: string; subtitle: string; date: string | null; guestLimit: number; tier: string; rsvpEnabled: boolean; guestbookEnabled: boolean; expiresAt: string | null };
@@ -388,7 +389,7 @@ export default function InvitesEtReponses() {
 
 function shortDate(iso: string) {
   const dt = new Date(iso);
-  return Number.isNaN(dt.getTime()) ? "" : dt.toLocaleDateString("fr-FR", { day: "numeric", month: "short" });
+  return Number.isNaN(dt.getTime()) ? "" : dt.toLocaleDateString(dateLocale(), { day: "numeric", month: "short" });
 }
 
 function Stat({ value, label, color }: { value: number; label: string; color: string }) {

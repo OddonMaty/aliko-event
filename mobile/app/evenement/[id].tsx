@@ -15,6 +15,7 @@ import { Button, Field } from "../../lib/kit";
 import { C, R, themed, useTheme } from "../../lib/theme";
 import { CITIES } from "../../lib/transport";
 import { toIso } from "../../lib/editor/types";
+import { dateLocale } from "../../lib/locale";
 
 interface EventData {
   event: { id: string; slug: string; title: string; description: string; kind: string; venue: string; city: string; startsAt: string; coverUrl: string | null; nominative: boolean; status: string; ended: boolean; details?: Details };
@@ -25,12 +26,12 @@ interface EventData {
 }
 
 const KIND: Record<string, string> = { concert: "Concert", soiree: "Soirée", festival: "Festival", conference: "Conférence", formation: "Formation", humour: "Humour et théâtre", sport: "Sport" };
-const day = (iso: string) => new Date(iso).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "Africa/Lubumbashi" });
-const hour = (iso: string) => new Date(iso).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "Africa/Lubumbashi" });
+const day = (iso: string) => new Date(iso).toLocaleDateString(dateLocale(), { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "Africa/Lubumbashi" });
+const hour = (iso: string) => new Date(iso).toLocaleTimeString(dateLocale(), { hour: "2-digit", minute: "2-digit", timeZone: "Africa/Lubumbashi" });
 const usd = (c: number) => { const v = c / 100; return c === 0 ? "Gratuit" : `$${Number.isInteger(v) ? v : v.toFixed(2)}`; };
 /** Même arrondi que le serveur : CDF à la centaine supérieure. */
 const cdf = (usdCents: number, rate: number) => Math.ceil(((usdCents / 100) * rate) / 100) * 100;
-const fc = (n: number) => `${n.toLocaleString("fr-FR")} FC`;
+const fc = (n: number) => `${n.toLocaleString(dateLocale())} FC`;
 
 /** Dates proposées pour un voyage vers l'événement : arrivée la veille (au plus tôt demain), départ le lendemain. */
 function packDates(startsAt: string) {

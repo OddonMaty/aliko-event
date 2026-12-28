@@ -1,4 +1,5 @@
 // Types et helpers partagés par les écrans Voyages (recherche, réservation, portefeuille).
+import { dateLocale } from "./locale";
 export const CITIES = ["Kalemie", "Uvira", "Bukavu", "Goma"];
 export const MAX_PASSENGERS = 6;
 
@@ -25,9 +26,9 @@ export interface MyTrip {
 }
 
 const TZ = "Africa/Lubumbashi";
-export const hhmm = (iso: string) => new Date(iso).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: TZ });
-export const dayLong = (iso: string) => new Date(iso).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: TZ });
-export const dayShort = (iso: string) => new Date(iso).toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short", timeZone: TZ });
+export const hhmm = (iso: string) => new Date(iso).toLocaleTimeString(dateLocale(), { hour: "2-digit", minute: "2-digit", timeZone: TZ });
+export const dayLong = (iso: string) => new Date(iso).toLocaleDateString(dateLocale(), { weekday: "long", day: "numeric", month: "long", timeZone: TZ });
+export const dayShort = (iso: string) => new Date(iso).toLocaleDateString(dateLocale(), { weekday: "short", day: "numeric", month: "short", timeZone: TZ });
 
 /** Heure de départ réelle quand un retard est annoncé. */
 export const hhmmPlus = (iso: string, minutes: number) => hhmm(new Date(Date.parse(iso) + minutes * 60_000).toISOString());
@@ -45,7 +46,7 @@ export function duration(from: string, to: string): string {
 export const price = (cents: number) => { const v = cents / 100; return `$${Number.isInteger(v) ? `${v}.00` : v.toFixed(2)}`; };
 /** Même arrondi que le serveur : CDF à la centaine supérieure. */
 export const cdf = (usdCents: number, rate: number) => Math.ceil(((usdCents / 100) * rate) / 100) * 100;
-export const fc = (n: number) => `${n.toLocaleString("fr-FR")} FC`;
+export const fc = (n: number) => `${n.toLocaleString(dateLocale())} FC`;
 
 export interface PassengerForm { fullName: string; phone: string; idType: string; idNumber: string; emergencyName: string; emergencyPhone: string }
 export const emptyPassenger = (name = ""): PassengerForm => ({ fullName: name, phone: "", idType: "electeur", idNumber: "", emergencyName: "", emergencyPhone: "" });

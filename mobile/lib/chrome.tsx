@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useMe } from "./data";
 import { F, H } from "./fonts";
+import { useI18n } from "./i18n";
 import { C, themed, useTheme } from "./theme";
 
 type IconName = ComponentProps<typeof Ionicons>["name"];
@@ -24,16 +25,17 @@ export function Avatar({ name, size = 40 }: { name?: string; size?: number }) {
 /** En-tête des onglets Explorer, Mes Pass, Créer, Profil : avatar, « Aliko Event » en vert, loupe. */
 export function AppHeader({ right }: { right?: ReactNode }) {
   useTheme();
+  const { t } = useI18n();
   const insets = useSafeAreaInsets();
   const me = useMe();
   return (
     <View style={[s.header, { paddingTop: insets.top + 10 }]}>
-      <Pressable onPress={() => router.push("/(tabs)/profil")} accessibilityRole="button" accessibilityLabel="Profil">
+      <Pressable onPress={() => router.push("/(tabs)/profil")} accessibilityRole="button" accessibilityLabel={t("Profil", "Profile")}>
         <Avatar name={me?.name} />
       </Pressable>
       <Text style={s.brand} numberOfLines={1}>Aliko Event</Text>
       {right ?? (
-        <Pressable onPress={() => router.push({ pathname: "/(tabs)/explorer", params: { section: "events" } })} hitSlop={10} accessibilityRole="button" accessibilityLabel="Rechercher" style={s.iconBtn}>
+        <Pressable onPress={() => router.push({ pathname: "/(tabs)/explorer", params: { section: "events" } })} hitSlop={10} accessibilityRole="button" accessibilityLabel={t("Rechercher", "Search")} style={s.iconBtn}>
           <Ionicons name="search" size={24} color={C.text} />
         </Pressable>
       )}

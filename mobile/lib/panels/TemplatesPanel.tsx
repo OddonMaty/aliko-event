@@ -8,6 +8,7 @@ import { chooseTemplate } from "../actions";
 import { Section, TemplateCard } from "../cards";
 import { useCatalog } from "../data";
 import { C, R, themed, useTheme } from "../theme";
+import { F, H } from "../fonts";
 import { useI18n } from "../i18n";
 import { Card } from "../ui";
 
@@ -35,7 +36,7 @@ export function TemplatesPanel() {
         <>
           <View style={{ height: 44 }}>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, gap: 8, alignItems: "center" }}>
-              {[{ id: "", label: "Tous" }, ...catalog.categories].map((c) => (
+              {[{ id: "", label: tr("Tous", "All") }, ...catalog.categories].map((c) => (
                 <Pressable key={c.id || "all"} onPress={() => setCat(c.id)} style={[s.chip, cat === c.id && s.chipOn]}>
                   <Text style={[s.chipT, cat === c.id && { color: C.bg }]} numberOfLines={1}>{c.label}</Text>
                 </Pressable>
@@ -56,15 +57,15 @@ export function TemplatesPanel() {
             })}
 
             <View style={{ gap: 10, paddingHorizontal: 16 }}>
-              <Text style={s.h2}>Tarifs</Text>
-              <Text style={s.muted}>Paiement unique, sans abonnement. Prix pour {catalog.baseGuests} invités ; le prix exact dépend du type d'événement.</Text>
+              <Text style={s.h2}>{tr("Tarifs", "Pricing")}</Text>
+              <Text style={s.muted}>{tr(`Paiement unique, sans abonnement. Prix pour ${catalog.baseGuests} invités ; le prix exact dépend du type d'événement.`, `One-time payment, no subscription. Price for ${catalog.baseGuests} guests; the exact price depends on the event type.`)}</Text>
               {catalog.tiers.map((t) => {
                 const min = Math.min(...catalog.categories.map((c) => c.prices[t.id as "essentiel" | "standard" | "premium"]));
                 return (
                   <Card key={t.id} style={{ gap: 6 }}>
                     <View style={s.priceRow}>
                       <Text style={s.itemT}>{t.label}</Text>
-                      <Text style={s.price}>dès {usd(min)}</Text>
+                      <Text style={s.price}>{tr("dès", "from")} {usd(min)}</Text>
                     </View>
                     <Text style={s.muted}>{t.blurb}</Text>
                     {t.features.map((f) => (
@@ -87,12 +88,12 @@ export function TemplatesPanel() {
 const s = themed(() => StyleSheet.create({
   chip: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: R.pill, borderWidth: 1, borderColor: C.border, backgroundColor: C.card },
   chipOn: { backgroundColor: C.gold, borderColor: C.gold },
-  chipT: { color: C.text, fontSize: 13 },
-  h2: { color: C.text, fontSize: 16, fontWeight: "700" },
-  muted: { color: C.muted, fontSize: 12 },
-  itemT: { color: C.text, fontSize: 15, fontWeight: "600" },
+  chipT: { color: C.text, fontFamily: F.regular, fontSize: 13 },
+  h2: { color: C.text, fontFamily: H.bold, fontSize: 16 },
+  muted: { color: C.muted, fontFamily: F.regular, fontSize: 12 },
+  itemT: { color: C.text, fontFamily: F.semibold, fontSize: 15 },
   priceRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  price: { color: C.gold, fontSize: 15, fontWeight: "700" },
+  price: { color: C.gold, fontFamily: F.bold, fontSize: 15 },
   feat: { flexDirection: "row", alignItems: "center", gap: 6 },
-  featT: { color: C.text, fontSize: 12, flex: 1 },
+  featT: { color: C.text, fontFamily: F.regular, fontSize: 12, flex: 1 },
 }));
