@@ -1,3 +1,5 @@
+import type { Details } from "./event-kinds";
+
 // Types et libellés partagés par l'espace organisateur natif.
 export const KINDS: { id: string; fr: string; en: string }[] = [
   { id: "concert", fr: "Concert", en: "Concert" },
@@ -23,7 +25,7 @@ export interface OrgEvent {
 }
 
 export interface OrgDetail {
-  event: { id: string; slug: string; url: string; title: string; description: string; kind: string; venue: string; city: string; startsAt: string; coverUrl: string | null; nominative: boolean; status: string };
+  event: { id: string; slug: string; url: string; title: string; description: string; kind: string; venue: string; city: string; startsAt: string; coverUrl: string | null; nominative: boolean; status: string; details?: Details };
   types: { id: string; name: string; priceUsdCents: number; quantity: number; sold: number; held: number }[];
   stats: { sold: number; used: number; gross: number; commission: number; net: number };
   cancelled: { reason: string | null; refunded: number; refundedUsdCents: number } | null;

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
+import { LangProvider } from "@/components/lang-provider";
 import { InvitationView } from "@/components/invitation/invitation-view";
 import { getCurrentUser } from "@/lib/auth";
 import { TIER_INFO } from "@/lib/catalog";
@@ -25,5 +26,9 @@ export default async function PreviewPage({ params }: { params: Promise<{ id: st
   const settings = await loadCatalog();
   const content = applySections(parseStoredContent(inv.content), settings.sections, settings.drinks.max);
   const lang = content.lang ?? (await getLang());
-  return <InvitationView content={content} template={template} brand={!TIER_INFO[inv.tier].brandingFree} lang={lang} />;
+  return (
+    <LangProvider lang={lang}>
+      <InvitationView content={content} template={template} brand={!TIER_INFO[inv.tier].brandingFree} lang={lang} />
+    </LangProvider>
+  );
 }

@@ -4,6 +4,7 @@ import { handle, json, readJson } from "@/lib/http";
 import { assertSameOrigin, HttpError } from "@/lib/security";
 import { assertOwner, findEvent, ticketTypes } from "@/lib/ticketing";
 import { z } from "zod";
+import { cleanDetails } from "@/lib/event-details";
 import { eventSchema } from "@/lib/event-schema";
 import { notifyEventChanged } from "@/lib/refunds";
 
@@ -18,7 +19,7 @@ export const GET = handle(async (_req, ctx) => {
   }
   const types = await ticketTypes(ev.id);
   return json({
-    event: { id: ev.id, slug: ev.slug, title: ev.title, description: ev.description, kind: ev.kind, venue: ev.venue, city: ev.city, startsAt: ev.starts_at, coverUrl: ev.cover_url, nominative: ev.nominative, status: ev.status },
+    event: { id: ev.id, slug: ev.slug, title: ev.title, description: ev.description, kind: ev.kind, venue: ev.venue, city: ev.city, startsAt: ev.starts_at, coverUrl: ev.cover_url, nominative: ev.nominative, details: ev.details ?? {}, status: ev.status },
     types: types.map((t) => ({ id: t.id, name: t.name, priceUsdCents: t.price_usd_cents, left: t.left })),
   });
 });
@@ -74,7 +75,7 @@ export const PUT = handle(async (req, ctx) => {
       title = ${b.title ?? ev.title}, description = ${b.description ?? ev.description}, kind = ${b.kind ?? ev.kind},
       venue = ${b.venue ?? ev.venue}, city = ${b.city ?? ev.city},
       starts_at = ${b.startsAt ?? ev.starts_at}, cover_url = ${b.coverUrl ?? ev.cover_url},
-      nominative = ${nominative}, status = ${b.status ?? ev.status}, updated_at = now()
+      nominative = ${nominative}, status = ${b.status ?? ev.status}, details = ${JSON.stringify(b.details !== undefined ? cleanDetails(b.details) : ev.details ?? {})}::jsonb, updated_at = now()
     WHERE id = ${ev.id}`;
   // Billets déjà vendus : on prévient les acheteurs si la date ou le lieu change.
   const changed: string[] = [];

@@ -99,6 +99,9 @@ export function TicketsPanel({ items, error, reload, past, extra, extraCount = 0
                   <Text style={s.linkT}>{t("Télécharger en PDF")}</Text>
                 </Pressable>
               )}
+              {first && !refunded && k.refundable === false && k.status === "valid" && (
+                <Text style={{ color: C.muted, fontFamily: F.regular, fontSize: 12 }}>{t("Billet non remboursable (sauf annulation de l'événement).")}</Text>
+              )}
               {first && k.canRefund && k.orderId && (
                 <Pressable style={s.refund} disabled={busy === k.orderId} onPress={() => refund(k.orderId!, k.total === 0)} accessibilityRole="button">
                   {busy === k.orderId ? <ActivityIndicator color={C.bad} /> : <Text style={s.refundT}>{k.total === 0 ? t("Annuler ma commande") : t("Annuler et me faire rembourser")}</Text>}

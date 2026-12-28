@@ -16,13 +16,14 @@ import { Content, EditData, money, TierId } from "../../lib/editor/types";
 import { F, H } from "../../lib/fonts";
 import { useI18n } from "../../lib/i18n";
 import { Button } from "../../lib/kit";
+import { openInvitationFresh } from "../../lib/nav";
 import { C, R, themed, useTheme } from "../../lib/theme";
 
 type SaveState = "idle" | "saving" | "saved" | "error";
 
 export default function Editeur() {
   useTheme();
-  const { t: tr } = useI18n();
+  const { t: tr, lang: appLang } = useI18n();
   const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id: string }>();
   const [data, setData] = useState<EditData | null>(null);
@@ -39,6 +40,8 @@ export default function Editeur() {
   const scroll = useRef<ScrollView>(null);
 
   const dirty = useRef(false);
+  const appLangRef = useRef(appLang);
+  appLangRef.current = appLang;
   const saving = useRef(false);
   const latest = useRef<{ content: Content | null; slug: string }>({ content: null, slug: "" });
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -48,6 +51,12 @@ export default function Editeur() {
     try {
       const d = await api<EditData>(`/api/v1/invitations/${id}/edit`);
       setData(d);
+      // Brouillon sans langue choisie : l'invitation prend la langue de l'app (sinon le rendu suivait la langue du téléphone,
+      // alors que l'écran indiquait « Français »). Une invitation déjà publiée garde sa langue.
+      if (!d.invitation.content.lang && d.invitation.status !== "published") {
+        d.invitation.content = { ...d.invitation.content, lang: appLangRef.current };
+        dirty.current = true;
+      }
       setContent(d.invitation.content);
       setSlug(d.invitation.slug);
       baseSlug.current = d.invitation.slug;
@@ -209,7 +218,7 @@ export default function Editeur() {
     try {
       if (!(await flushNow())) return;
       if (inv.status === "draft") await api(`/api/invitations/${id}/publish`, { method: "POST" });
-      router.replace(`/invitation/${id}`);
+      openInvitationFresh(String(id));
     } catch (e) {
       Alert.alert(tr("Publication impossible", "Could not publish"), e instanceof Error ? e.message : "Erreur");
     } finally { setBusy(false); }

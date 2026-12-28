@@ -74,7 +74,7 @@ export default function InvitesEtReponses() {
     };
   }, [d]);
 
-  const back = () => (router.canGoBack() ? router.back() : router.replace("/mes-invitations"));
+  const back = () => (router.canGoBack() ? router.back() : router.navigate("/mes-invitations"));
 
   if (!d) {
     return (
@@ -170,7 +170,7 @@ export default function InvitesEtReponses() {
           text: tr("Supprimer", "Delete"), style: "destructive", onPress: async () => {
             try {
               await api(`/api/v1/invitations/${id}`, { method: "DELETE" });
-              router.replace("/mes-invitations");
+              router.navigate("/mes-invitations");
             } catch (e) {
               Alert.alert(tr("Suppression impossible", "Could not delete"), e instanceof Error ? e.message : "Erreur");
             }

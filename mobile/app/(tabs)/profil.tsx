@@ -104,7 +104,7 @@ export default function Profil() {
                 <Text style={s.modeRowT}>{t("Mes événements et ventes de billets")}</Text>
                 <Ionicons name="chevron-forward" size={18} color={C.muted} />
               </Pressable>
-              <Pressable onPress={() => router.push("/mes-invitations")} style={s.modeRow} accessibilityRole="button">
+              <Pressable onPress={() => router.navigate("/mes-invitations")} style={s.modeRow} accessibilityRole="button">
                 <Ionicons name="mail-outline" size={20} color={C.primary} />
                 <Text style={s.modeRowT}>{t("Mes invitations")}</Text>
                 <Ionicons name="chevron-forward" size={18} color={C.muted} />

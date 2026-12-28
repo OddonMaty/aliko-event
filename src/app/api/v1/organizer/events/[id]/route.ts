@@ -35,7 +35,7 @@ export const GET = handle(async (_req, ctx) => {
   return json({
     event: {
       id: ev.id, slug: ev.slug, url: `${appUrl()}/evenements/${ev.slug}`, title: ev.title, description: ev.description, kind: ev.kind,
-      venue: ev.venue, city: ev.city, startsAt: ev.starts_at, coverUrl: ev.cover_url, nominative: ev.nominative, status: ev.status,
+      venue: ev.venue, city: ev.city, startsAt: ev.starts_at, coverUrl: ev.cover_url, nominative: ev.nominative, details: ev.details ?? {}, status: ev.status,
     },
     types: types.map((x) => ({ id: x.id, name: x.name, priceUsdCents: x.price_usd_cents, quantity: x.quantity, sold: x.sold, held: x.held })),
     stats: { sold: t.sold, used: t.used, gross: t.gross, commission: t.commission, net: t.gross - t.commission },

@@ -10,6 +10,7 @@ import { api } from "../lib/api";
 import { F, H } from "../lib/fonts";
 import { useI18n } from "../lib/i18n";
 import { Button } from "../lib/kit";
+import { backToInvitationList, goTab, openInvitationFresh } from "../lib/nav";
 import { C, R, themed, useTheme } from "../lib/theme";
 
 type Phase = "pay" | "check" | "done" | "failed" | "timeout";
@@ -57,7 +58,7 @@ export default function Paiement() {
     if ((n.url.includes("/acheter/retour") || n.url.includes("/billets/retour") || n.url.includes("/transport/retour")) && phase === "pay") verify();
   }
 
-  const finish = () => (tickets ? router.replace("/(tabs)/mes-pass") : router.replace(`/invitation/${p.invitationId}`));
+  const finish = () => (tickets ? goTab("mes-pass") : openInvitationFresh(String(p.invitationId)));
   const retry = () => (transport ? router.replace("/(tabs)/explorer") : tickets ? router.replace(p.eventId ? `/evenement/${p.eventId}` : "/(tabs)/explorer") : router.replace(`/editeur/${p.invitationId}`));
 
   if (phase === "pay") {
@@ -103,7 +104,7 @@ export default function Paiement() {
           <Text style={s.t}>{tr("Paiement en cours de confirmation")}</Text>
           <Text style={s.m}>{note || tr("Nous n'avons pas encore reçu la confirmation. Si vous avez payé, elle arrivera sous peu.")}</Text>
           <Button label={tr("Vérifier à nouveau")} onPress={verify} style={{ alignSelf: "stretch" }} />
-          <Button label={tickets ? tr("Voir mes billets") : tr("Retour à mes invitations")} variant="secondary" onPress={() => (tickets ? router.replace("/(tabs)/mes-pass") : router.replace("/mes-invitations"))} style={{ alignSelf: "stretch" }} />
+          <Button label={tickets ? tr("Voir mes billets") : tr("Retour à mes invitations")} variant="secondary" onPress={() => (tickets ? goTab("mes-pass") : backToInvitationList())} style={{ alignSelf: "stretch" }} />
         </>
       )}
     </View>

@@ -103,7 +103,7 @@ export default function Creer() {
 
         <View style={s.head}>
           <Text style={s.h2} numberOfLines={1}>{t("Mes brouillons & éléments actifs")}</Text>
-          <Pressable onPress={() => router.push("/mes-invitations")} hitSlop={8}><Text style={s.more}>{t("Voir tout")}</Text></Pressable>
+          <Pressable onPress={() => router.navigate("/mes-invitations")} hitSlop={8}><Text style={s.more}>{t("Voir tout")}</Text></Pressable>
         </View>
         {items && events && list.length === 0 && evList.length === 0 && <Text style={s.lead}>{t("Rien pour le moment. Choisissez un modèle pour créer votre première invitation.")}</Text>}
         {evList.map((e) => {

@@ -20,7 +20,7 @@ export const GET = handle(async (_req, ctx) => {
   return json({
     event: {
       id: ev.id, slug: ev.slug, title: ev.title, description: ev.description, kind: ev.kind, venue: ev.venue, city: ev.city,
-      startsAt: ev.starts_at, coverUrl: ev.cover_url, nominative: ev.nominative, status: ev.status,
+      startsAt: ev.starts_at, coverUrl: ev.cover_url, nominative: ev.nominative, details: ev.details ?? {}, status: ev.status,
       ended: Date.parse(ev.starts_at) < Date.now() - 24 * 3600_000,
     },
     types: types.map((t) => ({ id: t.id, name: t.name, priceUsdCents: t.price_usd_cents, left: t.left })),

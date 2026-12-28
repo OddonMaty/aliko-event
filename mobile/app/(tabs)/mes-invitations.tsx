@@ -5,15 +5,14 @@ import { router } from "expo-router";
 import { useMemo, useState } from "react";
 import { ActivityIndicator, Alert, Image, Linking, Pressable, RefreshControl, ScrollView, Share, StyleSheet, Text, View } from "react-native";
 
-import { API_URL, api, Invitation, usd } from "../lib/api";
-import { chooseTemplate } from "../lib/actions";
-import { AppHeader } from "../lib/chrome";
-import { useCatalog, useInvitations } from "../lib/data";
-import { F, H } from "../lib/fonts";
-import { useI18n } from "../lib/i18n";
-import { C, R, themed, useTheme } from "../lib/theme";
-import { fmtDate } from "../lib/ui";
-import { Stack } from "expo-router";
+import { API_URL, api, Invitation, usd } from "../../lib/api";
+import { chooseTemplate } from "../../lib/actions";
+import { AppHeader } from "../../lib/chrome";
+import { useCatalog, useInvitations } from "../../lib/data";
+import { F, H } from "../../lib/fonts";
+import { useI18n } from "../../lib/i18n";
+import { C, R, themed, useTheme } from "../../lib/theme";
+import { fmtDate } from "../../lib/ui";
 
 const W = 160;
 
@@ -64,7 +63,6 @@ export default function MesInvitations() {
 
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
-      <Stack.Screen options={{ headerShown: false }} />
       <AppHeader />
       <ScrollView
         contentContainerStyle={{ padding: 16, paddingBottom: 40, gap: 20 }}

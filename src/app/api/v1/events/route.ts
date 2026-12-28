@@ -3,6 +3,7 @@ import { z } from "zod";
 
 import { requireApiUser } from "@/lib/auth";
 import { getSql } from "@/lib/db";
+import { cleanDetails } from "@/lib/event-details";
 import { eventSchema } from "@/lib/event-schema";
 import { handle, json, readJson } from "@/lib/http";
 import { assertSameOrigin, audit, rateLimit } from "@/lib/security";
@@ -20,8 +21,8 @@ export const POST = handle(async (req) => {
   const slug = `${slugify(b.title)}-${randomBytes(3).toString("hex")}`;
   const sql = getSql();
   const [ins] = await sql.transaction([
-    sql`INSERT INTO events (organizer_id, slug, title, description, kind, venue, city, starts_at, cover_url, nominative, status)
-        VALUES (${user.id}, ${slug}, ${b.title}, ${b.description}, ${b.kind}, ${b.venue}, ${b.city}, ${b.startsAt}, ${b.coverUrl}, ${b.nominative}, ${b.status}) RETURNING id::text AS id`,
+    sql`INSERT INTO events (organizer_id, slug, title, description, kind, venue, city, starts_at, cover_url, nominative, status, details)
+        VALUES (${user.id}, ${slug}, ${b.title}, ${b.description}, ${b.kind}, ${b.venue}, ${b.city}, ${b.startsAt}, ${b.coverUrl}, ${b.nominative}, ${b.status}, ${JSON.stringify(cleanDetails(b.details))}::jsonb) RETURNING id::text AS id`,
   ]);
   const id = (ins as { id: string }[])[0].id;
   await sql.transaction(b.types.map((t, i) => sql`INSERT INTO ticket_types (event_id, name, price_usd_cents, quantity, position) VALUES (${id}, ${t.name}, ${t.priceUsdCents}, ${t.quantity}, ${i})`));

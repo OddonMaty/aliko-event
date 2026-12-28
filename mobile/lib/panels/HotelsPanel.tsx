@@ -90,16 +90,22 @@ export function HotelsPanel({ city: cityParam, checkIn: inParam, checkOut: outPa
           )}
           {hotels.map((h) => (
             <Pressable key={h.id} onPress={() => router.push({ pathname: "/hotel/[id]", params: { id: h.id, checkIn, checkOut, guests: String(guests) } })} style={s.card} accessibilityRole="button" accessibilityLabel={`${h.name} ${h.city}`}>
-              {h.photo ? <Image source={{ uri: h.photo }} style={s.photo} /> : <View style={[s.photo, s.noPhoto]}><Ionicons name="bed-outline" size={40} color={C.muted} /></View>}
-              <View style={s.badge}><Ionicons name="shield-checkmark" size={14} color={C.primary} /><Text style={s.badgeT}>{t("Vérifié")}</Text></View>
-              <View style={{ padding: 16, gap: 8 }}>
-                <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", gap: 10 }}>
-                  <View style={{ flex: 1 }}>
-                    <Text style={s.name} numberOfLines={2}>{h.name}</Text>
-                    <Text style={s.where} numberOfLines={1}>{[h.address, h.city].filter(Boolean).join(", ")}</Text>
+              <View style={s.photoWrap}>
+                {h.photo ? <Image source={{ uri: h.photo }} style={StyleSheet.absoluteFill} resizeMode="cover" /> : (
+                  <View style={[StyleSheet.absoluteFill, s.noPhoto]}><Ionicons name="bed" size={54} color="rgba(255,255,255,0.35)" /></View>
+                )}
+                <View style={s.shade} />
+                <View style={s.badge}><Ionicons name="shield-checkmark" size={14} color={C.primary} /><Text style={s.badgeT}>{t("Vérifié")}</Text></View>
+                {h.stars > 0 && <View style={s.starChip}><Ionicons name="star" size={13} color={C.primary} /><Text style={s.stars}>{h.stars}</Text></View>}
+                <View style={s.overlay}>
+                  <Text style={s.nameW} numberOfLines={2}>{h.name}</Text>
+                  <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
+                    <Ionicons name="location" size={13} color="#E6F2EE" />
+                    <Text style={s.whereW} numberOfLines={1}>{[h.address, h.city].filter(Boolean).join(", ")}</Text>
                   </View>
-                  <View style={{ flexDirection: "row", alignItems: "center", gap: 3 }}><Ionicons name="star" size={15} color={C.primary} /><Text style={s.stars}>{h.stars}</Text></View>
                 </View>
+              </View>
+              <View style={{ padding: 16, gap: 10 }}>
                 {h.amenities.length > 0 && (
                   <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12 }}>
                     {h.amenities.slice(0, 4).map((a) => (
@@ -140,8 +146,13 @@ const s = themed(() => StyleSheet.create({
   emptyT: { color: C.text, fontFamily: F.semibold, fontSize: 16 },
   emptyS: { color: C.muted, fontFamily: F.regular, fontSize: 13, textAlign: "center" },
   card: { borderRadius: 24, overflow: "hidden", backgroundColor: C.card, shadowColor: "#111827", shadowOpacity: 0.08, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 3 },
-  photo: { width: "100%", height: 170, backgroundColor: C.card2 },
-  noPhoto: { alignItems: "center", justifyContent: "center" },
+  photoWrap: { width: "100%", height: 210, backgroundColor: C.primary, justifyContent: "flex-end" },
+  noPhoto: { alignItems: "center", justifyContent: "center", backgroundColor: C.primary },
+  shade: { position: "absolute", left: 0, right: 0, bottom: 0, height: 110, backgroundColor: "rgba(0,0,0,0.42)" },
+  overlay: { padding: 14, gap: 3 },
+  nameW: { color: "#FFFFFF", fontFamily: H.bold, fontSize: 19, lineHeight: 24 },
+  whereW: { color: "#E6F2EE", fontFamily: F.regular, fontSize: 13, flexShrink: 1 },
+  starChip: { position: "absolute", top: 12, right: 12, flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 99, backgroundColor: "#FFFFFF" },
   badge: { position: "absolute", top: 12, left: 12, flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 99, backgroundColor: "#FFFFFF" },
   badgeT: { color: C.primary, fontFamily: F.bold, fontSize: 12 },
   name: { color: C.text, fontFamily: H.bold, fontSize: 18, lineHeight: 23 },

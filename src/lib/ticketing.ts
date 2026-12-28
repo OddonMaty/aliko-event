@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
 
 import { getSql, q } from "./db";
+import type { EventDetails } from "./event-details";
 import { audit, HttpError } from "./security";
 
 export const HOLD_MINUTES = 15;
@@ -14,7 +15,7 @@ export const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f
 
 export interface EventRow {
   id: string; organizer_id: string; slug: string; title: string; description: string; kind: string;
-  venue: string; city: string; starts_at: string; cover_url: string | null; nominative: boolean;
+  venue: string; city: string; starts_at: string; cover_url: string | null; nominative: boolean; details: EventDetails;
   status: "draft" | "published" | "cancelled";
 }
 
@@ -25,8 +26,8 @@ export interface TypeAvail {
 /** Cherche un événement par identifiant ou par slug. */
 export async function findEvent(idOrSlug: string): Promise<EventRow | null> {
   const rows = UUID_RE.test(idOrSlug)
-    ? await q<EventRow>`SELECT id, organizer_id, slug, title, description, kind, venue, city, starts_at::text AS starts_at, cover_url, nominative, status FROM events WHERE id = ${idOrSlug}`
-    : await q<EventRow>`SELECT id, organizer_id, slug, title, description, kind, venue, city, starts_at::text AS starts_at, cover_url, nominative, status FROM events WHERE slug = ${idOrSlug}`;
+    ? await q<EventRow>`SELECT id, organizer_id, slug, title, description, kind, venue, city, starts_at::text AS starts_at, cover_url, nominative, details, status FROM events WHERE id = ${idOrSlug}`
+    : await q<EventRow>`SELECT id, organizer_id, slug, title, description, kind, venue, city, starts_at::text AS starts_at, cover_url, nominative, details, status FROM events WHERE slug = ${idOrSlug}`;
   return rows[0] ?? null;
 }
 

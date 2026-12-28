@@ -19,6 +19,8 @@ export default function TabsLayout() {
       <Tabs.Screen name="mes-pass" options={{ title: t("Mes Pass") }} />
       <Tabs.Screen name="creer" options={{ title: t("Créer") }} />
       <Tabs.Screen name="profil" options={{ title: t("Profil") }} />
+      {/* Liste des invitations : reste dans les onglets (barre du bas toujours visible), sans icône propre. */}
+      <Tabs.Screen name="mes-invitations" options={{ title: t("Invitations"), href: null }} />
     </Tabs>
   );
 }

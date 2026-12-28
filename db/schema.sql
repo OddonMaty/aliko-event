@@ -420,3 +420,6 @@ CREATE INDEX IF NOT EXISTS transport_payouts_company_idx ON transport_payouts (c
 -- Étape 6 B (espace hôtelier) : arrivée enregistrée à la réception, auteur de la décision (hôtelier ou admin)
 ALTER TABLE hotel_bookings ADD COLUMN IF NOT EXISTS checked_in_at timestamptz;
 ALTER TABLE hotel_bookings ADD COLUMN IF NOT EXISTS decided_by uuid REFERENCES users(id) ON DELETE SET NULL;
+
+-- Événements : champs propres à la catégorie (formateur, durée, remboursement…), voir src/lib/event-details.ts
+ALTER TABLE events ADD COLUMN IF NOT EXISTS details jsonb NOT NULL DEFAULT '{}'::jsonb;

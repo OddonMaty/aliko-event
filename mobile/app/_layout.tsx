@@ -21,7 +21,6 @@ function Shell() {
         <Stack.Screen name="modeles" />
         <Stack.Screen name="editeur/[id]" options={{ headerShown: false }} />
         <Stack.Screen name="paiement" options={{ title: t("Paiement") }} />
-        <Stack.Screen name="mes-invitations" options={{ headerShown: false }} />
         <Stack.Screen name="invitation/[id]" options={{ headerShown: false }} />
         <Stack.Screen name="evenement/[id]" options={{ headerShown: false }} />
         <Stack.Screen name="voyage/[id]" options={{ headerShown: false }} />

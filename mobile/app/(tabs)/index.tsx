@@ -1,19 +1,25 @@
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
-import { ComponentProps, useState } from "react";
+import { ComponentProps, useEffect, useState } from "react";
 import { ActivityIndicator, Alert, Image, Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { API_URL, CatalogEvent, usd } from "../../lib/api";
+import { api, API_URL, CatalogEvent, MyTicket, usd } from "../../lib/api";
 import { openEvent } from "../../lib/actions";
 import { Avatar } from "../../lib/chrome";
 import { useCatalog, useInvitations, useMe } from "../../lib/data";
 import { F, H } from "../../lib/fonts";
+import { HotelCard } from "../../lib/hotels";
 import { useI18n } from "../../lib/i18n";
 import { AppText } from "../../lib/kit";
 import { C, R, themed, useTheme } from "../../lib/theme";
 
 type IconName = ComponentProps<typeof Ionicons>["name"];
+
+const KIND_ICON: Record<string, IconName> = {
+  concert: "musical-notes-outline", soiree: "wine-outline", festival: "sparkles-outline", conference: "mic-outline",
+  formation: "school-outline", humour: "happy-outline", sport: "football-outline", autre: "ticket-outline",
+};
 
 const MONTHS = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
 const shortDate = (iso: string) => {
@@ -32,13 +38,27 @@ export default function Home() {
   const [city, setCity] = useState("");
   const [picking, setPicking] = useState(false);
   const first = me?.name?.split(" ")[0];
+  const [hotels, setHotels] = useState<HotelCard[]>([]);
+  const [next, setNext] = useState<MyTicket | null>(null);
+  useEffect(() => {
+    api<{ hotels: HotelCard[] }>("/api/v1/hotels").then((r) => setHotels(r.hotels.slice(0, 8))).catch(() => undefined);
+  }, []);
+  useEffect(() => {
+    if (!me) return;
+    api<{ tickets: MyTicket[] }>("/api/m/tickets")
+      .then((r) => {
+        const up = r.tickets.filter((k) => k.status === "valid" && Date.parse(k.startsAt) > Date.now()).sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt));
+        setNext(up[0] ?? null);
+      })
+      .catch(() => undefined);
+  }, [me]);
 
   const pending = (invitations ?? []).filter((i) => i.status === "awaiting_payment" || i.status === "draft").length;
   const cities = Array.from(new Set((catalog?.events ?? []).map((e) => e.place).filter(Boolean)));
   const events = (catalog?.events ?? []).filter((e) => !city || e.place === city);
 
   const tiles: { icon: IconName; title: string; sub: string; go: () => void }[] = [
-    { icon: "mail-outline", title: t("Invitations"), sub: pending ? `${pending} ${t("en attente")}` : t("Créer et partager"), go: () => router.push("/mes-invitations") },
+    { icon: "mail-outline", title: t("Invitations"), sub: pending ? `${pending} ${t("en attente")}` : t("Créer et partager"), go: () => router.navigate("/mes-invitations") },
     { icon: "calendar-outline", title: t("Événements"), sub: t("Découvrir l'agenda"), go: () => router.push({ pathname: "/explorer", params: { section: "events" } }) },
     { icon: "bed-outline", title: t("Hôtels"), sub: t("Séjours confort"), go: () => router.push({ pathname: "/explorer", params: { section: "hotels" } }) },
     { icon: "boat-outline", title: t("Transport"), sub: t("Bateau & Route"), go: () => router.push({ pathname: "/explorer", params: { section: "travel" } }) },
@@ -69,6 +89,18 @@ export default function Home() {
           <Ionicons name="search" size={22} color={C.muted} />
           <Text style={s.searchT} numberOfLines={1}>{t("Rechercher un événement, un hôtel ou un trajet")}</Text>
         </Pressable>
+
+        {next && (
+          <Pressable onPress={() => router.navigate("/(tabs)/mes-pass")} style={s.next} accessibilityRole="button" accessibilityLabel={t("Mon prochain pass")}>
+            <View style={s.nextIcon}><Ionicons name="qr-code-outline" size={24} color="#FFFFFF" /></View>
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text style={s.nextTag}>{t("Mon prochain pass")}</Text>
+              <Text style={s.nextT} numberOfLines={1}>{next.title}</Text>
+              <Text style={s.nextS} numberOfLines={1}>{shortDate(next.startsAt)} • {next.city || next.venue}</Text>
+            </View>
+            <Ionicons name="chevron-forward" size={22} color={C.primary} />
+          </Pressable>
+        )}
 
         <View style={s.grid}>
           {tiles.map((x) => (
@@ -116,6 +148,44 @@ export default function Home() {
             </ScrollView>
           )}
         </View>
+
+        {catalog && catalog.eventKinds.length > 0 && (
+          <View style={{ gap: 12 }}>
+            <Text style={s.h2}>{t("Que voulez-vous faire ?")}</Text>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingRight: 16 }} style={{ marginHorizontal: -16, paddingLeft: 16 }}>
+              {catalog.eventKinds.map((k) => (
+                <Pressable key={k.id} onPress={() => router.push({ pathname: "/explorer", params: { section: "events", kind: k.id } })} style={s.kind} accessibilityRole="button" accessibilityLabel={k.label}>
+                  <View style={s.kindIcon}><Ionicons name={KIND_ICON[k.id] ?? "ticket-outline"} size={24} color={C.primary} /></View>
+                  <Text style={s.kindT} numberOfLines={1}>{k.label}</Text>
+                </Pressable>
+              ))}
+            </ScrollView>
+          </View>
+        )}
+
+        {catalog && catalog.categories.length > 0 && (
+          <View style={{ gap: 12 }}>
+            <View style={s.head}>
+              <Text style={s.h2} numberOfLines={1}>{t("Invitations numériques")}</Text>
+              <Pressable onPress={() => router.push("/modeles")} hitSlop={8}><Text style={s.more}>{t("Voir les modèles")}</Text></Pressable>
+            </View>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingRight: 16 }} style={{ marginHorizontal: -16, paddingLeft: 16 }}>
+              {catalog.categories.map((c) => <CategoryCard key={c.id} cat={c} from={t("dès")} />)}
+            </ScrollView>
+          </View>
+        )}
+
+        {hotels.length > 0 && (
+          <View style={{ gap: 12 }}>
+            <View style={s.head}>
+              <Text style={s.h2} numberOfLines={1}>{t("Hôtels à découvrir")}</Text>
+              <Pressable onPress={() => router.push({ pathname: "/explorer", params: { section: "hotels" } })} hitSlop={8}><Text style={s.more}>{t("Voir tout")}</Text></Pressable>
+            </View>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingRight: 16 }} style={{ marginHorizontal: -16, paddingLeft: 16 }}>
+              {hotels.map((h) => <HotelMini key={h.id} h={h} night={t("nuit")} from={t("dès")} />)}
+            </ScrollView>
+          </View>
+        )}
       </ScrollView>
 
       <Modal visible={picking} transparent animationType="fade" onRequestClose={() => setPicking(false)}>
@@ -152,6 +222,35 @@ function EventCard({ event, cta, from }: { event: CatalogEvent; cta: string; fro
   );
 }
 
+function CategoryCard({ cat, from }: { cat: { id: string; label: string; photo: string; prices: { essentiel: number } }; from: string }) {
+  const [failed, setFailed] = useState(false);
+  const uri = cat.photo.startsWith("http") ? cat.photo : `${API_URL}${cat.photo}`;
+  return (
+    <Pressable onPress={() => router.push("/modeles")} style={s.cat} accessibilityRole="button" accessibilityLabel={cat.label}>
+      {!failed && !!cat.photo && <Image source={{ uri }} style={StyleSheet.absoluteFill} resizeMode="cover" onError={() => setFailed(true)} />}
+      <View style={s.catShade} />
+      <Text style={s.catT} numberOfLines={1}>{cat.label}</Text>
+      <Text style={s.catS}>{from} {usd(cat.prices.essentiel)}</Text>
+    </Pressable>
+  );
+}
+
+function HotelMini({ h, night, from }: { h: HotelCard; night: string; from: string }) {
+  return (
+    <Pressable onPress={() => router.push({ pathname: "/hotel/[id]", params: { id: h.id } })} style={s.hotel} accessibilityRole="button" accessibilityLabel={h.name}>
+      <View style={s.hotelPhoto}>
+        {h.photo ? <Image source={{ uri: h.photo }} style={StyleSheet.absoluteFill} resizeMode="cover" /> : <Ionicons name="bed-outline" size={34} color={C.primary} />}
+        {h.stars > 0 && <View style={s.stars}><Ionicons name="star" size={12} color={C.primary} /><Text style={s.starsT}>{h.stars}</Text></View>}
+      </View>
+      <View style={{ padding: 12, gap: 2 }}>
+        <Text style={s.title} numberOfLines={1}>{h.name}</Text>
+        <Text style={s.hotelCity} numberOfLines={1}>{h.city}</Text>
+        {h.fromUsdCents != null && <Text style={s.hotelPrice}>{from} {usd(h.fromUsdCents)} / {night}</Text>}
+      </View>
+    </Pressable>
+  );
+}
+
 const s = themed(() => StyleSheet.create({
   top: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 16, paddingBottom: 12 },
   name: { color: C.primary, fontFamily: H.extrabold, fontSize: 22, lineHeight: 26 },
@@ -173,6 +272,24 @@ const s = themed(() => StyleSheet.create({
   offerS: { color: "#B6E8D2", fontFamily: F.regular, fontSize: 14, lineHeight: 20 },
   offerBtn: { alignSelf: "flex-start", height: 46, paddingHorizontal: 22, borderRadius: 14, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center", marginTop: 4 },
   offerBtnT: { color: C.primary, fontFamily: F.semibold, fontSize: 15 },
+  next: { flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: 20, backgroundColor: C.card, borderWidth: 1, borderColor: C.border },
+  nextIcon: { width: 48, height: 48, borderRadius: 14, backgroundColor: C.primary, alignItems: "center", justifyContent: "center" },
+  nextTag: { color: C.primary, fontFamily: F.semibold, fontSize: 12 },
+  nextT: { color: C.text, fontFamily: H.bold, fontSize: 16 },
+  nextS: { color: C.muted, fontFamily: F.regular, fontSize: 13 },
+  kind: { width: 92, alignItems: "center", gap: 8 },
+  kindIcon: { width: 64, height: 64, borderRadius: 32, backgroundColor: C.card2, alignItems: "center", justifyContent: "center" },
+  kindT: { color: C.text, fontFamily: F.medium, fontSize: 12, textAlign: "center" },
+  cat: { width: 150, height: 190, borderRadius: 20, overflow: "hidden", backgroundColor: C.primary, justifyContent: "flex-end", padding: 12 },
+  catShade: { ...StyleSheet.absoluteFillObject, backgroundColor: "rgba(0,0,0,0.32)" },
+  catT: { color: "#FFFFFF", fontFamily: H.bold, fontSize: 17 },
+  catS: { color: "#E6F2EE", fontFamily: F.medium, fontSize: 12, marginTop: 2 },
+  hotel: { width: 230, borderRadius: 20, backgroundColor: C.card, overflow: "hidden", shadowColor: "#111827", shadowOpacity: 0.07, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 3 },
+  hotelPhoto: { height: 130, backgroundColor: C.card2, alignItems: "center", justifyContent: "center" },
+  stars: { position: "absolute", top: 10, right: 10, flexDirection: "row", alignItems: "center", gap: 3, paddingHorizontal: 9, paddingVertical: 4, borderRadius: 99, backgroundColor: "#FFFFFF" },
+  starsT: { color: C.text, fontFamily: F.bold, fontSize: 12 },
+  hotelCity: { color: C.muted, fontFamily: F.regular, fontSize: 13 },
+  hotelPrice: { color: C.primary, fontFamily: H.bold, fontSize: 14, marginTop: 4 },
   head: { flexDirection: "row", alignItems: "center", gap: 8 },
   h2: { flex: 1, color: C.text, fontFamily: H.bold, fontSize: 18 },
   more: { color: C.primary, fontFamily: F.semibold, fontSize: 14 },

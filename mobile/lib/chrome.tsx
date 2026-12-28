@@ -51,7 +51,7 @@ const TAB_ICONS: Record<string, [IconName, IconName]> = {
 
 type TabBarProps = {
   state: { index: number; routes: { key: string; name: string }[] };
-  descriptors: Record<string, { options: { title?: string } }>;
+  descriptors: Record<string, { options: { title?: string; href?: unknown } }>;
   navigation: { emit: (e: { type: "tabPress"; target: string; canPreventDefault: true }) => { defaultPrevented: boolean }; navigate: (name: string) => void };
 };
 
@@ -62,7 +62,9 @@ export function TabBar({ state, descriptors, navigation }: TabBarProps) {
   return (
     <View style={[s.bar, { paddingBottom: Math.max(insets.bottom, 8) }]}>
       {state.routes.map((route, i) => {
-        const focused = state.index === i;
+        // Onglet caché (href: null) : pas d'icône ; il allume l'icône « Créer » quand il est ouvert.
+        if (descriptors[route.key]?.options.href === null) return null;
+        const focused = state.index === i || (route.name === "creer" && state.routes[state.index]?.name === "mes-invitations");
         const icons = TAB_ICONS[route.name] ?? TAB_ICONS.index;
         const label = descriptors[route.key]?.options.title ?? route.name;
         const press = () => {

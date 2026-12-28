@@ -10,13 +10,14 @@ import { useMe } from "../../lib/data";
 import { F, H } from "../../lib/fonts";
 import { useI18n } from "../../lib/i18n";
 import { addDays } from "../../lib/hotels";
+import { Details, detailRows } from "../../lib/event-kinds";
 import { Button, Field } from "../../lib/kit";
 import { C, R, themed, useTheme } from "../../lib/theme";
 import { CITIES } from "../../lib/transport";
 import { toIso } from "../../lib/editor/types";
 
 interface EventData {
-  event: { id: string; slug: string; title: string; description: string; kind: string; venue: string; city: string; startsAt: string; coverUrl: string | null; nominative: boolean; status: string; ended: boolean };
+  event: { id: string; slug: string; title: string; description: string; kind: string; venue: string; city: string; startsAt: string; coverUrl: string | null; nominative: boolean; status: string; ended: boolean; details?: Details };
   types: { id: string; name: string; priceUsdCents: number; left: number }[];
   rate: number;
   maxPerOrder: number;
@@ -184,6 +185,20 @@ export default function Evenement() {
             </View>
           )}
 
+          {detailRows(ev.kind, ev.details, tr, (iso) => new Date(`${iso}T12:00:00`).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" })).length > 0 && (
+            <View style={{ gap: 8 }}>
+              <Text style={s.h2}>{tr("Informations pratiques", "Practical information")}</Text>
+              <View style={s.infoBox}>
+                {detailRows(ev.kind, ev.details, tr, (iso) => new Date(`${iso}T12:00:00`).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" })).map((r, i) => (
+                  <View key={r.label} style={[s.infoRow, i > 0 && s.infoSep]}>
+                    <Text style={s.infoL}>{r.label}</Text>
+                    <Text style={s.infoV}>{r.value}</Text>
+                  </View>
+                ))}
+              </View>
+            </View>
+          )}
+
           {!ev.ended && !!ev.city && (
             <View style={s.pack}>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
@@ -302,6 +317,11 @@ const s = themed(() => StyleSheet.create({
   packBtnT: { color: C.primary, fontFamily: F.bold, fontSize: 14 },
   body: { color: C.text, fontFamily: F.regular, fontSize: 15, lineHeight: 23 },
   note: { color: C.muted, fontFamily: F.regular, fontSize: 13 },
+  infoBox: { backgroundColor: C.card, borderRadius: R.card, borderWidth: 1, borderColor: C.border, paddingHorizontal: 14 },
+  infoRow: { paddingVertical: 11, gap: 2 },
+  infoSep: { borderTopWidth: 1, borderTopColor: C.border },
+  infoL: { color: C.muted, fontFamily: F.medium, fontSize: 12 },
+  infoV: { color: C.text, fontFamily: F.semibold, fontSize: 14, lineHeight: 20 },
   ticket: { flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: C.card, borderRadius: 18, borderWidth: 1.5, borderColor: C.border, padding: 14 },
   tName: { color: C.text, fontFamily: F.bold, fontSize: 16 },
   tSub: { color: C.muted, fontFamily: F.regular, fontSize: 12 },

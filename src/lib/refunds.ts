@@ -81,14 +81,16 @@ export function canSelfRefund(startsAt: string | Date, windowHours: number, even
 
 /** Annulation par l'acheteur lui-même, avant la date limite et tant qu'aucun billet n'a servi. */
 export async function buyerRefund(orderId: string, userId: string): Promise<void> {
-  const o = (await q<{ buyer_id: string; status: string; starts_at: string; event_status: string; used: number }>`
-    SELECT o.buyer_id::text AS buyer_id, o.status, e.starts_at::text AS starts_at, e.status AS event_status,
+  const o = (await q<{ buyer_id: string; status: string; starts_at: string; event_status: string; used: number; policy: string | null }>`
+    SELECT o.buyer_id::text AS buyer_id, o.status, e.starts_at::text AS starts_at, e.status AS event_status, e.details->>'refund' AS policy,
            (SELECT count(*)::int FROM tickets WHERE order_id = o.id AND status = 'used') AS used
     FROM ticket_orders o JOIN events e ON e.id = o.event_id WHERE o.id = ${orderId}`)[0];
   if (!o || o.buyer_id !== userId) throw new RefundError("Commande introuvable");
   if (o.status === "refunded") throw new RefundError("Cette commande est déjà remboursée");
   if (o.status !== "paid") throw new RefundError("Cette commande n'est pas payée");
   if (o.used > 0) throw new RefundError("Un billet a déjà été utilisé : remboursement impossible");
+  // Certains organisateurs (formations surtout) rendent les frais d'inscription non remboursables ; seule l'annulation de l'événement rembourse alors.
+  if (o.policy === "none" && o.event_status !== "cancelled") throw new RefundError("Les billets de cet événement ne sont pas remboursables : seule l'annulation de l'événement par l'organisateur donne droit à un remboursement");
   const hours = (await getSettings()).refunds.windowHours;
   if (!canSelfRefund(o.starts_at, hours, o.event_status)) {
     throw new RefundError(hours > 0 ? `Le remboursement n'est possible que jusqu'à ${hours} h avant l'événement` : "Le remboursement en ligne n'est pas activé : contactez le support");
