@@ -73,9 +73,9 @@ export function TabBar({ state, descriptors, navigation }: TabBarProps) {
         };
         return (
           <Pressable key={route.key} onPress={press} accessibilityRole="tab" accessibilityState={{ selected: focused }} accessibilityLabel={label} style={s.tab}>
-            <View style={[s.pill, focused && { backgroundColor: C.primary }]}>
-              <Ionicons name={focused ? icons[0] : icons[1]} size={22} color={focused ? C.onPrimary : C.muted} />
-              <Text style={[s.label, { color: focused ? C.onPrimary : C.muted, fontFamily: focused ? F.bold : F.medium }]} numberOfLines={1}>{label}</Text>
+            <View style={s.pill}>
+              <Ionicons name={focused ? icons[0] : icons[1]} size={24} color={focused ? C.primary : C.muted} />
+              <Text style={[s.label, { color: focused ? C.primary : C.muted, fontFamily: focused ? F.bold : F.medium }]} numberOfLines={1}>{label}</Text>
             </View>
           </Pressable>
         );
@@ -90,6 +90,6 @@ const s = themed(() => StyleSheet.create({
   iconBtn: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
   bar: { flexDirection: "row", backgroundColor: C.card, borderTopWidth: 1, borderTopColor: C.border, paddingTop: 8, paddingHorizontal: 6 },
   tab: { flex: 1, alignItems: "center", justifyContent: "center" },
-  pill: { minWidth: 62, height: 52, borderRadius: 26, paddingHorizontal: 8, alignItems: "center", justifyContent: "center", gap: 2 },
+  pill: { minWidth: 62, height: 52, paddingHorizontal: 8, alignItems: "center", justifyContent: "center", gap: 2 },
   label: { fontSize: 11 },
 }));
