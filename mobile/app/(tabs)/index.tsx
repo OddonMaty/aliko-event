@@ -1,7 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { ComponentProps, useEffect, useState } from "react";
-import { ActivityIndicator, Alert, Image, Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Alert, Image, Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { api, API_URL, CatalogEvent, MyTicket, usd } from "../../lib/api";
@@ -13,6 +13,7 @@ import { HotelCard } from "../../lib/hotels";
 import { useI18n } from "../../lib/i18n";
 import { monthShort } from "../../lib/locale";
 import { AppText } from "../../lib/kit";
+import { FadeIn, haptic, Skeleton, Tap } from "../../lib/motion";
 import { C, R, themed, useTheme } from "../../lib/theme";
 
 type IconName = ComponentProps<typeof Ionicons>["name"];
@@ -67,31 +68,34 @@ export default function Home() {
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
       <View style={[s.top, { paddingTop: insets.top + 10 }]}>
-        <Pressable onPress={() => router.push("/(tabs)/profil")} accessibilityRole="button" accessibilityLabel={t("Profil")}>
+        <Tap onPress={() => router.push("/(tabs)/profil")} accessibilityRole="button" accessibilityLabel={t("Profil")}>
           <Avatar name={me?.name} size={48} />
-        </Pressable>
+        </Tap>
         <View style={{ flex: 1 }}>
           <AppText variant="small" muted>{t("Bonjour,")}</AppText>
           <Text style={s.name} numberOfLines={1}>{first ?? "Aliko Event"}</Text>
         </View>
-        <Pressable onPress={() => setPicking(true)} style={s.city} accessibilityRole="button" accessibilityLabel={t("Choisir la ville")}>
+        <Tap onPress={() => setPicking(true)} style={s.city} accessibilityRole="button" accessibilityLabel={t("Choisir la ville")}>
           <Ionicons name="location-outline" size={16} color={C.text} />
           <Text style={s.cityT} numberOfLines={1}>{city || t("Toutes les villes")}</Text>
           <Ionicons name="caret-down" size={12} color={C.text} />
-        </Pressable>
-        <Pressable onPress={() => Alert.alert(t("Notifications"), t("Vous n'avez aucune notification pour le moment."))} hitSlop={10} accessibilityRole="button" accessibilityLabel={t("Notifications")} style={s.bell}>
+        </Tap>
+        <Tap onPress={() => Alert.alert(t("Notifications"), t("Vous n'avez aucune notification pour le moment."))} hitSlop={10} accessibilityRole="button" accessibilityLabel={t("Notifications")} style={s.bell}>
           <Ionicons name="notifications-outline" size={24} color={C.text} />
-        </Pressable>
+        </Tap>
       </View>
 
       <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 28, gap: 20 }} showsVerticalScrollIndicator={false}>
-        <Pressable onPress={() => router.push({ pathname: "/explorer", params: { section: "events" } })} style={s.search} accessibilityRole="search">
+        <FadeIn>
+        <Tap onPress={() => router.push({ pathname: "/explorer", params: { section: "events" } })} style={s.search} accessibilityRole="search">
           <Ionicons name="search" size={22} color={C.muted} />
           <Text style={s.searchT} numberOfLines={1}>{t("Rechercher un événement, un hôtel ou un trajet")}</Text>
-        </Pressable>
+        </Tap>
+        </FadeIn>
 
         {next && (
-          <Pressable onPress={() => router.navigate("/(tabs)/mes-pass")} style={s.next} accessibilityRole="button" accessibilityLabel={t("Mon prochain pass")}>
+          <FadeIn delay={60}>
+          <Tap onPress={() => router.navigate("/(tabs)/mes-pass")} style={s.next} accessibilityRole="button" accessibilityLabel={t("Mon prochain pass")}>
             <View style={s.nextIcon}><Ionicons name="qr-code-outline" size={24} color="#FFFFFF" /></View>
             <View style={{ flex: 1, gap: 2 }}>
               <Text style={s.nextTag}>{t("Mon prochain pass")}</Text>
@@ -99,21 +103,25 @@ export default function Home() {
               <Text style={s.nextS} numberOfLines={1}>{shortDate(next.startsAt)} • {next.city || next.venue}</Text>
             </View>
             <Ionicons name="chevron-forward" size={22} color={C.primary} />
-          </Pressable>
+          </Tap>
+          </FadeIn>
         )}
 
         <View style={s.grid}>
-          {tiles.map((x) => (
-            <Pressable key={x.title} onPress={x.go} style={s.tile} accessibilityRole="button" accessibilityLabel={`${x.title}, ${x.sub}`}>
+          {tiles.map((x, i) => (
+            <FadeIn key={x.title} delay={90 + i * 55} style={{ width: "48%", flexGrow: 1 }}>
+            <Tap onPress={x.go} style={s.tile} accessibilityRole="button" accessibilityLabel={`${x.title}, ${x.sub}`}>
               <View style={s.tileIcon}><Ionicons name={x.icon} size={26} color={C.primary} /></View>
               <View style={{ gap: 2 }}>
                 <Text style={s.tileT} numberOfLines={1}>{x.title}</Text>
                 <Text style={s.tileS} numberOfLines={2}>{x.sub}</Text>
               </View>
-            </Pressable>
+            </Tap>
+            </FadeIn>
           ))}
         </View>
 
+        <FadeIn delay={300}>
         <View style={s.offer}>
           <View style={s.offerGlow} />
           <View style={s.offerTag}>
@@ -122,24 +130,30 @@ export default function Home() {
           </View>
           <Text style={s.offerT}>{t("Vous allez à un événement ? Réservez bateau + hôtel")}</Text>
           <Text style={s.offerS}>{t("Trajet et hôtel au même endroit, avec un seul compte.")}</Text>
-          <Pressable onPress={() => router.push({ pathname: "/explorer", params: { section: "travel" } })} style={s.offerBtn} accessibilityRole="button">
+          <Tap onPress={() => router.push({ pathname: "/explorer", params: { section: "travel" } })} style={s.offerBtn} accessibilityRole="button">
             <Text style={s.offerBtnT}>{t("Explorer le pack")}</Text>
-          </Pressable>
+          </Tap>
         </View>
+        </FadeIn>
 
         <View style={{ gap: 12 }}>
           <View style={s.head}>
             <Text style={s.h2} numberOfLines={1}>{city ? `${t("À la une à")} ${city}` : t("À la une")}</Text>
-            <Pressable onPress={() => router.push({ pathname: "/explorer", params: { section: "events" } })} hitSlop={8}>
+            <Tap onPress={() => router.push({ pathname: "/explorer", params: { section: "events" } })} hitSlop={8}>
               <Text style={s.more}>{t("Voir tout")}</Text>
-            </Pressable>
+            </Tap>
           </View>
-          {!catalog && !error && <ActivityIndicator color={C.primary} style={{ marginTop: 12 }} />}
+          {!catalog && !error && (
+            <View style={{ flexDirection: "row", gap: 14 }} accessibilityLabel={t("Chargement")}>
+              <Skeleton width={290} height={230} radius={20} />
+              <Skeleton width={120} height={230} radius={20} />
+            </View>
+          )}
           {!!error && !catalog && (
-            <Pressable onPress={reload} style={{ padding: 16, alignItems: "center", gap: 6 }}>
+            <Tap onPress={reload} style={{ padding: 16, alignItems: "center", gap: 6 }}>
               <AppText color={C.bad}>{error}</AppText>
               <AppText color={C.primary}>{t("Réessayer")}</AppText>
-            </Pressable>
+            </Tap>
           )}
           {catalog && events.length === 0 && <AppText variant="small" muted>{t("Aucun événement pour cette ville pour le moment.")}</AppText>}
           {catalog && events.length > 0 && (
@@ -150,41 +164,41 @@ export default function Home() {
         </View>
 
         {catalog && catalog.eventKinds.length > 0 && (
-          <View style={{ gap: 12 }}>
+          <FadeIn style={{ gap: 12 }}>
             <Text style={s.h2}>{t("Que voulez-vous faire ?")}</Text>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingRight: 16 }} style={{ marginHorizontal: -16, paddingLeft: 16 }}>
               {catalog.eventKinds.map((k) => (
-                <Pressable key={k.id} onPress={() => router.push({ pathname: "/explorer", params: { section: "events", kind: k.id } })} style={s.kind} accessibilityRole="button" accessibilityLabel={k.label}>
+                <Tap key={k.id} onPress={() => router.push({ pathname: "/explorer", params: { section: "events", kind: k.id } })} style={s.kind} accessibilityRole="button" accessibilityLabel={k.label}>
                   <View style={s.kindIcon}><Ionicons name={KIND_ICON[k.id] ?? "ticket-outline"} size={24} color={C.primary} /></View>
                   <Text style={s.kindT} numberOfLines={1}>{k.label}</Text>
-                </Pressable>
+                </Tap>
               ))}
             </ScrollView>
-          </View>
+          </FadeIn>
         )}
 
         {catalog && catalog.categories.length > 0 && (
-          <View style={{ gap: 12 }}>
+          <FadeIn style={{ gap: 12 }}>
             <View style={s.head}>
               <Text style={s.h2} numberOfLines={1}>{t("Invitations numériques")}</Text>
-              <Pressable onPress={() => router.push("/modeles")} hitSlop={8}><Text style={s.more}>{t("Voir les modèles")}</Text></Pressable>
+              <Tap onPress={() => router.push("/modeles")} hitSlop={8}><Text style={s.more}>{t("Voir les modèles")}</Text></Tap>
             </View>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingRight: 16 }} style={{ marginHorizontal: -16, paddingLeft: 16 }}>
               {catalog.categories.map((c) => <CategoryCard key={c.id} cat={c} from={t("dès")} />)}
             </ScrollView>
-          </View>
+          </FadeIn>
         )}
 
         {hotels.length > 0 && (
-          <View style={{ gap: 12 }}>
+          <FadeIn style={{ gap: 12 }}>
             <View style={s.head}>
               <Text style={s.h2} numberOfLines={1}>{t("Hôtels à découvrir")}</Text>
-              <Pressable onPress={() => router.push({ pathname: "/explorer", params: { section: "hotels" } })} hitSlop={8}><Text style={s.more}>{t("Voir tout")}</Text></Pressable>
+              <Tap onPress={() => router.push({ pathname: "/explorer", params: { section: "hotels" } })} hitSlop={8}><Text style={s.more}>{t("Voir tout")}</Text></Tap>
             </View>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingRight: 16 }} style={{ marginHorizontal: -16, paddingLeft: 16 }}>
               {hotels.map((h) => <HotelMini key={h.id} h={h} night={t("nuit")} from={t("dès")} />)}
             </ScrollView>
-          </View>
+          </FadeIn>
         )}
       </ScrollView>
 
@@ -193,10 +207,10 @@ export default function Home() {
           <View style={s.sheet}>
             <Text style={s.sheetT}>{t("Choisir la ville")}</Text>
             {["", ...cities].map((c) => (
-              <Pressable key={c || "all"} onPress={() => { setCity(c); setPicking(false); }} style={s.sheetRow} accessibilityRole="button">
+              <Tap key={c || "all"} onPress={() => { haptic.select(); setCity(c); setPicking(false); }} style={s.sheetRow} accessibilityRole="button">
                 <Text style={[s.sheetRowT, c === city && { color: C.primary, fontFamily: F.bold }]}>{c || t("Toutes les villes")}</Text>
                 {c === city && <Ionicons name="checkmark" size={20} color={C.primary} />}
-              </Pressable>
+              </Tap>
             ))}
           </View>
         </Pressable>
@@ -208,7 +222,7 @@ export default function Home() {
 function EventCard({ event, cta, from }: { event: CatalogEvent; cta: string; from: string }) {
   const [failed, setFailed] = useState(false);
   return (
-    <Pressable onPress={() => openEvent(event)} style={s.card} accessibilityRole="button" accessibilityLabel={event.title}>
+    <Tap onPress={() => openEvent(event)} style={s.card} accessibilityRole="button" accessibilityLabel={event.title}>
       <View style={s.cover}>
         {!failed && <Image source={{ uri: event.cover ?? `${API_URL}/api/m/poster/${event.id}` }} style={StyleSheet.absoluteFill} resizeMode="cover" onError={() => setFailed(true)} />}
         {event.priceCents > 0 && <View style={s.price}><Text style={s.priceT}>{from} {usd(event.priceCents)}</Text></View>}
@@ -218,7 +232,7 @@ function EventCard({ event, cta, from }: { event: CatalogEvent; cta: string; fro
         <Text style={s.title} numberOfLines={1}>{event.title}</Text>
         <View style={s.cta}><Text style={s.ctaT}>{cta}</Text></View>
       </View>
-    </Pressable>
+    </Tap>
   );
 }
 
@@ -226,18 +240,18 @@ function CategoryCard({ cat, from }: { cat: { id: string; label: string; photo: 
   const [failed, setFailed] = useState(false);
   const uri = cat.photo.startsWith("http") ? cat.photo : `${API_URL}${cat.photo}`;
   return (
-    <Pressable onPress={() => router.push("/modeles")} style={s.cat} accessibilityRole="button" accessibilityLabel={cat.label}>
+    <Tap onPress={() => router.push("/modeles")} style={s.cat} accessibilityRole="button" accessibilityLabel={cat.label}>
       {!failed && !!cat.photo && <Image source={{ uri }} style={StyleSheet.absoluteFill} resizeMode="cover" onError={() => setFailed(true)} />}
       <View style={s.catShade} />
       <Text style={s.catT} numberOfLines={1}>{cat.label}</Text>
       <Text style={s.catS}>{from} {usd(cat.prices.essentiel)}</Text>
-    </Pressable>
+    </Tap>
   );
 }
 
 function HotelMini({ h, night, from }: { h: HotelCard; night: string; from: string }) {
   return (
-    <Pressable onPress={() => router.push({ pathname: "/hotel/[id]", params: { id: h.id } })} style={s.hotel} accessibilityRole="button" accessibilityLabel={h.name}>
+    <Tap onPress={() => router.push({ pathname: "/hotel/[id]", params: { id: h.id } })} style={s.hotel} accessibilityRole="button" accessibilityLabel={h.name}>
       <View style={s.hotelPhoto}>
         {h.photo ? <Image source={{ uri: h.photo }} style={StyleSheet.absoluteFill} resizeMode="cover" /> : <Ionicons name="bed-outline" size={34} color={C.primary} />}
         {h.stars > 0 && <View style={s.stars}><Ionicons name="star" size={12} color={C.primary} /><Text style={s.starsT}>{h.stars}</Text></View>}
@@ -247,7 +261,7 @@ function HotelMini({ h, night, from }: { h: HotelCard; night: string; from: stri
         <Text style={s.hotelCity} numberOfLines={1}>{h.city}</Text>
         {h.fromUsdCents != null && <Text style={s.hotelPrice}>{from} {usd(h.fromUsdCents)} / {night}</Text>}
       </View>
-    </Pressable>
+    </Tap>
   );
 }
 
@@ -260,7 +274,7 @@ const s = themed(() => StyleSheet.create({
   search: { flexDirection: "row", alignItems: "center", gap: 12, height: 52, paddingHorizontal: 16, borderRadius: R.card, backgroundColor: C.card, borderWidth: 1, borderColor: C.border },
   searchT: { flex: 1, color: C.muted, fontFamily: F.regular, fontSize: 14 },
   grid: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
-  tile: { width: "48%", flexGrow: 1, minHeight: 150, justifyContent: "space-between", padding: 16, borderRadius: 20, backgroundColor: C.card2 },
+  tile: { width: "100%", minHeight: 150, justifyContent: "space-between", padding: 16, borderRadius: 20, backgroundColor: C.card2 },
   tileIcon: { width: 48, height: 48, borderRadius: 14, backgroundColor: C.card, alignItems: "center", justifyContent: "center" },
   tileT: { color: C.text, fontFamily: H.bold, fontSize: 16 },
   tileS: { color: C.muted, fontFamily: F.regular, fontSize: 13, lineHeight: 18 },

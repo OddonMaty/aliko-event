@@ -4,6 +4,7 @@ import { ReactNode } from "react";
 import { Pressable, StyleSheet, Text, TextInput, TextInputProps, View, ViewStyle } from "react-native";
 
 import { F, H } from "./fonts";
+import { Tap } from "./motion";
 import { C, R, themed } from "./theme";
 
 type Variant = "title" | "heading" | "body" | "small" | "label";
@@ -23,16 +24,18 @@ export function Button({ label, onPress, variant = "primary", disabled, busy, st
   const off = disabled || busy;
   const fg = variant === "primary" ? C.onPrimary : C.primary;
   return (
-    <Pressable
+    <Tap
+      feel="commit"
+      scaleTo={0.97}
       onPress={onPress}
       disabled={off}
       accessibilityRole="button"
       accessibilityState={{ disabled: !!off, busy: !!busy }}
-      style={({ pressed }) => [s.btn, variant === "primary" && s.btnPrimary, variant === "secondary" && s.btnSecondary, (pressed || off) && { opacity: 0.6 }, style]}
+      style={[s.btn, variant === "primary" && s.btnPrimary, variant === "secondary" && s.btnSecondary, off && { opacity: 0.6 }, style]}
     >
       {icon}
       <Text style={{ color: fg, fontFamily: F.bold, fontSize: 15 }} numberOfLines={1}>{busy ? "…" : label}</Text>
-    </Pressable>
+    </Tap>
   );
 }
 
@@ -68,7 +71,7 @@ export function Chip({ label, selected, onPress }: { label: string; selected?: b
 
 export function Card({ children, style, onPress }: { children: ReactNode; style?: ViewStyle; onPress?: () => void }) {
   const body = <View style={[s.card, style]}>{children}</View>;
-  return onPress ? <Pressable onPress={onPress} accessibilityRole="button" style={({ pressed }) => pressed && { opacity: 0.85 }}>{body}</Pressable> : body;
+  return onPress ? <Tap onPress={onPress} accessibilityRole="button" scaleTo={0.98}>{body}</Tap> : body;
 }
 
 /** Badge : le texte porte toujours le sens (pas seulement la couleur). */

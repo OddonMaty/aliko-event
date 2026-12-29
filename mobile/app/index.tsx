@@ -3,14 +3,15 @@ import { useEffect, useState } from "react";
 import { ActivityIndicator, View } from "react-native";
 
 import { api, clearToken, getToken } from "../lib/api";
+import { isOnboarded } from "../lib/onboarding";
 import { C, useTheme } from "../lib/theme";
 
 export default function Index() {
   useTheme();
-  const [dest, setDest] = useState<"/login" | "/(tabs)" | null>(null);
+  const [dest, setDest] = useState<"/login" | "/bienvenue" | "/(tabs)" | null>(null);
   useEffect(() => {
     (async () => {
-      if (!(await getToken())) return setDest("/login");
+      if (!(await getToken())) return setDest((await isOnboarded()) ? "/login" : "/bienvenue");
       try {
         await api("/api/v1/me");
         setDest("/(tabs)");

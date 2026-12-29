@@ -1,7 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
-import { KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Animated, KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { api, API_URL, ApiError, setToken } from "../lib/api";
@@ -9,6 +9,7 @@ import { clearMeCache, getConfig } from "../lib/data";
 import { F, H } from "../lib/fonts";
 import { LANGS, useI18n } from "../lib/i18n";
 import { LogoFull } from "../lib/logo";
+import { D, FadeIn, haptic, Tap, useShake } from "../lib/motion";
 import { C, R, themed, useTheme } from "../lib/theme";
 
 type Auth = { token: string; user: { lang: string } };
@@ -28,10 +29,11 @@ export default function Login() {
   const [show, setShow] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const { style: shakeStyle, shake } = useShake();
 
   useEffect(() => { getConfig().then((c) => setEmailCode(!!c.features.emailCode)); }, []);
 
-  function switchMode(m: Mode) { setMode(m); setError(""); }
+  function switchMode(m: Mode) { if (m !== mode) haptic.select(); setMode(m); setError(""); }
 
   async function run(fn: () => Promise<void>) {
     setBusy(true);
@@ -40,6 +42,7 @@ export default function Login() {
     catch (e) {
       if (e instanceof ApiError && e.code === "email_not_verified") { goVerify(); return; }
       setError(e instanceof Error ? e.message : t("Erreur"));
+      shake();
     }
     finally { setBusy(false); }
   }
@@ -48,6 +51,7 @@ export default function Login() {
 
   async function done(r: Auth, keepLang = false) {
     await setToken(r.token);
+    haptic.success();
     clearMeCache();
     if (!keepLang) adoptAccountLang(r.user.lang);
     router.replace("/(tabs)");
@@ -92,11 +96,14 @@ export default function Login() {
   return (
     <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1, backgroundColor: C.bg }}>
       <ScrollView contentContainerStyle={[s.wrap, { paddingTop: insets.top + 28 }]} keyboardShouldPersistTaps="handled">
-        <View style={s.brandRow}>
-          <LogoFull height={84} />
-        </View>
-        <Text style={s.lead}>{t("Un seul compte pour vos invitations, événements, hôtels et trajets.")}</Text>
+        <FadeIn y={18} duration={D.long} style={{ gap: 10 }}>
+          <View style={s.brandRow}>
+            <LogoFull height={84} />
+          </View>
+          <Text style={s.lead}>{t("Un seul compte pour vos invitations, événements, hôtels et trajets.")}</Text>
+        </FadeIn>
 
+        <FadeIn delay={120}>
         <View style={s.seg}>
           {(["login", "register"] as Mode[]).map((m) => (
             <Pressable key={m} onPress={() => switchMode(m)} style={[s.segItem, mode === m && { backgroundColor: C.primary }]} accessibilityRole="tab" accessibilityState={{ selected: mode === m }}>
@@ -104,15 +111,17 @@ export default function Login() {
             </Pressable>
           ))}
         </View>
+        </FadeIn>
 
+        <FadeIn delay={220} style={{ gap: 10 }}>
         {mode === "register" && (
-          <>
+          <FadeIn y={8} duration={D.short} style={{ gap: 10 }}>
             <Text style={s.label}>{t("Nom complet")}</Text>
             <View style={s.field}>
               <Ionicons name="person-outline" size={20} color={C.muted} />
               <TextInput value={name} onChangeText={setName} autoCapitalize="words" textContentType="name" placeholder="Jean Mukamba" placeholderTextColor={C.muted} style={s.input} accessibilityLabel={t("Nom complet")} />
             </View>
-          </>
+          </FadeIn>
         )}
 
         <Text style={s.label}>{t("E-mail")}</Text>
@@ -122,13 +131,13 @@ export default function Login() {
         </View>
 
         {mode === "register" && (
-          <>
+          <FadeIn y={8} duration={D.short} style={{ gap: 10 }}>
             <Text style={s.label}>{t("Téléphone (facultatif)")}</Text>
             <View style={s.field}>
               <Ionicons name="call-outline" size={20} color={C.muted} />
               <TextInput value={phone} onChangeText={setPhone} keyboardType="phone-pad" autoComplete="tel" placeholder="+243…" placeholderTextColor={C.muted} style={s.input} accessibilityLabel={t("Téléphone (facultatif)")} />
             </View>
-          </>
+          </FadeIn>
         )}
 
         <View style={s.labelRow}>
@@ -141,9 +150,10 @@ export default function Login() {
         </View>
         {pwdInput}
 
-        {!!error && <Text style={s.error}>{error}</Text>}
+        {!!error && <Animated.View style={shakeStyle}><Text style={s.error}>{error}</Text></Animated.View>}
 
-        <Pressable
+        <Tap
+          feel="commit"
           onPress={mode === "login" ? submitLogin : submitRegister}
           disabled={busy || (mode === "login" ? !canLogin : !canRegister)}
           accessibilityRole="button"
@@ -151,7 +161,7 @@ export default function Login() {
         >
           <Text style={s.primaryT}>{busy ? "…" : mode === "login" ? t("Se connecter") : t("Créer mon compte")}</Text>
           {!busy && <Ionicons name="arrow-forward" size={18} color={C.onPrimary} />}
-        </Pressable>
+        </Tap>
 
         {mode === "login" && (
           <Pressable onPress={requestCode} disabled={busy || !email} accessibilityRole="button" style={[s.secondary, (busy || !email) && { opacity: 0.55 }]}>
@@ -159,6 +169,7 @@ export default function Login() {
           </Pressable>
         )}
         {mode === "login" && !email && <Text style={s.hint}>{t("Saisissez votre e-mail pour recevoir un code à 6 chiffres.")}</Text>}
+        </FadeIn>
       </ScrollView>
 
       <View style={[s.foot, { paddingBottom: Math.max(insets.bottom, 12) + 4 }]}>

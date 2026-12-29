@@ -1,14 +1,15 @@
 // Éléments communs de la Super-App, fidèles à la maquette : en-tête (avatar, marque, recherche) et barre d'onglets à pastille.
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
-import { ComponentProps, ReactNode } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { ComponentProps, ReactNode, useEffect, useRef } from "react";
+import { Animated, Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useMe } from "./data";
 import { F, H } from "./fonts";
 import { useI18n } from "./i18n";
 import { LogoCompact } from "./logo";
+import { haptic, isReduced } from "./motion";
 import { C, themed, useTheme } from "./theme";
 
 type IconName = ComponentProps<typeof Ionicons>["name"];
@@ -52,6 +53,25 @@ const TAB_ICONS: Record<string, [IconName, IconName]> = {
   profil: ["person", "person-outline"],
 };
 
+/** Icône d'onglet : petit rebond quand l'onglet devient actif (rien si les animations sont réduites). */
+function TabIcon({ name, focused }: { name: IconName; focused: boolean }) {
+  const sc = useRef(new Animated.Value(1)).current;
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) { first.current = false; return; }
+    if (!focused || isReduced()) { sc.setValue(1); return; }
+    sc.setValue(0.78);
+    const a = Animated.spring(sc, { toValue: 1, friction: 4, tension: 220, useNativeDriver: true });
+    a.start();
+    return () => a.stop();
+  }, [focused, sc]);
+  return (
+    <Animated.View style={{ transform: [{ scale: sc }] }}>
+      <Ionicons name={name} size={24} color={focused ? C.primary : C.muted} />
+    </Animated.View>
+  );
+}
+
 type TabBarProps = {
   state: { index: number; routes: { key: string; name: string }[] };
   descriptors: Record<string, { options: { title?: string; href?: unknown } }>;
@@ -75,9 +95,9 @@ export function TabBar({ state, descriptors, navigation }: TabBarProps) {
           if (!focused && !ev.defaultPrevented) navigation.navigate(route.name);
         };
         return (
-          <Pressable key={route.key} onPress={press} accessibilityRole="tab" accessibilityState={{ selected: focused }} accessibilityLabel={label} style={s.tab}>
+          <Pressable key={route.key} onPress={() => { if (!focused) haptic.select(); press(); }} accessibilityRole="tab" accessibilityState={{ selected: focused }} accessibilityLabel={label} style={s.tab}>
             <View style={s.pill}>
-              <Ionicons name={focused ? icons[0] : icons[1]} size={24} color={focused ? C.primary : C.muted} />
+              <TabIcon name={focused ? icons[0] : icons[1]} focused={focused} />
               <Text style={[s.label, { color: focused ? C.primary : C.muted, fontFamily: focused ? F.bold : F.medium }]} numberOfLines={1}>{label}</Text>
             </View>
           </Pressable>

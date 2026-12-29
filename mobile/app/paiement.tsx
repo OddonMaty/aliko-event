@@ -10,6 +10,7 @@ import { api } from "../lib/api";
 import { F, H } from "../lib/fonts";
 import { useI18n } from "../lib/i18n";
 import { Button } from "../lib/kit";
+import { SuccessMark } from "../lib/motion";
 import { backToInvitationList, goTab, openInvitationFresh } from "../lib/nav";
 import { C, R, themed, useTheme } from "../lib/theme";
 
@@ -84,7 +85,7 @@ export default function Paiement() {
       {phase === "check" && (<><ActivityIndicator color={C.primary} size="large" /><Text style={s.t}>{tr("Vérification du paiement…")}</Text><Text style={s.m}>{tr("Cela peut prendre quelques secondes.")}</Text></>)}
       {phase === "done" && (
         <>
-          <View style={s.okIcon}><Ionicons name="checkmark" size={40} color={C.onPrimary} /></View>
+          <SuccessMark size={72} />
           <Text style={s.t}>{tr("Paiement reçu")}</Text>
           <Text style={s.m}>{note || (transport ? tr("Vos billets de voyage avec QR code sont prêts dans Mes Pass.") : tickets ? tr("Vos billets avec QR code sont prêts dans Mes Pass.") : tr("Votre invitation est en ligne. Partagez-la à vos invités."))}</Text>
           <Button label={tickets ? tr("Voir mes billets") : tr("Ouvrir mon invitation")} onPress={finish} style={{ alignSelf: "stretch" }} />
@@ -115,7 +116,6 @@ const s = themed(() => StyleSheet.create({
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
   t: { color: C.text, fontFamily: H.bold, fontSize: 20, textAlign: "center" },
   m: { color: C.muted, fontFamily: F.regular, fontSize: 14, textAlign: "center" },
-  okIcon: { width: 72, height: 72, borderRadius: 36, backgroundColor: C.primary, alignItems: "center", justifyContent: "center" },
   checkLink: { alignItems: "center", padding: 14, backgroundColor: C.card, borderTopWidth: 1, borderTopColor: C.border, borderRadius: R.card },
   checkLinkT: { color: C.primary, fontFamily: F.bold, fontSize: 14 },
 }));

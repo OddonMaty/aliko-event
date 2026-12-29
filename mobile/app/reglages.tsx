@@ -2,12 +2,13 @@ import { Ionicons } from "@expo/vector-icons";
 import Constants from "expo-constants";
 import { router } from "expo-router";
 import { ComponentProps } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
 
 import { openWeb } from "../lib/data";
 import { LANGS, useI18n } from "../lib/i18n";
 import { C, Mode, themed, useTheme } from "../lib/theme";
 import { F, H } from "../lib/fonts";
+import { haptic, useHapticsSetting } from "../lib/motion";
 import { Card } from "../lib/ui";
 
 type IconName = ComponentProps<typeof Ionicons>["name"];
@@ -28,6 +29,7 @@ const LEGAL: { icon: IconName; label: string; path: string }[] = [
 export default function Reglages() {
   const { mode, setMode } = useTheme();
   const { lang, setLang, t } = useI18n();
+  const [vib, setVib] = useHapticsSetting();
   const version = Constants.expoConfig?.version ?? "1.0.0";
   return (
     <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 16, gap: 12 }}>
@@ -54,6 +56,18 @@ export default function Reglages() {
             <Ionicons name={mode === m.mode ? "radio-button-on" : "radio-button-off"} size={22} color={mode === m.mode ? C.gold : C.muted} />
           </Pressable>
         ))}
+      </Card>
+
+      <Text style={s.h2}>{t("Retour tactile")}</Text>
+      <Card style={{ padding: 0 }}>
+        <View style={s.row}>
+          <Ionicons name="pulse-outline" size={20} color={C.gold} />
+          <View style={{ flex: 1 }}>
+            <Text style={s.label}>{t("Vibrations")}</Text>
+            <Text style={s.hint}>{t("Un léger retour quand une action est validée")}</Text>
+          </View>
+          <Switch value={vib} onValueChange={(v) => { setVib(v); if (v) haptic.select(); }} trackColor={{ true: C.primary, false: C.border }} thumbColor="#FFFFFF" accessibilityLabel={t("Vibrations")} />
+        </View>
       </Card>
 
       <Text style={s.h2}>{t("Informations légales")}</Text>

@@ -1,7 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { Animated, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { api, setToken } from "../lib/api";
@@ -9,6 +9,7 @@ import { clearMeCache } from "../lib/data";
 import { F, H } from "../lib/fonts";
 import { useI18n } from "../lib/i18n";
 import { LogoCompact } from "../lib/logo";
+import { FadeIn, haptic, Tap, useShake } from "../lib/motion";
 import { C, R, themed, useTheme } from "../lib/theme";
 
 const WAIT = 45;
@@ -29,6 +30,7 @@ export default function Verification() {
   const [error, setError] = useState("");
   const [info, setInfo] = useState("");
   const input = useRef<TextInput>(null);
+  const { style: shakeStyle, shake } = useShake();
 
   useEffect(() => {
     if (left <= 0) return;
@@ -43,12 +45,14 @@ export default function Verification() {
     try {
       const r = await api<{ token: string; user: { lang: string } }>("/api/v1/auth/code/verify", { method: "POST", body: { email, code: value }, auth: false });
       await setToken(r.token);
+      haptic.success();
       clearMeCache();
       adoptAccountLang(r.user.lang);
       router.replace("/(tabs)");
     } catch (e) {
       setError(e instanceof Error ? e.message : t("Erreur"));
       setCode("");
+      shake();
     } finally { setBusy(false); }
   }
 
@@ -76,7 +80,7 @@ export default function Verification() {
         <View style={s.back} />
       </View>
 
-      <View style={s.body}>
+      <FadeIn style={s.body}>
         <View style={s.lock}><Ionicons name="lock-closed" size={30} color={C.primary} /></View>
         <Text style={s.h1}>{t("Vérifiez votre compte")}</Text>
         <Text style={s.lead}>
@@ -84,6 +88,7 @@ export default function Verification() {
           <Text style={s.edit} onPress={() => router.back()}>{t("Modifier")}</Text>
         </Text>
 
+        <Animated.View style={shakeStyle}>
         <Pressable onPress={() => input.current?.focus()} style={s.boxes} accessibilityLabel={t("Code à 6 chiffres")}>
           {[0, 1, 2, 3, 4, 5].map((i) => (
             <View key={i} style={[s.box, (code.length === i || (i === 5 && code.length === 6)) && { borderColor: C.primary, borderWidth: 2 }]}>
@@ -94,7 +99,7 @@ export default function Verification() {
             ref={input}
             autoFocus
             value={code}
-            onChangeText={(v) => { const d = v.replace(/\D/g, "").slice(0, 6); setCode(d); setError(""); if (d.length === 6) submit(d); }}
+            onChangeText={(v) => { const d = v.replace(/\D/g, "").slice(0, 6); if (d.length > code.length) haptic.select(); setCode(d); setError(""); if (d.length === 6) submit(d); }}
             keyboardType="number-pad"
             autoComplete="one-time-code"
             textContentType="oneTimeCode"
@@ -102,6 +107,7 @@ export default function Verification() {
             style={s.hidden}
           />
         </Pressable>
+        </Animated.View>
 
         {!!error && <Text style={s.error}>{error}</Text>}
         {!!info && !error && <Text style={s.info}>{info}</Text>}
@@ -111,10 +117,10 @@ export default function Verification() {
           <Text style={s.link}>{t("Renvoyer par e-mail")}</Text>
         </Pressable>
 
-        <Pressable onPress={() => submit()} disabled={code.length !== 6 || busy} accessibilityRole="button" style={[s.primary, (code.length !== 6 || busy) && { opacity: 0.55 }]}>
+        <Tap feel="commit" onPress={() => submit()} disabled={code.length !== 6 || busy} accessibilityRole="button" style={[s.primary, (code.length !== 6 || busy) && { opacity: 0.55 }]}>
           <Text style={s.primaryT}>{busy ? "…" : t("Valider et continuer")}</Text>
-        </Pressable>
-      </View>
+        </Tap>
+      </FadeIn>
 
       <View style={[s.foot, { paddingBottom: Math.max(insets.bottom, 12) + 4 }]}>
         <Ionicons name="shield-checkmark-outline" size={16} color={C.muted} />
