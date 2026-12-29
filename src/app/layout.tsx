@@ -37,8 +37,8 @@ export async function generateMetadata(): Promise<Metadata> {
       : en
       ? "One account for your invitations, event tickets, hotels and trips. Mobile app, Mobile Money payment, in French, English and Kiswahili."
       : "Un seul compte pour vos invitations, billets d'événements, hôtels et trajets. Application mobile, paiement par Mobile Money, en français, anglais et kiswahili.",
-    openGraph: { type: "website", siteName: "Aliko Event", locale: en ? "en_US" : lang === "sw" ? "sw_KE" : "fr_FR" },
-    icons: { icon: [{ url: "/icon.svg", type: "image/svg+xml" }, { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" }], apple: "/icons/apple-icon.png" },
+    openGraph: { type: "website", siteName: "Aliko Event", images: [{ url: "/brand/og.png", width: 1200, height: 648, alt: "Aliko Event" }], locale: en ? "en_US" : lang === "sw" ? "sw_KE" : "fr_FR" },
+    icons: { icon: [{ url: "/favicon.ico", sizes: "any" }, { url: "/icons/icon-32.png", sizes: "32x32", type: "image/png" }, { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" }], apple: "/icons/apple-icon.png" },
   };
 }
 

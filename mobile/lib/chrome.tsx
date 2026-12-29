@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useMe } from "./data";
 import { F, H } from "./fonts";
 import { useI18n } from "./i18n";
+import { LogoCompact } from "./logo";
 import { C, themed, useTheme } from "./theme";
 
 type IconName = ComponentProps<typeof Ionicons>["name"];
@@ -33,7 +34,7 @@ export function AppHeader({ right }: { right?: ReactNode }) {
       <Pressable onPress={() => router.push("/(tabs)/profil")} accessibilityRole="button" accessibilityLabel={t("Profil", "Profile")}>
         <Avatar name={me?.name} />
       </Pressable>
-      <Text style={s.brand} numberOfLines={1}>Aliko Event</Text>
+      <View style={s.brand}><LogoCompact height={30} /></View>
       {right ?? (
         <Pressable onPress={() => router.push({ pathname: "/(tabs)/explorer", params: { section: "events" } })} hitSlop={10} accessibilityRole="button" accessibilityLabel={t("Rechercher", "Search")} style={s.iconBtn}>
           <Ionicons name="search" size={24} color={C.text} />
@@ -88,7 +89,7 @@ export function TabBar({ state, descriptors, navigation }: TabBarProps) {
 
 const s = themed(() => StyleSheet.create({
   header: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingBottom: 10, backgroundColor: C.bg },
-  brand: { flex: 1, color: C.primary, fontFamily: H.extrabold, fontSize: 21 },
+  brand: { flex: 1, alignItems: "flex-start" },
   iconBtn: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
   bar: { flexDirection: "row", backgroundColor: C.card, borderTopWidth: 1, borderTopColor: C.border, paddingTop: 8, paddingHorizontal: 6 },
   tab: { flex: 1, alignItems: "center", justifyContent: "center" },

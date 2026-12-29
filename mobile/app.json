@@ -29,7 +29,7 @@
       "package": "com.saotech.alikoevent",
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-foreground.png",
-        "backgroundColor": "#0B6E4F"
+        "backgroundColor": "#111111"
       }
     },
     "ios": {

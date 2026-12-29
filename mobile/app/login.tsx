@@ -8,6 +8,7 @@ import { api, API_URL, ApiError, setToken } from "../lib/api";
 import { clearMeCache, getConfig } from "../lib/data";
 import { F, H } from "../lib/fonts";
 import { LANGS, useI18n } from "../lib/i18n";
+import { LogoFull } from "../lib/logo";
 import { C, R, themed, useTheme } from "../lib/theme";
 
 type Auth = { token: string; user: { lang: string } };
@@ -92,8 +93,7 @@ export default function Login() {
     <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1, backgroundColor: C.bg }}>
       <ScrollView contentContainerStyle={[s.wrap, { paddingTop: insets.top + 28 }]} keyboardShouldPersistTaps="handled">
         <View style={s.brandRow}>
-          <Ionicons name="ticket" size={28} color={C.primary} />
-          <Text style={s.brand}>Aliko Event</Text>
+          <LogoFull height={84} />
         </View>
         <Text style={s.lead}>{t("Un seul compte pour vos invitations, événements, hôtels et trajets.")}</Text>
 
@@ -183,7 +183,6 @@ export default function Login() {
 const s = themed(() => StyleSheet.create({
   wrap: { flexGrow: 1, paddingHorizontal: 20, paddingBottom: 24, gap: 10 },
   brandRow: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
-  brand: { color: C.primary, fontFamily: H.extrabold, fontSize: 26 },
   lead: { color: C.muted, fontFamily: F.regular, fontSize: 15, lineHeight: 22, textAlign: "center", marginBottom: 12, paddingHorizontal: 8 },
   seg: { flexDirection: "row", padding: 5, borderRadius: 16, backgroundColor: C.card2, marginBottom: 8 },
   segItem: { flex: 1, height: 46, borderRadius: 12, alignItems: "center", justifyContent: "center" },

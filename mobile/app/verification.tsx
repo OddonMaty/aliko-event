@@ -8,6 +8,7 @@ import { api, setToken } from "../lib/api";
 import { clearMeCache } from "../lib/data";
 import { F, H } from "../lib/fonts";
 import { useI18n } from "../lib/i18n";
+import { LogoCompact } from "../lib/logo";
 import { C, R, themed, useTheme } from "../lib/theme";
 
 const WAIT = 45;
@@ -71,7 +72,7 @@ export default function Verification() {
         <Pressable onPress={() => router.back()} hitSlop={10} style={s.back} accessibilityRole="button" accessibilityLabel={t("Retour")}>
           <Ionicons name="arrow-back" size={24} color={C.text} />
         </Pressable>
-        <Text style={s.brand}>Aliko Event</Text>
+        <View style={s.brand}><LogoCompact height={26} /></View>
         <View style={s.back} />
       </View>
 
@@ -126,7 +127,7 @@ export default function Verification() {
 const s = themed(() => StyleSheet.create({
   top: { flexDirection: "row", alignItems: "center", paddingHorizontal: 8, paddingBottom: 8, borderBottomWidth: 1, borderBottomColor: C.border, backgroundColor: C.card },
   back: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
-  brand: { flex: 1, textAlign: "center", color: C.primary, fontFamily: H.extrabold, fontSize: 19 },
+  brand: { flex: 1, alignItems: "center" },
   body: { flex: 1, alignItems: "center", paddingHorizontal: 20, paddingTop: 48, gap: 10 },
   lock: { width: 68, height: 68, borderRadius: 34, backgroundColor: C.card2, alignItems: "center", justifyContent: "center", marginBottom: 8 },
   h1: { color: C.text, fontFamily: H.extrabold, fontSize: 24 },

@@ -1,11 +1,12 @@
 import { Ionicons } from "@expo/vector-icons";
 import { ReactNode } from "react";
-import { Image, Pressable, StyleSheet, Text, View, ViewStyle } from "react-native";
+import { Pressable, StyleSheet, Text, View, ViewStyle } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { C, R, themed, useTheme } from "./theme";
 import { F, H } from "./fonts";
 import { useI18n } from "./i18n";
+import { LogoCompact } from "./logo";
 import { dateTbd, monthShort } from "./locale";
 
 /** « 2026-12-20 » → « 20 déc. 2026 » */
@@ -22,7 +23,7 @@ export function ScreenHeader({ title, subtitle, right, logo, onSettings }: { tit
   const insets = useSafeAreaInsets();
   return (
     <View style={[s.header, { paddingTop: insets.top + 12 }]}>
-      {logo && <Image source={require("../assets/icon.png")} style={s.logo} />}
+      {logo && <LogoCompact height={26} />}
       <View style={{ flex: 1 }}>
         <Text style={s.title} numberOfLines={1}>{title}</Text>
         {!!subtitle && <Text style={s.subtitle} numberOfLines={1}>{subtitle}</Text>}
@@ -69,7 +70,6 @@ export function Empty({ title, text }: { title: string; text?: string }) {
 }
 
 const s = themed(() => StyleSheet.create({
-  logo: { width: 38, height: 38, borderRadius: 19 },
   gear: { width: 38, height: 38, borderRadius: 19, backgroundColor: C.card, borderWidth: 1, borderColor: C.border, alignItems: "center", justifyContent: "center" },
   header: { flexDirection: "row", alignItems: "center", paddingHorizontal: 16, paddingBottom: 10, gap: 12 },
   title: { color: C.text, fontFamily: H.bold, fontSize: 22 },
