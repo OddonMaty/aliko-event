@@ -85,10 +85,12 @@ export function TabBar({ state, descriptors, navigation }: TabBarProps) {
   return (
     <View style={[s.bar, { paddingBottom: Math.max(insets.bottom, 8) }]}>
       {state.routes.map((route, i) => {
-        // Onglet caché (href: null) : pas d'icône ; il allume l'icône « Créer » quand il est ouvert.
-        if (descriptors[route.key]?.options.href === null) return null;
+        // Seuls les 5 onglets de la maquette ont une icône dans la barre. Tout autre écran rangé dans les onglets
+        // (ex. « mes-invitations ») reste caché : expo-router retire `href` des options, donc on ne peut pas s'y fier.
+        // Il allume l'icône « Créer » quand il est ouvert.
+        if (!(route.name in TAB_ICONS)) return null;
         const focused = state.index === i || (route.name === "creer" && state.routes[state.index]?.name === "mes-invitations");
-        const icons = TAB_ICONS[route.name] ?? TAB_ICONS.index;
+        const icons = TAB_ICONS[route.name];
         const label = descriptors[route.key]?.options.title ?? route.name;
         const press = () => {
           const ev = navigation.emit({ type: "tabPress", target: route.key, canPreventDefault: true });
