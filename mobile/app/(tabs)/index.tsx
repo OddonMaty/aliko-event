@@ -1,7 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { ComponentProps, useEffect, useState } from "react";
-import { Alert, Image, Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Alert, Image, Linking, Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { api, API_URL, CatalogEvent, MyTicket, usd } from "../../lib/api";
@@ -22,6 +22,22 @@ const KIND_ICON: Record<string, IconName> = {
   concert: "musical-notes-outline", soiree: "wine-outline", festival: "sparkles-outline", conference: "mic-outline",
   formation: "school-outline", humour: "happy-outline", sport: "football-outline", autre: "ticket-outline",
 };
+
+/** Lignes de transport actuelles (corridor Kalemie – Uvira – Bukavu – Goma). */
+const ROUTES: { from: string; to: string; mode: "boat" | "bus" }[] = [
+  { from: "Uvira", to: "Kalemie", mode: "boat" },
+  { from: "Uvira", to: "Bukavu", mode: "bus" },
+  { from: "Bukavu", to: "Goma", mode: "boat" },
+  { from: "Bukavu", to: "Goma", mode: "bus" },
+];
+
+/** Ce que l'app fait vraiment aujourd'hui (rien qui ne soit pas déjà là). */
+const WHY: { icon: IconName; title: string; sub: string }[] = [
+  { icon: "person-circle-outline", title: "Un seul compte", sub: "Invitations, billets, hôtels et trajets au même endroit." },
+  { icon: "shield-checkmark-outline", title: "Hôtels sélectionnés", sub: "Chaque hôtel est ajouté par l'équipe Aliko Event." },
+  { icon: "qr-code-outline", title: "Un QR code par billet", sub: "Contrôlé à l'entrée de l'événement ou à l'embarquement." },
+  { icon: "language-outline", title: "Trois langues", sub: "Français, English et Kiswahili." },
+];
 
 const shortDate = (iso: string) => {
   const [, m, d] = iso.slice(0, 10).split("-").map(Number);
@@ -57,6 +73,7 @@ export default function Home() {
   const pending = (invitations ?? []).filter((i) => i.status === "awaiting_payment" || i.status === "draft").length;
   const cities = Array.from(new Set((catalog?.events ?? []).map((e) => e.place).filter(Boolean)));
   const events = (catalog?.events ?? []).filter((e) => !city || e.place === city);
+  const offerPhoto = hotels.find((h) => !!h.photo)?.photo ?? null;
 
   const tiles: { icon: IconName; title: string; sub: string; go: () => void }[] = [
     { icon: "mail-outline", title: t("Invitations"), sub: pending ? `${pending} ${t("en attente")}` : t("Créer et partager"), go: () => router.navigate("/mes-invitations") },
@@ -87,7 +104,7 @@ export default function Home() {
 
       <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 28, gap: 20 }} showsVerticalScrollIndicator={false}>
         <FadeIn>
-        <Tap onPress={() => router.push({ pathname: "/explorer", params: { section: "events" } })} style={s.search} accessibilityRole="search">
+        <Tap onPress={() => router.push("/recherche")} style={s.search} accessibilityRole="search">
           <Ionicons name="search" size={22} color={C.muted} />
           <Text style={s.searchT} numberOfLines={1}>{t("Rechercher un événement, un hôtel ou un trajet")}</Text>
         </Tap>
@@ -123,6 +140,8 @@ export default function Home() {
 
         <FadeIn delay={300}>
         <View style={s.offer}>
+          {!!offerPhoto && <Image source={{ uri: offerPhoto }} style={StyleSheet.absoluteFill} resizeMode="cover" />}
+          {!!offerPhoto && <View style={s.offerVeil} />}
           <View style={s.offerGlow} />
           <View style={s.offerTag}>
             <Ionicons name="pricetag-outline" size={14} color="#B6E8D2" />
@@ -189,6 +208,26 @@ export default function Home() {
           </FadeIn>
         )}
 
+        <FadeIn style={{ gap: 12 }}>
+          <View style={s.head}>
+            <Text style={s.h2} numberOfLines={1}>{t("Trajets populaires")}</Text>
+            <Tap onPress={() => router.push({ pathname: "/explorer", params: { section: "travel" } })} hitSlop={8}><Text style={s.more}>{t("Voir tout")}</Text></Tap>
+          </View>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingRight: 16 }} style={{ marginHorizontal: -16, paddingLeft: 16 }}>
+            {ROUTES.map((r) => (
+              <Tap key={`${r.from}-${r.to}`} onPress={() => router.push({ pathname: "/explorer", params: { section: "travel", from: r.from, city: r.to, mode: r.mode } })} style={s.route} accessibilityRole="button" accessibilityLabel={`${r.from} - ${r.to}, ${r.mode === "boat" ? t("Bateau") : t("Bus")}`}>
+                <View style={s.routeIcon}><Ionicons name={r.mode === "boat" ? "boat-outline" : "bus-outline"} size={24} color={C.primary} /></View>
+                <View style={{ gap: 2 }}>
+                  <Text style={s.routeT} numberOfLines={1}>{r.from}</Text>
+                  <Ionicons name="swap-vertical" size={16} color={C.muted} />
+                  <Text style={s.routeT} numberOfLines={1}>{r.to}</Text>
+                </View>
+                <Text style={s.routeS}>{r.mode === "boat" ? t("Bateau") : t("Bus")} • {t("Voir les départs")}</Text>
+              </Tap>
+            ))}
+          </ScrollView>
+        </FadeIn>
+
         {hotels.length > 0 && (
           <FadeIn style={{ gap: 12 }}>
             <View style={s.head}>
@@ -200,6 +239,22 @@ export default function Home() {
             </ScrollView>
           </FadeIn>
         )}
+
+        <FadeIn style={{ gap: 12 }}>
+          <View style={s.head}>
+            <Text style={s.h2} numberOfLines={1}>{t("Pourquoi Aliko Event ?")}</Text>
+            <Tap onPress={() => Linking.openURL(`${API_URL}/fonctionnalites`).catch(() => undefined)} hitSlop={8}><Text style={s.more}>{t("En savoir plus")}</Text></Tap>
+          </View>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingRight: 16 }} style={{ marginHorizontal: -16, paddingLeft: 16 }}>
+            {WHY.map((w) => (
+              <View key={w.title} style={s.why}>
+                <View style={s.whyIcon}><Ionicons name={w.icon} size={22} color={C.primary} /></View>
+                <Text style={s.whyT}>{t(w.title)}</Text>
+                <Text style={s.whyS}>{t(w.sub)}</Text>
+              </View>
+            ))}
+          </ScrollView>
+        </FadeIn>
       </ScrollView>
 
       <Modal visible={picking} transparent animationType="fade" onRequestClose={() => setPicking(false)}>
@@ -279,6 +334,7 @@ const s = themed(() => StyleSheet.create({
   tileT: { color: C.text, fontFamily: H.bold, fontSize: 16 },
   tileS: { color: C.muted, fontFamily: F.regular, fontSize: 13, lineHeight: 18 },
   offer: { overflow: "hidden", borderRadius: 24, padding: 20, gap: 10, backgroundColor: C.primary },
+  offerVeil: { ...StyleSheet.absoluteFillObject, backgroundColor: C.primary, opacity: 0.78 },
   offerGlow: { position: "absolute", right: -60, bottom: -70, width: 220, height: 220, borderRadius: 110, backgroundColor: "rgba(255,255,255,0.08)" },
   offerTag: { alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 12, paddingVertical: 5, borderRadius: 99, borderWidth: 1, borderColor: "rgba(182,232,210,0.6)", backgroundColor: "rgba(182,232,210,0.18)" },
   offerTagT: { color: "#B6E8D2", fontFamily: F.semibold, fontSize: 13 },
@@ -304,6 +360,14 @@ const s = themed(() => StyleSheet.create({
   starsT: { color: C.text, fontFamily: F.bold, fontSize: 12 },
   hotelCity: { color: C.muted, fontFamily: F.regular, fontSize: 13 },
   hotelPrice: { color: C.primary, fontFamily: H.bold, fontSize: 14, marginTop: 4 },
+  route: { width: 190, gap: 12, padding: 16, borderRadius: 20, backgroundColor: C.card2 },
+  routeIcon: { width: 48, height: 48, borderRadius: 14, backgroundColor: C.card, alignItems: "center", justifyContent: "center" },
+  routeT: { color: C.text, fontFamily: H.bold, fontSize: 17 },
+  routeS: { color: C.primary, fontFamily: F.semibold, fontSize: 12 },
+  why: { width: 220, gap: 8, padding: 16, borderRadius: 20, backgroundColor: C.card, borderWidth: 1, borderColor: C.border },
+  whyIcon: { width: 44, height: 44, borderRadius: 12, backgroundColor: C.card2, alignItems: "center", justifyContent: "center" },
+  whyT: { color: C.text, fontFamily: H.bold, fontSize: 15 },
+  whyS: { color: C.muted, fontFamily: F.regular, fontSize: 13, lineHeight: 18 },
   head: { flexDirection: "row", alignItems: "center", gap: 8 },
   h2: { flex: 1, color: C.text, fontFamily: H.bold, fontSize: 18 },
   more: { color: C.primary, fontFamily: F.semibold, fontSize: 14 },

@@ -22,6 +22,7 @@ function Shell() {
         <Stack.Screen name="login" options={{ headerShown: false, animation: "fade" }} />
         <Stack.Screen name="(tabs)" options={{ headerShown: false, animation: "fade" }} />
         <Stack.Screen name="verification" options={{ headerShown: false }} />
+        <Stack.Screen name="recherche" options={{ headerShown: false, animation: "slide_from_bottom" }} />
         <Stack.Screen name="modeles" />
         <Stack.Screen name="editeur/[id]" options={{ headerShown: false }} />
         <Stack.Screen name="paiement" options={{ title: t("Paiement"), animation: "slide_from_bottom" }} />

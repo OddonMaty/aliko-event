@@ -2,15 +2,16 @@
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { api } from "../api";
 import { PickRow } from "../editor/pickers";
 import { fromIso, toIso } from "../editor/types";
 import { F, H } from "../fonts";
-import { FILTER_AMENITIES, addDays, amenityIcon, type HotelCard } from "../hotels";
+import { FILTER_AMENITIES, addDays, amenityIcon, nightsBetween, type HotelCard } from "../hotels";
 import { useI18n } from "../i18n";
 import { Chip } from "../kit";
+import { Skeleton } from "../motion";
 import { C, themed, useTheme } from "../theme";
 import { price } from "../transport";
 
@@ -46,6 +47,7 @@ export function HotelsPanel({ city: cityParam, checkIn: inParam, checkOut: outPa
 
   const pickIn = (v: string) => { setCheckIn(v); if (v >= checkOut) setCheckOut(addDays(v, 1)); };
   const pickOut = (v: string) => setCheckOut(v > checkIn ? v : addDays(checkIn, 1));
+  const nights = nightsBetween(checkIn, checkOut);
   const toggle = (a: string) => setWanted((w) => (w.includes(a) ? w.filter((x) => x !== a) : [...w, a]));
 
   return (
@@ -74,7 +76,12 @@ export function HotelsPanel({ city: cityParam, checkIn: inParam, checkOut: outPa
       </ScrollView>
 
       {!!error && <Text style={{ color: C.bad, fontFamily: F.medium, fontSize: 14 }}>{error}</Text>}
-      {!hotels && !error && <ActivityIndicator color={C.primary} />}
+      {!hotels && !error && (
+        <View style={{ gap: 14 }} accessibilityLabel={t("Chargement")}>
+          <Skeleton width="100%" height={290} radius={24} />
+          <Skeleton width="100%" height={290} radius={24} />
+        </View>
+      )}
       {hotels && (
         <>
           <View style={s.resHead}>
@@ -118,6 +125,9 @@ export function HotelsPanel({ city: cityParam, checkIn: inParam, checkOut: outPa
                     {h.fromUsdCents != null ? (
                       <Text style={s.price}>{price(h.fromUsdCents)}<Text style={s.per}> / {t("nuit")}</Text></Text>
                     ) : <Text style={s.per}>{t("Prix sur demande")}</Text>}
+                    {h.fromUsdCents != null && nights > 0 && (
+                      <Text style={s.total}>{t("Total estimé")} {price(h.fromUsdCents * nights)} • {nights} {nights > 1 ? t("nuits") : t("nuit")}</Text>
+                    )}
                     <Text style={s.per}>{t("Sans paiement en ligne")}</Text>
                   </View>
                   <View style={s.cta}><Text style={s.ctaT}>{t("Voir")}</Text></View>
@@ -159,6 +169,7 @@ const s = themed(() => StyleSheet.create({
   where: { color: C.muted, fontFamily: F.regular, fontSize: 13, marginTop: 2 },
   stars: { color: C.text, fontFamily: F.bold, fontSize: 14 },
   am: { color: C.muted, fontFamily: F.regular, fontSize: 12 },
+  total: { color: C.text, fontFamily: F.semibold, fontSize: 13, marginTop: 2 },
   foot: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginTop: 4 },
   price: { color: C.primary, fontFamily: H.extrabold, fontSize: 20 },
   per: { color: C.muted, fontFamily: F.regular, fontSize: 12 },

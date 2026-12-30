@@ -16,7 +16,7 @@ type Section = "events" | "hotels" | "travel";
 export default function Explorer() {
   useTheme();
   const { t } = useI18n();
-  const params = useLocalSearchParams<{ section?: string; city?: string; date?: string; out?: string }>();
+  const params = useLocalSearchParams<{ section?: string; city?: string; from?: string; mode?: string; date?: string; out?: string }>();
   const [section, setSection] = useState<Section>("events");
   useEffect(() => {
     if (params.section === "events" || params.section === "hotels" || params.section === "travel") setSection(params.section);
@@ -37,7 +37,7 @@ export default function Explorer() {
       </View>
       {section === "events" && <EventsPanel />}
       {section === "hotels" && <HotelsPanel key={`h-${params.city ?? ""}-${params.date ?? ""}`} city={params.city} checkIn={params.date} checkOut={params.out} />}
-      {section === "travel" && <TravelPanel key={`t-${params.city ?? ""}-${params.date ?? ""}`} to={params.city} date={params.date} />}
+      {section === "travel" && <TravelPanel key={`t-${params.from ?? ""}-${params.city ?? ""}-${params.mode ?? ""}-${params.date ?? ""}`} to={params.city} from={params.from} mode={params.mode} date={params.date} />}
     </View>
   );
 }

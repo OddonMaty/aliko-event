@@ -95,7 +95,12 @@ export default function Evenement() {
   const ev = d.event;
   const place = [ev.venue, ev.city].filter(Boolean).join(", ");
   const canBuy = !ev.ended && (d.payment !== "none" || totalCents === 0);
-  const money = currency === "USD" ? `$${(totalCents / 100).toFixed(2)}` : fc(cdf(totalCents, d.rate));
+  const fmt = (cents: number) => (currency === "USD" ? `$${(cents / 100).toFixed(2)}` : fc(cdf(cents, d.rate)));
+  const money = fmt(totalCents);
+  // Avant tout choix, la barre du bas annonce le plus petit prix disponible plutôt qu'un total de 0.
+  const open = d.types.filter((x) => x.left > 0);
+  const minCents = open.length > 0 ? Math.min(...open.map((x) => x.priceUsdCents)) : null;
+  const showFrom = count === 0 && minCents !== null && minCents > 0;
 
   function step(typeId: string, delta: number, left: number) {
     setQty((q) => {
@@ -246,6 +251,26 @@ export default function Evenement() {
             {d.types.length === 0 && <Text style={s.note}>{tr("Aucun billet en vente pour le moment.", "No tickets on sale yet.")}</Text>}
           </View>
 
+          {!ev.ended && d.types.length > 0 && (
+            <View style={{ gap: 10 }}>
+              <Text style={s.h2}>{tr("Votre billet", "Your ticket")}</Text>
+              <View style={s.infoBox}>
+                {([
+                  ["phone-portrait-outline", tr("Dans Mes Pass dès l'achat", "In My Passes right after purchase"), tr("Retrouvez votre billet dans l'onglet Mes Pass.", "Find your ticket in the My Passes tab.")],
+                  ["qr-code-outline", tr("Le QR code donne accès", "The QR code grants entry"), tr("Présentez-le à l'entrée de l'événement.", "Show it at the event entrance.")],
+                ] as const).map(([icon, title, sub], i) => (
+                  <View key={title} style={[s.yt, i > 0 && s.infoSep]}>
+                    <View style={s.ytIcon}><Ionicons name={icon} size={20} color={C.primary} /></View>
+                    <View style={{ flex: 1, gap: 2 }}>
+                      <Text style={s.infoV}>{title}</Text>
+                      <Text style={s.note}>{sub}</Text>
+                    </View>
+                  </View>
+                ))}
+              </View>
+            </View>
+          )}
+
           {ev.nominative && count > 0 && (
             <View style={{ gap: 10 }}>
               <Text style={s.h2}>{tr("Noms des titulaires", "Ticket holders")}</Text>
@@ -266,8 +291,8 @@ export default function Evenement() {
 
       <View style={[s.bar, { paddingBottom: insets.bottom + 12 }]}>
         <View style={s.totalRow}>
-          <Text style={s.totalL}>{tr("Total à payer", "Total to pay")}</Text>
-          <Text style={s.totalV}>{money}</Text>
+          <Text style={s.totalL}>{showFrom ? tr("À partir de", "From") : tr("Total à payer", "Total to pay")}</Text>
+          <Text style={s.totalV}>{showFrom ? fmt(minCents!) : money}</Text>
         </View>
         <View style={s.payRow}>
           <Text style={s.payL}>{tr("Paiement :", "Payment:")}</Text>
@@ -320,6 +345,8 @@ const s = themed(() => StyleSheet.create({
   note: { color: C.muted, fontFamily: F.regular, fontSize: 13 },
   infoBox: { backgroundColor: C.card, borderRadius: R.card, borderWidth: 1, borderColor: C.border, paddingHorizontal: 14 },
   infoRow: { paddingVertical: 11, gap: 2 },
+  yt: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 12 },
+  ytIcon: { width: 40, height: 40, borderRadius: 20, backgroundColor: C.card2, alignItems: "center", justifyContent: "center" },
   infoSep: { borderTopWidth: 1, borderTopColor: C.border },
   infoL: { color: C.muted, fontFamily: F.medium, fontSize: 12 },
   infoV: { color: C.text, fontFamily: F.semibold, fontSize: 14, lineHeight: 20 },
