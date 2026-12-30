@@ -1,3 +1,4 @@
+import { Ionicons } from "@expo/vector-icons";
 import { useState } from "react";
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 
@@ -27,7 +28,12 @@ export default function MesPass() {
     <View style={{ flex: 1, backgroundColor: C.bg }}>
       <AppHeader />
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 32, gap: 16 }} refreshControl={<RefreshControl refreshing={refreshing} tintColor={C.primary} onRefresh={async () => { setRefreshing(true); await Promise.all([reload(), trips.reload(), hotels.reload()]); setRefreshing(false); }} />}>
-        <Text style={s.h1}>{t("Mes Pass & Billets")}</Text>
+        <View style={s.titleRow}>
+          <Text style={[s.h1, { flexShrink: 1 }]}>{t("Mes Pass & Billets")}</Text>
+          {(items?.length ?? 0) + trips.items.length + hotels.items.length > 0 && (
+            <View style={s.pill}><Ionicons name="cloud-done-outline" size={14} color={C.primary} /><Text style={s.pillT} numberOfLines={1}>{t("Disponible hors-ligne")}</Text></View>
+          )}
+        </View>
         <View style={s.seg}>
           <Pressable onPress={() => setPast(false)} style={[s.segItem, !past && { backgroundColor: C.primary }]} accessibilityRole="tab" accessibilityState={{ selected: !past }}>
             <Text style={[s.segT, !past && { color: C.onPrimary, fontFamily: F.bold }]}>{t("À venir")} ({upcoming})</Text>
@@ -36,6 +42,13 @@ export default function MesPass() {
             <Text style={[s.segT, past && { color: C.onPrimary, fontFamily: F.bold }]}>{t("Passés")} ({done})</Text>
           </Pressable>
         </View>
+
+        {!!error && items !== null && (
+          <View style={s.offline} accessibilityRole="alert">
+            <Ionicons name="cloud-offline-outline" size={20} color={C.bad} />
+            <Text style={s.offlineT}>{t("Hors connexion : affichage des billets enregistrés sur ce téléphone.")}</Text>
+          </View>
+        )}
 
         <TicketsPanel items={items} error={error} reload={() => { reload(); trips.reload(); hotels.reload(); }} past={past} extra={<><TripTickets items={trips.items} past={past} refundHours={trips.refundHours} onChanged={() => { trips.reload(); reload(); }} /><HotelBookings items={hotels.items} past={past} onChanged={hotels.reload} /></>} extraCount={tripsNow} />
 
@@ -49,6 +62,11 @@ const s = themed(() => StyleSheet.create({
   seg: { flexDirection: "row", padding: 5, borderRadius: 16, backgroundColor: C.card2 },
   segItem: { flex: 1, height: 46, borderRadius: 12, alignItems: "center", justifyContent: "center" },
   segT: { color: C.muted, fontFamily: F.medium, fontSize: 15 },
+  titleRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10 },
+  pill: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 99, backgroundColor: C.card2 },
+  pillT: { color: C.primary, fontFamily: F.semibold, fontSize: 12 },
+  offline: { flexDirection: "row", alignItems: "center", gap: 10, padding: 12, borderRadius: 14, backgroundColor: "#FDECEA" },
+  offlineT: { flex: 1, color: C.bad, fontFamily: F.medium, fontSize: 13, lineHeight: 18 },
   row: { flexDirection: "row", alignItems: "center", gap: 14, padding: 14, borderRadius: 20, backgroundColor: C.card, shadowColor: "#111827", shadowOpacity: 0.06, shadowRadius: 10, shadowOffset: { width: 0, height: 3 }, elevation: 2 },
   rowIcon: { width: 52, height: 52, borderRadius: 14, backgroundColor: C.card2, alignItems: "center", justifyContent: "center" },
   rowT: { color: C.text, fontFamily: F.semibold, fontSize: 15 },

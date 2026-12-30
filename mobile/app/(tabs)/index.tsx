@@ -12,6 +12,7 @@ import { F, H } from "../../lib/fonts";
 import { HotelCard } from "../../lib/hotels";
 import { useI18n } from "../../lib/i18n";
 import { monthShort } from "../../lib/locale";
+import { HeartButton } from "../../lib/favorites";
 import { AppText } from "../../lib/kit";
 import { FadeIn, haptic, Skeleton, Tap } from "../../lib/motion";
 import { C, R, themed, useTheme } from "../../lib/theme";
@@ -32,6 +33,13 @@ const ROUTES: { from: string; to: string; mode: "boat" | "bus" }[] = [
 ];
 
 /** Ce que l'app fait vraiment aujourd'hui (rien qui ne soit pas déjà là). */
+// « Comment ça marche » : trois étapes, uniquement ce qui est vrai aujourd'hui.
+const STEPS: { icon: IconName; title: string; sub: string }[] = [
+  { icon: "search-outline", title: "Choisissez", sub: "Un événement, un hôtel ou un trajet en bateau ou en bus." },
+  { icon: "card-outline", title: "Réservez", sub: "Billets et trajets se paient en ligne ; l'hôtel confirme votre demande." },
+  { icon: "qr-code-outline", title: "Présentez votre QR code", sub: "Votre billet est dans Mes Pass, même sans réseau." },
+];
+
 const WHY: { icon: IconName; title: string; sub: string }[] = [
   { icon: "person-circle-outline", title: "Un seul compte", sub: "Invitations, billets, hôtels et trajets au même endroit." },
   { icon: "shield-checkmark-outline", title: "Hôtels sélectionnés", sub: "Chaque hôtel est ajouté par l'équipe Aliko Event." },
@@ -241,6 +249,22 @@ export default function Home() {
         )}
 
         <FadeIn style={{ gap: 12 }}>
+          <Text style={s.h2} numberOfLines={1}>{t("Comment ça marche")}</Text>
+          <View style={s.steps}>
+            {STEPS.map((st, i) => (
+              <View key={st.title} style={s.step}>
+                <View style={s.stepIcon}><Ionicons name={st.icon} size={22} color={C.onPrimary} /></View>
+                {i < STEPS.length - 1 && <View style={s.stepLine} />}
+                <View style={{ flex: 1, gap: 2, paddingBottom: i < STEPS.length - 1 ? 18 : 0 }}>
+                  <Text style={s.whyT}>{t(st.title)}</Text>
+                  <Text style={s.whyS}>{t(st.sub)}</Text>
+                </View>
+              </View>
+            ))}
+          </View>
+        </FadeIn>
+
+        <FadeIn style={{ gap: 12 }}>
           <View style={s.head}>
             <Text style={s.h2} numberOfLines={1}>{t("Pourquoi Aliko Event ?")}</Text>
             <Tap onPress={() => Linking.openURL(`${API_URL}/fonctionnalites`).catch(() => undefined)} hitSlop={8}><Text style={s.more}>{t("En savoir plus")}</Text></Tap>
@@ -280,6 +304,7 @@ function EventCard({ event, cta, from }: { event: CatalogEvent; cta: string; fro
     <Tap onPress={() => openEvent(event)} style={s.card} accessibilityRole="button" accessibilityLabel={event.title}>
       <View style={s.cover}>
         {!failed && <Image source={{ uri: event.cover ?? `${API_URL}/api/m/poster/${event.id}` }} style={StyleSheet.absoluteFill} resizeMode="cover" onError={() => setFailed(true)} />}
+        <HeartButton item={{ kind: "event", id: event.id, data: event }} size={34} style={s.heartL} />
         {event.priceCents > 0 && <View style={s.price}><Text style={s.priceT}>{from} {usd(event.priceCents)}</Text></View>}
       </View>
       <View style={{ padding: 14, gap: 4 }}>
@@ -309,6 +334,7 @@ function HotelMini({ h, night, from }: { h: HotelCard; night: string; from: stri
     <Tap onPress={() => router.push({ pathname: "/hotel/[id]", params: { id: h.id } })} style={s.hotel} accessibilityRole="button" accessibilityLabel={h.name}>
       <View style={s.hotelPhoto}>
         {h.photo ? <Image source={{ uri: h.photo }} style={StyleSheet.absoluteFill} resizeMode="cover" /> : <Ionicons name="bed-outline" size={34} color={C.primary} />}
+        <HeartButton item={{ kind: "hotel", id: h.id, data: h }} size={32} style={s.heartL} />
         {h.stars > 0 && <View style={s.stars}><Ionicons name="star" size={12} color={C.primary} /><Text style={s.starsT}>{h.stars}</Text></View>}
       </View>
       <View style={{ padding: 12, gap: 2 }}>
@@ -356,6 +382,7 @@ const s = themed(() => StyleSheet.create({
   catS: { color: "#E6F2EE", fontFamily: F.medium, fontSize: 12, marginTop: 2 },
   hotel: { width: 230, borderRadius: 20, backgroundColor: C.card, overflow: "hidden", shadowColor: "#111827", shadowOpacity: 0.07, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 3 },
   hotelPhoto: { height: 130, backgroundColor: C.card2, alignItems: "center", justifyContent: "center" },
+  heartL: { position: "absolute", top: 10, left: 10 },
   stars: { position: "absolute", top: 10, right: 10, flexDirection: "row", alignItems: "center", gap: 3, paddingHorizontal: 9, paddingVertical: 4, borderRadius: 99, backgroundColor: "#FFFFFF" },
   starsT: { color: C.text, fontFamily: F.bold, fontSize: 12 },
   hotelCity: { color: C.muted, fontFamily: F.regular, fontSize: 13 },
@@ -364,6 +391,10 @@ const s = themed(() => StyleSheet.create({
   routeIcon: { width: 48, height: 48, borderRadius: 14, backgroundColor: C.card, alignItems: "center", justifyContent: "center" },
   routeT: { color: C.text, fontFamily: H.bold, fontSize: 17 },
   routeS: { color: C.primary, fontFamily: F.semibold, fontSize: 12 },
+  steps: { padding: 16, borderRadius: 20, backgroundColor: C.card, borderWidth: 1, borderColor: C.border },
+  step: { flexDirection: "row", gap: 14 },
+  stepIcon: { width: 44, height: 44, borderRadius: 22, backgroundColor: C.primary, alignItems: "center", justifyContent: "center" },
+  stepLine: { position: "absolute", left: 21, top: 48, bottom: 4, width: 2, borderRadius: 1, backgroundColor: C.border },
   why: { width: 220, gap: 8, padding: 16, borderRadius: 20, backgroundColor: C.card, borderWidth: 1, borderColor: C.border },
   whyIcon: { width: 44, height: 44, borderRadius: 12, backgroundColor: C.card2, alignItems: "center", justifyContent: "center" },
   whyT: { color: C.text, fontFamily: H.bold, fontSize: 15 },

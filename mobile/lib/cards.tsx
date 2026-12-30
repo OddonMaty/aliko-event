@@ -4,6 +4,7 @@ import { Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-nati
 import { API_URL, CatalogEvent, CatalogTemplate, usd } from "./api";
 import { C, R, themed, useTheme } from "./theme";
 import { F, H } from "./fonts";
+import { HeartButton } from "./favorites";
 import { useI18n } from "./i18n";
 import { fmtDate } from "./ui";
 
@@ -39,6 +40,7 @@ export function PosterCard({ event, onPress, width = CARD_W }: { event: CatalogE
   return (
     <Pressable onPress={onPress} style={({ pressed }) => [{ width }, pressed && { opacity: 0.8 }]}>
       <Remote uri={event.cover ?? `${API_URL}/api/m/poster/${event.id}`} fallback={C.card2} width={width} />
+      <HeartButton item={{ kind: "event", id: event.id, data: event }} size={30} style={{ position: "absolute", top: 8, right: 8 }} />
       <Text style={s.name} numberOfLines={1}>{event.title}</Text>
       <Text style={s.sub} numberOfLines={1}>{fmtDate(event.date)} · {event.place}</Text>
       <Text style={s.price}>{t("dès", "from")} {usd(event.priceCents)}</Text>

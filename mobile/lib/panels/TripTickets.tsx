@@ -2,11 +2,13 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
-import { Alert, Image, Pressable, StyleSheet, Text, View } from "react-native";
+import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 
-import { api, API_URL, getToken } from "../api";
+import { api, getToken } from "../api";
 import { F, H } from "../fonts";
 import { useI18n } from "../i18n";
+import { CachedQr } from "../offline";
+import { cacheGet, cachePut } from "../offline-store";
 import { C, themed, useTheme } from "../theme";
 import { dayShort, delayLabel, hhmm, hhmmPlus, type MyTrip } from "../transport";
 
@@ -14,8 +16,9 @@ import { dayShort, delayLabel, hhmm, hhmmPlus, type MyTrip } from "../transport"
 export function useMyTrips() {
   const [items, setItems] = useState<MyTrip[]>([]);
   const [refundHours, setRefundHours] = useState(0);
+  useEffect(() => { cacheGet<{ tickets: MyTrip[]; refundHours: number }>("trips").then((c) => { if (c) { setItems((cur) => (cur.length ? cur : c.tickets)); setRefundHours((h) => h || c.refundHours); } }); }, []);
   const load = useCallback(async () => {
-    try { const r = await api<{ tickets: MyTrip[]; refundHours?: number }>("/api/v1/transport/tickets"); setItems(r.tickets); setRefundHours(r.refundHours ?? 0); } catch { /* le portefeuille d'événements affiche l'erreur réseau */ }
+    try { const r = await api<{ tickets: MyTrip[]; refundHours?: number }>("/api/v1/transport/tickets"); setItems(r.tickets); setRefundHours(r.refundHours ?? 0); cachePut("trips", { tickets: r.tickets, refundHours: r.refundHours ?? 0 }); } catch { /* le portefeuille d'événements affiche l'erreur réseau */ }
   }, []);
   useFocusEffect(useCallback(() => { load(); }, [load]));
   return { items, reload: load, refundHours };
@@ -75,7 +78,7 @@ export function TripTickets({ items, past, refundHours = 0, onChanged }: { items
             )}
             <View style={s.qrBox}>
               <View style={s.qrWrap}>
-                <Image source={{ uri: `${API_URL}/api/v1/transport/tickets/${k.code}/qr`, headers: { Authorization: `Bearer ${token}` } }} style={[s.qr, (boarded || refunded) && { opacity: 0.3 }]} />
+                <CachedQr path={`/api/v1/transport/tickets/${k.code}/qr`} id={`trip-${k.code}`} token={token} style={[s.qr, (boarded || refunded) && { opacity: 0.3 }]} />
               </View>
               <Text style={s.ref}>REF : {k.code}</Text>
             </View>

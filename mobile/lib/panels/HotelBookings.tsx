@@ -2,20 +2,23 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
-import { Alert, Image, Pressable, StyleSheet, Text, View } from "react-native";
+import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 
-import { api, API_URL, getToken } from "../api";
+import { api, getToken } from "../api";
 import { toIso } from "../editor/types";
 import { F, H } from "../fonts";
 import { dayMonth, type MyHotelBooking } from "../hotels";
 import { useI18n } from "../i18n";
+import { CachedQr } from "../offline";
+import { cacheGet, cachePut } from "../offline-store";
 import { C, themed, useTheme } from "../theme";
 import { price } from "../transport";
 
 export function useMyHotelBookings() {
   const [items, setItems] = useState<MyHotelBooking[]>([]);
+  useEffect(() => { cacheGet<MyHotelBooking[]>("hotel-bookings").then((c) => { if (c) setItems((cur) => (cur.length ? cur : c)); }); }, []);
   const load = useCallback(async () => {
-    try { const r = await api<{ bookings: MyHotelBooking[] }>("/api/v1/hotels/bookings"); setItems(r.bookings); } catch { /* le portefeuille d'événements affiche l'erreur réseau */ }
+    try { const r = await api<{ bookings: MyHotelBooking[] }>("/api/v1/hotels/bookings"); setItems(r.bookings); cachePut("hotel-bookings", r.bookings); } catch { /* le portefeuille d'événements affiche l'erreur réseau */ }
   }, []);
   useFocusEffect(useCallback(() => { load(); }, [load]));
   return { items, reload: load };
@@ -78,7 +81,7 @@ export function HotelBookings({ items, past, onChanged }: { items: MyHotelBookin
             {ok && !!b.address && <Text style={s.place}>{b.address}</Text>}
             {ok && token && (
               <View style={s.qrBox}>
-                <View style={s.qrWrap}><Image source={{ uri: `${API_URL}/api/v1/hotels/bookings/${b.id}/qr`, headers: { Authorization: `Bearer ${token}` } }} style={s.qr} /></View>
+                <View style={s.qrWrap}><CachedQr path={`/api/v1/hotels/bookings/${b.id}/qr`} id={`hotel-${b.id}`} token={token} style={s.qr} /></View>
                 <Text style={s.ref}>REF : {b.reference}</Text>
               </View>
             )}

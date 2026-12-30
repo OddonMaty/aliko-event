@@ -11,6 +11,7 @@ import { api } from "../../lib/api";
 import { useMe } from "../../lib/data";
 import { F, H } from "../../lib/fonts";
 import { addDays, amenityIcon, nightsBetween, type HotelData } from "../../lib/hotels";
+import { HeartButton } from "../../lib/favorites";
 import { useI18n } from "../../lib/i18n";
 import { Button, Field } from "../../lib/kit";
 import { C, themed, useTheme } from "../../lib/theme";
@@ -90,6 +91,8 @@ export default function HotelScreen() {
             </ScrollView>
           ) : <View style={[s.noPhoto, { height: 220 }]}><Ionicons name="bed-outline" size={48} color={C.muted} /></View>}
           <Pressable onPress={back} hitSlop={8} style={[s.round, { top: insets.top + 8, left: 16 }]} accessibilityRole="button" accessibilityLabel={t("Retour")}><Ionicons name="arrow-back" size={22} color={C.text} /></Pressable>
+          <HeartButton item={{ kind: "hotel", id: h.id, data: { id: h.id, name: h.name, city: h.city, address: h.address, stars: h.stars, amenities: h.amenities, photo: h.photos[0] ?? null, photos: h.photos.length, fromUsdCents: d.rooms.length ? Math.min(...d.rooms.map((r) => r.priceUsdCents)) : null, rooms: d.rooms.length } }} size={42} style={{ position: "absolute", top: insets.top + 8, right: 16 }} />
+          {h.photos.length > 1 && <View style={s.dots} pointerEvents="none">{h.photos.map((u, i) => <View key={u} style={[s.dot, i === page && s.dotOn]} />)}</View>}
           {h.photos.length > 1 && <View style={s.counter}><Text style={s.counterT}>{page + 1}/{h.photos.length}</Text></View>}
         </View>
 
@@ -192,6 +195,9 @@ const s = themed(() => StyleSheet.create({
   err: { color: C.bad, fontFamily: F.medium, fontSize: 14 },
   noPhoto: { backgroundColor: C.card2, alignItems: "center", justifyContent: "center" },
   round: { position: "absolute", width: 42, height: 42, borderRadius: 21, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center" },
+  dots: { position: "absolute", left: 0, right: 0, bottom: 16, flexDirection: "row", justifyContent: "center", gap: 6 },
+  dot: { width: 7, height: 7, borderRadius: 4, backgroundColor: "rgba(255,255,255,0.55)" },
+  dotOn: { width: 20, backgroundColor: "#FFFFFF" },
   counter: { position: "absolute", right: 16, bottom: 14, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 99, backgroundColor: "rgba(17,24,39,0.6)" },
   counterT: { color: "#FFFFFF", fontFamily: F.semibold, fontSize: 12 },
   badge: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 99, backgroundColor: C.card2 },

@@ -1,11 +1,12 @@
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useEffect, useState, type ReactNode } from "react";
-import { ActivityIndicator, Alert, Image, Linking, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Alert, Linking, Pressable, StyleSheet, Text, View } from "react-native";
 
-import { api, API_URL, getToken, MyTicket, webUrl } from "../api";
+import { api, getToken, MyTicket, webUrl } from "../api";
 import { F, H } from "../fonts";
 import { useI18n } from "../i18n";
+import { CachedQr } from "../offline";
 import { C, themed, useTheme } from "../theme";
 import { Button, Empty } from "../ui";
 import { dateLocale } from "../locale";
@@ -86,7 +87,7 @@ export function TicketsPanel({ items, error, reload, past, extra, extraCount = 0
             {!!(k.venue || k.city) && <Text style={s.place} numberOfLines={1}>{[k.venue, k.city].filter(Boolean).join(", ")}</Text>}
             <View style={s.qrBox}>
               <View style={s.qrWrap}>
-                <Image source={{ uri: `${API_URL}/api/tickets/${k.code}/qr`, headers: { Authorization: `Bearer ${token}` } }} style={[s.qr, (used || refunded) && { opacity: 0.3 }]} />
+                <CachedQr path={`/api/tickets/${k.code}/qr`} id={`ticket-${k.code}`} token={token} style={[s.qr, (used || refunded) && { opacity: 0.3 }]} />
               </View>
               <Text style={s.ref}>REF : {k.code}</Text>
             </View>

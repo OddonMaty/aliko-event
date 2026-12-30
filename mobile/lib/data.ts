@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useFocusEffect } from "expo-router";
 
 import { api, clearToken, Invitation, MyTicket, webUrl } from "./api";
+import { cacheGet, cachePut } from "./offline-store";
 
 /** Charge les invitations de l'organisateur ; revient à la connexion si la session a expiré. */
 export function useInvitations() {
@@ -65,10 +66,14 @@ export function useCatalog() {
 export function useMyTickets() {
   const [items, setItems] = useState<MyTicket[] | null>(null);
   const [error, setError] = useState("");
+  // Copie locale : les billets déjà vus restent ouvrables sans réseau.
+  useEffect(() => { cacheGet<MyTicket[]>("tickets").then((c) => { if (c) setItems((cur) => cur ?? c); }); }, []);
   const load = useCallback(async () => {
     try {
-      setItems((await api<{ tickets: MyTicket[] }>("/api/v1/tickets")).tickets);
+      const list = (await api<{ tickets: MyTicket[] }>("/api/v1/tickets")).tickets;
+      setItems(list);
       setError("");
+      cachePut("tickets", list);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Erreur réseau");
     }

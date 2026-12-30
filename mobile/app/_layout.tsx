@@ -45,6 +45,7 @@ function Shell() {
         <Stack.Screen name="embarquement/[id]" options={{ headerShown: false }} />
         <Stack.Screen name="embarquement/manifeste/[id]" options={{ headerShown: false }} />
         <Stack.Screen name="web" options={{ title: "Aliko Event" }} />
+        <Stack.Screen name="favoris" options={{ headerShown: false }} />
         <Stack.Screen name="reglages" options={{ title: t("Paramètres") }} />
         <Stack.Screen name="supprimer-compte" options={{ title: t("Supprimer mon compte") }} />
       </Stack>

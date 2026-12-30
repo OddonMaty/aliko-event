@@ -9,6 +9,7 @@ import { PickRow } from "../editor/pickers";
 import { fromIso, toIso } from "../editor/types";
 import { F, H } from "../fonts";
 import { FILTER_AMENITIES, addDays, amenityIcon, nightsBetween, type HotelCard } from "../hotels";
+import { HeartButton } from "../favorites";
 import { useI18n } from "../i18n";
 import { Chip } from "../kit";
 import { Skeleton } from "../motion";
@@ -103,6 +104,8 @@ export function HotelsPanel({ city: cityParam, checkIn: inParam, checkOut: outPa
                 )}
                 <View style={s.shade} />
                 <View style={s.badge}><Ionicons name="shield-checkmark" size={14} color={C.primary} /><Text style={s.badgeT}>{t("Vérifié")}</Text></View>
+                <HeartButton item={{ kind: "hotel", id: h.id, data: h }} size={36} style={{ position: "absolute", top: 9, right: 10 }} />
+                {h.photos > 1 && <View style={s.photoCount}><Ionicons name="images-outline" size={13} color="#FFFFFF" /><Text style={s.photoCountT}>{h.photos}</Text></View>}
                 {h.stars > 0 && <View style={s.starChip}><Ionicons name="star" size={13} color={C.primary} /><Text style={s.stars}>{h.stars}</Text></View>}
                 <View style={s.overlay}>
                   <Text style={s.nameW} numberOfLines={2}>{h.name}</Text>
@@ -162,7 +165,9 @@ const s = themed(() => StyleSheet.create({
   overlay: { padding: 14, gap: 3 },
   nameW: { color: "#FFFFFF", fontFamily: H.bold, fontSize: 19, lineHeight: 24 },
   whereW: { color: "#E6F2EE", fontFamily: F.regular, fontSize: 13, flexShrink: 1 },
-  starChip: { position: "absolute", top: 12, right: 12, flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 99, backgroundColor: "#FFFFFF" },
+  starChip: { position: "absolute", top: 14, right: 56, flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 99, backgroundColor: "#FFFFFF" },
+  photoCount: { position: "absolute", right: 12, bottom: 12, flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 9, paddingVertical: 4, borderRadius: 99, backgroundColor: "rgba(17,24,39,0.6)" },
+  photoCountT: { color: "#FFFFFF", fontFamily: F.semibold, fontSize: 12 },
   badge: { position: "absolute", top: 12, left: 12, flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 99, backgroundColor: "#FFFFFF" },
   badgeT: { color: C.primary, fontFamily: F.bold, fontSize: 12 },
   name: { color: C.text, fontFamily: H.bold, fontSize: 18, lineHeight: 23 },

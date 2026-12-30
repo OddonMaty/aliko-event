@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { api, API_URL, ApiError } from "../../lib/api";
 import { useMe } from "../../lib/data";
+import { HeartButton } from "../../lib/favorites";
 import { F, H } from "../../lib/fonts";
 import { useI18n } from "../../lib/i18n";
 import { addDays } from "../../lib/hotels";
@@ -159,7 +160,10 @@ export default function Evenement() {
           {ev.coverUrl ? <Image source={{ uri: ev.coverUrl }} style={StyleSheet.absoluteFill} resizeMode="cover" /> : <View style={[StyleSheet.absoluteFill, { alignItems: "center", justifyContent: "center" }]}><Ionicons name="ticket-outline" size={56} color={C.primary} /></View>}
           <View style={[s.heroBtns, { top: insets.top + 8 }]}>
             <Pressable onPress={back} hitSlop={8} accessibilityRole="button" accessibilityLabel={tr("Retour", "Back")} style={s.round}><Ionicons name="arrow-back" size={22} color={C.text} /></Pressable>
-            <Pressable onPress={share} hitSlop={8} accessibilityRole="button" accessibilityLabel={tr("Partager", "Share")} style={s.round}><Ionicons name="share-social-outline" size={22} color={C.text} /></Pressable>
+            <View style={{ flexDirection: "row", gap: 10 }}>
+              <HeartButton item={{ kind: "event", id: ev.id, data: { id: ev.id, slug: ev.slug, kind: ev.kind, title: ev.title, subtitle: "", date: ev.startsAt, place: [ev.venue, ev.city].filter(Boolean).join(", "), priceCents: minCents ?? 0, cover: ev.coverUrl } }} size={44} />
+              <Pressable onPress={share} hitSlop={8} accessibilityRole="button" accessibilityLabel={tr("Partager", "Share")} style={s.round}><Ionicons name="share-social-outline" size={22} color={C.text} /></Pressable>
+            </View>
           </View>
         </View>
 

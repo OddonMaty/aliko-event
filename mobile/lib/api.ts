@@ -1,12 +1,14 @@
 import Constants from "expo-constants";
 import * as SecureStore from "expo-secure-store";
 
+import { clearOffline } from "./offline-store";
+
 export const API_URL: string = (Constants.expoConfig?.extra?.apiUrl as string) ?? "";
 const KEY = "aliko_token";
 
 export const getToken = () => SecureStore.getItemAsync(KEY);
 export const setToken = (t: string) => SecureStore.setItemAsync(KEY, t);
-export const clearToken = () => SecureStore.deleteItemAsync(KEY);
+export const clearToken = async () => { await SecureStore.deleteItemAsync(KEY); await clearOffline(); };
 
 export class ApiError extends Error {
   constructor(public status: number, message: string, public code?: string) {

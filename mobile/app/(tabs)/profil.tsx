@@ -53,6 +53,7 @@ export default function Profil() {
   }
 
   const rows: { icon: IconName; title: string; sub: string; go?: () => void; soon?: boolean }[] = [
+    { icon: "heart-outline", title: t("Mes favoris"), sub: t("Hôtels et événements enregistrés"), go: () => router.push("/favoris") },
     { icon: "receipt-outline", title: t("Historique des paiements & reçus"), sub: t("Consultez vos transactions"), go: () => soon(t("Historique des paiements")), soon: true },
     { icon: "wallet-outline", title: t("Moyens de paiement favoris"), sub: "M-Pesa, Airtel, Orange", go: () => soon(t("Moyens de paiement")), soon: true },
     { icon: "id-card-outline", title: t("Documents de voyage"), sub: t("Pièces d'identité et justificatifs"), go: () => soon(t("Documents de voyage")), soon: true },
