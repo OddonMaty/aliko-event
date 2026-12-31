@@ -1,11 +1,9 @@
-import { Ionicons } from "@expo/vector-icons";
 import { ReactNode } from "react";
 import { Pressable, StyleSheet, Text, View, ViewStyle } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { C, R, themed, useTheme } from "./theme";
 import { F, H } from "./fonts";
-import { useI18n } from "./i18n";
 import { LogoCompact } from "./logo";
 import { dateTbd, monthShort } from "./locale";
 
@@ -18,8 +16,7 @@ export function fmtDate(iso: string | null | undefined): string {
 }
 
 /** En-tête d'écran : titre à gauche, action facultative à droite, zone sûre gérée. */
-export function ScreenHeader({ title, subtitle, right, logo, onSettings }: { title: string; subtitle?: string; right?: ReactNode; logo?: boolean; onSettings?: () => void }) {
-  const { t } = useI18n();
+export function ScreenHeader({ title, subtitle, right, logo }: { title: string; subtitle?: string; right?: ReactNode; logo?: boolean }) {
   const insets = useSafeAreaInsets();
   return (
     <View style={[s.header, { paddingTop: insets.top + 12 }]}>
@@ -29,11 +26,6 @@ export function ScreenHeader({ title, subtitle, right, logo, onSettings }: { tit
         {!!subtitle && <Text style={s.subtitle} numberOfLines={1}>{subtitle}</Text>}
       </View>
       {right}
-      {onSettings && (
-        <Pressable onPress={onSettings} hitSlop={10} accessibilityLabel={t("Paramètres", "Settings")} style={s.gear}>
-          <Ionicons name="settings-outline" size={22} color={C.text} />
-        </Pressable>
-      )}
     </View>
   );
 }
@@ -70,7 +62,6 @@ export function Empty({ title, text }: { title: string; text?: string }) {
 }
 
 const s = themed(() => StyleSheet.create({
-  gear: { width: 38, height: 38, borderRadius: 19, backgroundColor: C.card, borderWidth: 1, borderColor: C.border, alignItems: "center", justifyContent: "center" },
   header: { flexDirection: "row", alignItems: "center", paddingHorizontal: 16, paddingBottom: 10, gap: 12 },
   title: { color: C.text, fontFamily: H.bold, fontSize: 22 },
   subtitle: { color: C.muted, fontFamily: F.regular, fontSize: 13, marginTop: 2 },

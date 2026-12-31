@@ -156,7 +156,7 @@ export default function Recherche() {
         {events.length > 0 && (
           <FadeIn style={{ gap: 4 }}>
             <Text style={s.h2}>{t("Événements")}</Text>
-            {events.map((e) => <EventRow key={e.id} e={e} onPress={() => openHit(() => openEvent(e))} />)}
+            {events.map((e) => <EventRow key={e.id} e={e} kind={catalog?.eventKinds.find((k) => k.id === e.kind)?.label ?? ""} onPress={() => openHit(() => openEvent(e))} />)}
           </FadeIn>
         )}
 
@@ -168,9 +168,10 @@ export default function Recherche() {
                 <Thumb uri={h.photo} icon="bed-outline" />
                 <View style={{ flex: 1, gap: 2 }}>
                   <Text style={s.rowT} numberOfLines={1}>{h.name}</Text>
+                  <Text style={s.tag} numberOfLines={1}>{t("Hôtel")}{h.stars > 0 ? ` • ${h.stars} ★` : ""}</Text>
                   <Text style={s.rowS} numberOfLines={1}>{h.city}</Text>
+                  {h.fromUsdCents != null && <Text style={s.price}>{t("dès")} {usd(h.fromUsdCents)}</Text>}
                 </View>
-                {h.fromUsdCents != null && <Text style={s.price}>{t("dès")} {usd(h.fromUsdCents)}</Text>}
               </Tap>
             ))}
           </FadeIn>
@@ -212,16 +213,17 @@ function Thumb({ uri, icon }: { uri?: string | null; icon: IconName }) {
   );
 }
 
-function EventRow({ e, onPress }: { e: CatalogEvent; onPress: () => void }) {
+function EventRow({ e, kind, onPress }: { e: CatalogEvent; kind: string; onPress: () => void }) {
   const { t } = useI18n();
   return (
     <Tap onPress={onPress} style={s.row} accessibilityRole="button" accessibilityLabel={e.title}>
       <Thumb uri={e.cover ?? `${API_URL}/api/m/poster/${e.id}`} icon="ticket-outline" />
       <View style={{ flex: 1, gap: 2 }}>
         <Text style={s.rowT} numberOfLines={1}>{e.title}</Text>
+        {!!kind && <Text style={s.tag} numberOfLines={1}>{kind}</Text>}
         <Text style={s.rowS} numberOfLines={1}>{shortDate(e.date)} • {e.place}</Text>
+        {e.priceCents > 0 && <Text style={s.price}>{t("dès")} {usd(e.priceCents)}</Text>}
       </View>
-      {e.priceCents > 0 && <Text style={s.price}>{t("dès")} {usd(e.priceCents)}</Text>}
     </Tap>
   );
 }
@@ -234,12 +236,13 @@ const s = themed(() => StyleSheet.create({
   head: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   h2: { color: C.text, fontFamily: H.bold, fontSize: 18, marginBottom: 6 },
   link: { color: C.primary, fontFamily: F.semibold, fontSize: 14 },
-  row: { flexDirection: "row", alignItems: "center", gap: 14, minHeight: 64, paddingVertical: 6 },
+  row: { flexDirection: "row", alignItems: "center", gap: 14, minHeight: 64, paddingVertical: 8 },
   iconDot: { width: 48, height: 48, borderRadius: 24, backgroundColor: C.card2, alignItems: "center", justifyContent: "center" },
-  thumb: { width: 48, height: 48, borderRadius: 14, overflow: "hidden", backgroundColor: C.card2, alignItems: "center", justifyContent: "center" },
+  thumb: { width: 76, height: 76, borderRadius: 16, overflow: "hidden", backgroundColor: C.card2, alignItems: "center", justifyContent: "center" },
   rowT: { color: C.text, fontFamily: F.semibold, fontSize: 16 },
   rowS: { color: C.muted, fontFamily: F.regular, fontSize: 13 },
-  price: { color: C.primary, fontFamily: H.bold, fontSize: 14 },
+  tag: { color: C.primary, fontFamily: F.semibold, fontSize: 13 },
+  price: { color: C.muted, fontFamily: F.medium, fontSize: 13 },
   empty: { alignItems: "center", gap: 8, paddingVertical: 40, paddingHorizontal: 16 },
   emptyT: { color: C.text, fontFamily: F.semibold, fontSize: 16, textAlign: "center" },
   emptyS: { color: C.muted, fontFamily: F.regular, fontSize: 14, textAlign: "center" },

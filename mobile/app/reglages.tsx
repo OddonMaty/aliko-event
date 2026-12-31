@@ -1,6 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
 import Constants from "expo-constants";
-import { router } from "expo-router";
 import { ComponentProps } from "react";
 import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
 
@@ -25,7 +24,7 @@ const LEGAL: { icon: IconName; label: string; path: string }[] = [
   { icon: "return-down-back-outline", label: "Remboursement", path: "/remboursement" },
 ];
 
-// Paramètres de l'application (≠ Compte) : apparence, informations légales, à propos.
+// Paramètres de l'application (≠ Profil) : langue, apparence, vibrations, informations légales, aide, à propos. Rien qui concerne le compte ou les données de l'utilisateur.
 export default function Reglages() {
   const { mode, setMode } = useTheme();
   const { lang, setLang, t } = useI18n();
@@ -81,11 +80,14 @@ export default function Reglages() {
         ))}
       </Card>
 
-      <Text style={s.h2}>{t("Compte")}</Text>
+      <Text style={s.h2}>{t("Aide")}</Text>
       <Card style={{ padding: 0 }}>
-        <Pressable style={s.row} onPress={() => router.push("/supprimer-compte")}>
-          <Ionicons name="trash-outline" size={20} color={C.bad} />
-          <Text style={[s.label, { flex: 1, color: C.bad }]}>{t("Supprimer mon compte")}</Text>
+        <Pressable style={s.row} onPress={() => openWeb("/contact", t("Aide & support client"))} accessibilityRole="button">
+          <Ionicons name="headset-outline" size={20} color={C.gold} />
+          <View style={{ flex: 1 }}>
+            <Text style={s.label}>{t("Aide & support client")}</Text>
+            <Text style={s.hint}>{t("Nous écrire / FAQ")}</Text>
+          </View>
           <Ionicons name="chevron-forward" size={18} color={C.muted} />
         </Pressable>
       </Card>

@@ -1,20 +1,19 @@
 import { Ionicons } from "@expo/vector-icons";
-import { router } from "expo-router";
-import { ComponentProps, useEffect, useState } from "react";
-import { Alert, Image, Linking, Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { router, useFocusEffect } from "expo-router";
+import { StatusBar } from "expo-status-bar";
+import { ComponentProps, useCallback, useEffect, useState } from "react";
+import { Alert, Image, Linking, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { api, API_URL, CatalogEvent, MyTicket, usd } from "../../lib/api";
-import { openEvent } from "../../lib/actions";
-import { Avatar } from "../../lib/chrome";
+import { api, API_URL, MyTicket, usd } from "../../lib/api";
+import { OffersSlider, shortDate } from "../../lib/event-cards";
 import { useCatalog, useInvitations, useMe } from "../../lib/data";
 import { F, H } from "../../lib/fonts";
 import { HotelCard } from "../../lib/hotels";
 import { useI18n } from "../../lib/i18n";
-import { monthShort } from "../../lib/locale";
 import { HeartButton } from "../../lib/favorites";
 import { AppText } from "../../lib/kit";
-import { FadeIn, haptic, Skeleton, Tap } from "../../lib/motion";
+import { FadeIn, Skeleton, Tap } from "../../lib/motion";
 import { C, R, themed, useTheme } from "../../lib/theme";
 
 type IconName = ComponentProps<typeof Ionicons>["name"];
@@ -47,12 +46,7 @@ const WHY: { icon: IconName; title: string; sub: string }[] = [
   { icon: "language-outline", title: "Trois langues", sub: "Français, English et Kiswahili." },
 ];
 
-const shortDate = (iso: string) => {
-  const [, m, d] = iso.slice(0, 10).split("-").map(Number);
-  return m && d ? `${d} ${monthShort(m)}` : iso;
-};
-
-// Accueil (maquette) : bonjour + ville + cloche, recherche, 4 tuiles de services, offre combinée, « À la une ».
+// Accueil : bandeau vert (réglages, nom, notifications), recherche, 4 tuiles de services, offre combinée, « À la une » en slider de 3 cartes.
 export default function Home() {
   useTheme();
   const insets = useSafeAreaInsets();
@@ -60,9 +54,9 @@ export default function Home() {
   const me = useMe();
   const { catalog, error, reload } = useCatalog();
   const { items: invitations } = useInvitations();
-  const [city, setCity] = useState("");
-  const [picking, setPicking] = useState(false);
-  const first = me?.name?.split(" ")[0];
+  // Bandeau vert : la barre d'état passe en clair seulement tant que l'accueil est affiché.
+  const [focused, setFocused] = useState(true);
+  useFocusEffect(useCallback(() => { setFocused(true); return () => setFocused(false); }, []));
   const [hotels, setHotels] = useState<HotelCard[]>([]);
   const [next, setNext] = useState<MyTicket | null>(null);
   useEffect(() => {
@@ -79,8 +73,8 @@ export default function Home() {
   }, [me]);
 
   const pending = (invitations ?? []).filter((i) => i.status === "awaiting_payment" || i.status === "draft").length;
-  const cities = Array.from(new Set((catalog?.events ?? []).map((e) => e.place).filter(Boolean)));
-  const events = (catalog?.events ?? []).filter((e) => !city || e.place === city);
+  const events = catalog?.events ?? [];
+  const kindLabel = (id: string) => catalog?.eventKinds.find((k) => k.id === id)?.label ?? "";
   const offerPhoto = hotels.find((h) => !!h.photo)?.photo ?? null;
 
   const tiles: { icon: IconName; title: string; sub: string; go: () => void }[] = [
@@ -92,21 +86,14 @@ export default function Home() {
 
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
+      {focused && <StatusBar style="light" />}
       <View style={[s.top, { paddingTop: insets.top + 10 }]}>
-        <Tap onPress={() => router.push("/(tabs)/profil")} accessibilityRole="button" accessibilityLabel={t("Profil")}>
-          <Avatar name={me?.name} size={48} />
+        <Tap onPress={() => router.push("/reglages")} hitSlop={10} accessibilityRole="button" accessibilityLabel={t("Paramètres")} style={s.topBtn}>
+          <Ionicons name="settings-outline" size={24} color="#FFFFFF" />
         </Tap>
-        <View style={{ flex: 1 }}>
-          <AppText variant="small" muted>{t("Bonjour,")}</AppText>
-          <Text style={s.name} numberOfLines={1}>{first ?? "Aliko Event"}</Text>
-        </View>
-        <Tap onPress={() => setPicking(true)} style={s.city} accessibilityRole="button" accessibilityLabel={t("Choisir la ville")}>
-          <Ionicons name="location-outline" size={16} color={C.text} />
-          <Text style={s.cityT} numberOfLines={1}>{city || t("Toutes les villes")}</Text>
-          <Ionicons name="caret-down" size={12} color={C.text} />
-        </Tap>
-        <Tap onPress={() => Alert.alert(t("Notifications"), t("Vous n'avez aucune notification pour le moment."))} hitSlop={10} accessibilityRole="button" accessibilityLabel={t("Notifications")} style={s.bell}>
-          <Ionicons name="notifications-outline" size={24} color={C.text} />
+        <Text style={s.brand} numberOfLines={1} accessibilityRole="header">Aliko Event</Text>
+        <Tap onPress={() => Alert.alert(t("Notifications"), t("Vous n'avez aucune notification pour le moment."))} hitSlop={10} accessibilityRole="button" accessibilityLabel={t("Notifications")} style={s.topBtn}>
+          <Ionicons name="notifications-outline" size={24} color="#FFFFFF" />
         </Tap>
       </View>
 
@@ -165,15 +152,15 @@ export default function Home() {
 
         <View style={{ gap: 12 }}>
           <View style={s.head}>
-            <Text style={s.h2} numberOfLines={1}>{city ? `${t("À la une à")} ${city}` : t("À la une")}</Text>
+            <Text style={s.h2} numberOfLines={1}>{t("À la une")}</Text>
             <Tap onPress={() => router.push({ pathname: "/explorer", params: { section: "events" } })} hitSlop={8}>
               <Text style={s.more}>{t("Voir tout")}</Text>
             </Tap>
           </View>
           {!catalog && !error && (
-            <View style={{ flexDirection: "row", gap: 14 }} accessibilityLabel={t("Chargement")}>
-              <Skeleton width={290} height={230} radius={20} />
-              <Skeleton width={120} height={230} radius={20} />
+            <View style={{ flexDirection: "row", gap: 12 }} accessibilityLabel={t("Chargement")}>
+              <Skeleton width={300} height={164} radius={20} />
+              <Skeleton width={60} height={164} radius={20} />
             </View>
           )}
           {!!error && !catalog && (
@@ -182,12 +169,8 @@ export default function Home() {
               <AppText color={C.primary}>{t("Réessayer")}</AppText>
             </Tap>
           )}
-          {catalog && events.length === 0 && <AppText variant="small" muted>{t("Aucun événement pour cette ville pour le moment.")}</AppText>}
-          {catalog && events.length > 0 && (
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 14, paddingRight: 16 }} style={{ marginHorizontal: -16, paddingLeft: 16 }}>
-              {events.map((e) => <EventCard key={e.id} event={e} cta={t("Réserver")} from={t("dès")} />)}
-            </ScrollView>
-          )}
+          {catalog && events.length === 0 && <AppText variant="small" muted>{t("Aucun événement pour le moment.")}</AppText>}
+          {catalog && events.length > 0 && <OffersSlider events={events} kindLabel={kindLabel} />}
         </View>
 
         {catalog && catalog.eventKinds.length > 0 && (
@@ -281,38 +264,7 @@ export default function Home() {
         </FadeIn>
       </ScrollView>
 
-      <Modal visible={picking} transparent animationType="fade" onRequestClose={() => setPicking(false)}>
-        <Pressable style={s.backdrop} onPress={() => setPicking(false)}>
-          <View style={s.sheet}>
-            <Text style={s.sheetT}>{t("Choisir la ville")}</Text>
-            {["", ...cities].map((c) => (
-              <Tap key={c || "all"} onPress={() => { haptic.select(); setCity(c); setPicking(false); }} style={s.sheetRow} accessibilityRole="button">
-                <Text style={[s.sheetRowT, c === city && { color: C.primary, fontFamily: F.bold }]}>{c || t("Toutes les villes")}</Text>
-                {c === city && <Ionicons name="checkmark" size={20} color={C.primary} />}
-              </Tap>
-            ))}
-          </View>
-        </Pressable>
-      </Modal>
     </View>
-  );
-}
-
-function EventCard({ event, cta, from }: { event: CatalogEvent; cta: string; from: string }) {
-  const [failed, setFailed] = useState(false);
-  return (
-    <Tap onPress={() => openEvent(event)} style={s.card} accessibilityRole="button" accessibilityLabel={event.title}>
-      <View style={s.cover}>
-        {!failed && <Image source={{ uri: event.cover ?? `${API_URL}/api/m/poster/${event.id}` }} style={StyleSheet.absoluteFill} resizeMode="cover" onError={() => setFailed(true)} />}
-        <HeartButton item={{ kind: "event", id: event.id, data: event }} size={34} style={s.heartL} />
-        {event.priceCents > 0 && <View style={s.price}><Text style={s.priceT}>{from} {usd(event.priceCents)}</Text></View>}
-      </View>
-      <View style={{ padding: 14, gap: 4 }}>
-        <Text style={s.when} numberOfLines={1}>{shortDate(event.date)} • {event.place}</Text>
-        <Text style={s.title} numberOfLines={1}>{event.title}</Text>
-        <View style={s.cta}><Text style={s.ctaT}>{cta}</Text></View>
-      </View>
-    </Tap>
   );
 }
 
@@ -347,11 +299,9 @@ function HotelMini({ h, night, from }: { h: HotelCard; night: string; from: stri
 }
 
 const s = themed(() => StyleSheet.create({
-  top: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 16, paddingBottom: 12 },
-  name: { color: C.primary, fontFamily: H.extrabold, fontSize: 22, lineHeight: 26 },
-  city: { flexDirection: "row", alignItems: "center", gap: 6, maxWidth: 150, height: 38, paddingHorizontal: 12, borderRadius: 19, backgroundColor: C.card2 },
-  cityT: { color: C.text, fontFamily: F.medium, fontSize: 13, flexShrink: 1 },
-  bell: { width: 40, height: 40, alignItems: "center", justifyContent: "center" },
+  top: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 12, paddingBottom: 14, backgroundColor: C.primary },
+  topBtn: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
+  brand: { flex: 1, textAlign: "center", color: "#FFFFFF", fontFamily: H.extrabold, fontSize: 21 },
   search: { flexDirection: "row", alignItems: "center", gap: 12, height: 52, paddingHorizontal: 16, borderRadius: R.card, backgroundColor: C.card, borderWidth: 1, borderColor: C.border },
   searchT: { flex: 1, color: C.muted, fontFamily: F.regular, fontSize: 14 },
   grid: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
@@ -402,17 +352,5 @@ const s = themed(() => StyleSheet.create({
   head: { flexDirection: "row", alignItems: "center", gap: 8 },
   h2: { flex: 1, color: C.text, fontFamily: H.bold, fontSize: 18 },
   more: { color: C.primary, fontFamily: F.semibold, fontSize: 14 },
-  card: { width: 290, borderRadius: 20, backgroundColor: C.card, overflow: "hidden", shadowColor: "#111827", shadowOpacity: 0.07, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 3 },
-  cover: { height: 170, backgroundColor: C.card2 },
-  price: { position: "absolute", top: 12, right: 12, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 14, backgroundColor: "rgba(255,255,255,0.95)" },
-  priceT: { color: C.primary, fontFamily: H.bold, fontSize: 14 },
-  when: { color: C.primary, fontFamily: F.semibold, fontSize: 13 },
   title: { color: C.text, fontFamily: H.bold, fontSize: 16 },
-  cta: { height: 46, borderRadius: 12, backgroundColor: C.card2, alignItems: "center", justifyContent: "center", marginTop: 8 },
-  ctaT: { color: C.primary, fontFamily: F.semibold, fontSize: 15 },
-  backdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.4)", justifyContent: "flex-end" },
-  sheet: { backgroundColor: C.card, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20, paddingBottom: 32, gap: 4 },
-  sheetT: { color: C.text, fontFamily: H.bold, fontSize: 18, marginBottom: 8 },
-  sheetRow: { minHeight: 52, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  sheetRowT: { color: C.text, fontFamily: F.regular, fontSize: 16 },
 }));

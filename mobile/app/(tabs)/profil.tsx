@@ -7,7 +7,7 @@ import { api, API_URL, clearToken } from "../../lib/api";
 import { Avatar, AppHeader } from "../../lib/chrome";
 import { clearMeCache, Me, updateMe, useInvitations, useMe } from "../../lib/data";
 import { F, H } from "../../lib/fonts";
-import { LANGS, useI18n } from "../../lib/i18n";
+import { useI18n } from "../../lib/i18n";
 import { C, R, themed, useTheme } from "../../lib/theme";
 
 type IconName = ComponentProps<typeof Ionicons>["name"];
@@ -23,14 +23,13 @@ const ROLE_LABEL: Record<string, string> = {
 // Profil (maquette) : carte du compte, changer de mode, liste de réglages avec pastilles, déconnexion.
 export default function Profil() {
   useTheme();
-  const { t, lang } = useI18n();
+  const { t } = useI18n();
   const me = useMe();
   const { refresh, refreshing } = useInvitations();
   const [mode, setMode] = useState<"organizer" | "partner">("organizer");
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
-  const langLabel = LANGS.find((l) => l.id === lang)?.label ?? "";
 
   function logout() {
     Alert.alert(t("Déconnexion"), t("Voulez-vous vous déconnecter ?"), [
@@ -57,8 +56,6 @@ export default function Profil() {
     { icon: "receipt-outline", title: t("Historique des paiements & reçus"), sub: t("Consultez vos transactions"), go: () => soon(t("Historique des paiements")), soon: true },
     { icon: "wallet-outline", title: t("Moyens de paiement favoris"), sub: "M-Pesa, Airtel, Orange", go: () => soon(t("Moyens de paiement")), soon: true },
     { icon: "id-card-outline", title: t("Documents de voyage"), sub: t("Pièces d'identité et justificatifs"), go: () => soon(t("Documents de voyage")), soon: true },
-    { icon: "globe-outline", title: t("Langue & devise"), sub: `${langLabel} • USD / CDF`, go: () => router.push("/reglages") },
-    { icon: "headset-outline", title: t("Aide & support client"), sub: t("Nous écrire / FAQ"), go: () => Linking.openURL(`${API_URL}/contact`) },
   ];
 
   return (
@@ -140,6 +137,10 @@ export default function Profil() {
           <Ionicons name="log-out-outline" size={20} color={C.bad} />
           <Text style={s.logoutT}>{t("Se déconnecter")}</Text>
         </Pressable>
+        <Pressable onPress={() => router.push("/supprimer-compte")} style={s.delete} accessibilityRole="button">
+          <Ionicons name="trash-outline" size={18} color={C.bad} />
+          <Text style={s.deleteT}>{t("Supprimer mon compte")}</Text>
+        </Pressable>
         <Text style={s.foot}>Aliko Event · Build by Sao Tech Agency</Text>
       </ScrollView>
 
@@ -184,6 +185,8 @@ const s = themed(() => StyleSheet.create({
   soon: { color: C.primary, fontFamily: F.semibold, fontSize: 12, backgroundColor: C.card2, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 99, overflow: "hidden" },
   logout: { height: 54, borderRadius: R.btn, borderWidth: 1.5, borderColor: C.bad, flexDirection: "row", gap: 8, alignItems: "center", justifyContent: "center" },
   logoutT: { color: C.bad, fontFamily: F.bold, fontSize: 15 },
+  delete: { height: 46, flexDirection: "row", gap: 8, alignItems: "center", justifyContent: "center" },
+  deleteT: { color: C.bad, fontFamily: F.medium, fontSize: 14 },
   foot: { color: C.muted, fontFamily: F.regular, fontSize: 12, textAlign: "center" },
   backdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.4)", justifyContent: "center", padding: 24 },
   dialog: { backgroundColor: C.card, borderRadius: 24, padding: 20, gap: 14 },

@@ -379,6 +379,18 @@ export const EN_APP: Record<string, string> = {
   "Contrôlé à l'entrée de l'événement ou à l'embarquement.": "Checked at the event entrance or at boarding.",
   "Trois langues": "Three languages",
   "Français, English et Kiswahili.": "French, English and Kiswahili.",
+  "Aucun événement pour le moment.": "No events at the moment.",
+  "Aide": "Help",
+  "Gratuit": "Free",
+  "Recommandés": "Recommended",
+  "Prix croissant": "Price: low to high",
+  "Prix décroissant": "Price: high to low",
+  "Plus d'étoiles": "Most stars",
+  "Modifier la recherche": "Edit search",
+  "personnes": "guests",
+  "personne": "guest",
+  "Trier et filtrer": "Sort and filter",
+  "Trier par": "Sort by",
 };
 
 export const SW_APP: Record<string, string> = {
@@ -721,4 +733,14 @@ export const SW_APP: Record<string, string> = {
   "Contrôlé à l'entrée de l'événement ou à l'embarquement.": "Hukaguliwa mlangoni mwa tukio au wakati wa kupanda.",
   "Trois langues": "Lugha tatu",
   "Français, English et Kiswahili.": "Kifaransa, Kiingereza na Kiswahili.",
+  "Aide": "Msaada",
+  "Recommandés": "Zinazopendekezwa",
+  "Prix croissant": "Bei: kutoka ya chini",
+  "Prix décroissant": "Bei: kutoka ya juu",
+  "Plus d'étoiles": "Nyota nyingi zaidi",
+  "Modifier la recherche": "Badilisha utafutaji",
+  "personnes": "wageni",
+  "personne": "mgeni",
+  "Trier et filtrer": "Panga na chuja",
+  "Trier par": "Panga kwa",
 };

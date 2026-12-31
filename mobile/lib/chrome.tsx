@@ -1,13 +1,10 @@
 // Éléments communs de la Super-App, fidèles à la maquette : en-tête (avatar, marque, recherche) et barre d'onglets à pastille.
 import { Ionicons } from "@expo/vector-icons";
-import { router } from "expo-router";
-import { ComponentProps, ReactNode, useEffect, useRef } from "react";
+import { ComponentProps, useEffect, useRef } from "react";
 import { Animated, Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { useMe } from "./data";
 import { F, H } from "./fonts";
-import { useI18n } from "./i18n";
 import { LogoCompact } from "./logo";
 import { haptic, isReduced } from "./motion";
 import { C, themed, useTheme } from "./theme";
@@ -24,23 +21,13 @@ export function Avatar({ name, size = 40 }: { name?: string; size?: number }) {
   );
 }
 
-/** En-tête des onglets Explorer, Mes Pass, Créer, Profil : avatar, « Aliko Event » en vert, loupe. */
-export function AppHeader({ right }: { right?: ReactNode }) {
+/** En-tête des onglets Explorer, Mes Pass, Créer, Profil : seulement la marque, au centre (le profil est dans la barre du bas, les réglages et les notifications sont sur l'accueil). */
+export function AppHeader() {
   useTheme();
-  const { t } = useI18n();
   const insets = useSafeAreaInsets();
-  const me = useMe();
   return (
     <View style={[s.header, { paddingTop: insets.top + 10 }]}>
-      <Pressable onPress={() => router.push("/(tabs)/profil")} accessibilityRole="button" accessibilityLabel={t("Profil", "Profile")}>
-        <Avatar name={me?.name} />
-      </Pressable>
-      <View style={s.brand}><LogoCompact height={30} /></View>
-      {right ?? (
-        <Pressable onPress={() => router.push({ pathname: "/(tabs)/explorer", params: { section: "events" } })} hitSlop={10} accessibilityRole="button" accessibilityLabel={t("Rechercher", "Search")} style={s.iconBtn}>
-          <Ionicons name="search" size={24} color={C.text} />
-        </Pressable>
-      )}
+      <LogoCompact height={30} />
     </View>
   );
 }
@@ -110,9 +97,7 @@ export function TabBar({ state, descriptors, navigation }: TabBarProps) {
 }
 
 const s = themed(() => StyleSheet.create({
-  header: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingBottom: 10, backgroundColor: C.bg },
-  brand: { flex: 1, alignItems: "flex-start" },
-  iconBtn: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
+  header: { flexDirection: "row", alignItems: "center", justifyContent: "center", paddingHorizontal: 16, paddingBottom: 10, backgroundColor: C.bg },
   bar: { flexDirection: "row", backgroundColor: C.card, borderTopWidth: 1, borderTopColor: C.border, paddingTop: 8, paddingHorizontal: 6 },
   tab: { flex: 1, alignItems: "center", justifyContent: "center" },
   pill: { minWidth: 62, height: 52, paddingHorizontal: 8, alignItems: "center", justifyContent: "center", gap: 2 },
