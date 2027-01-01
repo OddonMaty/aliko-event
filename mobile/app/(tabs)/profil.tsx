@@ -9,6 +9,7 @@ import { clearMeCache, Me, updateMe, useInvitations, useMe } from "../../lib/dat
 import { F, H } from "../../lib/fonts";
 import { useI18n } from "../../lib/i18n";
 import { C, R, themed, useTheme } from "../../lib/theme";
+import { AuthGate } from "../../lib/session";
 
 type IconName = ComponentProps<typeof Ionicons>["name"];
 
@@ -21,7 +22,7 @@ const ROLE_LABEL: Record<string, string> = {
 };
 
 // Profil (maquette) : carte du compte, changer de mode, liste de réglages avec pastilles, déconnexion.
-export default function Profil() {
+function ProfilInner() {
   useTheme();
   const { t } = useI18n();
   const me = useMe();
@@ -195,3 +196,29 @@ const s = themed(() => StyleSheet.create({
   dialogBtn: { flex: 1, height: 50, borderRadius: R.btn, alignItems: "center", justifyContent: "center" },
   dialogBtnT: { fontFamily: F.bold, fontSize: 15 },
 }));
+
+/** Ligne « Mes favoris » affichée aux invités : les favoris sont gardés sur le téléphone, sans compte. */
+function FavRow() {
+  useTheme();
+  const { t } = useI18n();
+  return (
+    <Pressable onPress={() => router.push("/favoris")} style={fav.row} accessibilityRole="button">
+      <Ionicons name="heart-outline" size={22} color={C.primary} />
+      <Text style={fav.t}>{t("Mes favoris")}</Text>
+      <Ionicons name="chevron-forward" size={18} color={C.muted} />
+    </Pressable>
+  );
+}
+const fav = themed(() => StyleSheet.create({
+  row: { alignSelf: "stretch", flexDirection: "row", alignItems: "center", gap: 12, marginTop: 14, padding: 16, borderRadius: R.card, backgroundColor: C.card, borderWidth: 1, borderColor: C.border },
+  t: { flex: 1, color: C.text, fontFamily: F.medium, fontSize: 15 },
+}));
+
+export default function Profil() {
+  const { t } = useI18n();
+  return (
+    <AuthGate icon="person-circle-outline" title={t("Votre profil")} text={t("Connectez-vous pour gérer votre compte, vos modes organisateur et partenaire et vos informations.")} extra={<FavRow />}>
+      <ProfilInner />
+    </AuthGate>
+  );
+}

@@ -10,9 +10,10 @@ import { isPastTicket, TicketsPanel } from "../../lib/panels/TicketsPanel";
 import { HotelBookings, isPastHotel, useMyHotelBookings } from "../../lib/panels/HotelBookings";
 import { isPastTrip, TripTickets, useMyTrips } from "../../lib/panels/TripTickets";
 import { C, themed, useTheme } from "../../lib/theme";
+import { AuthGate } from "../../lib/session";
 
 // Mes Pass & Billets (maquette) : onglets À venir / Passés, cartes avec QR code.
-export default function MesPass() {
+function MesPassInner() {
   useTheme();
   const { t } = useI18n();
   const { items, error, reload } = useMyTickets();
@@ -72,3 +73,12 @@ const s = themed(() => StyleSheet.create({
   rowT: { color: C.text, fontFamily: F.semibold, fontSize: 15 },
   rowS: { color: C.muted, fontFamily: F.regular, fontSize: 13 },
 }));
+
+export default function MesPass() {
+  const { t } = useI18n();
+  return (
+    <AuthGate icon="ticket-outline" title={t("Vos billets vous attendent")} text={t("Connectez-vous pour retrouver vos billets d'événement, vos billets de voyage et vos bons d'hôtel, même sans réseau.")}>
+      <MesPassInner />
+    </AuthGate>
+  );
+}

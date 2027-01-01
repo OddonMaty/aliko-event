@@ -16,6 +16,7 @@ import { useI18n } from "../../lib/i18n";
 import { Button, Field } from "../../lib/kit";
 import { C, themed, useTheme } from "../../lib/theme";
 import { cdf, fc, price, withCountry } from "../../lib/transport";
+import { requireAccount } from "../../lib/session";
 
 const W = Dimensions.get("window").width;
 
@@ -65,6 +66,7 @@ export default function HotelScreen() {
 
   async function send() {
     if (!d) return;
+    if (!(await requireAccount("Connectez-vous pour envoyer une demande de réservation.", `/hotel/${h.id}`))) return;
     if (room && guests > room.capacity) { Alert.alert(t("À compléter"), t(`Cette chambre accepte ${room.capacity} personne(s) au maximum`, `This room sleeps ${room.capacity} at most`)); return; }
     if (nights < 1) { Alert.alert(t("À compléter"), t("La date de départ doit suivre la date d'arrivée")); return; }
     if (nights > d.maxNights) { Alert.alert(t("À compléter"), t(`Séjour limité à ${d.maxNights} nuits`, `Stay limited to ${d.maxNights} nights`)); return; }

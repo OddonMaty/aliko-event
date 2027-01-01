@@ -7,7 +7,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { api, API_URL, MyTicket, usd } from "../../lib/api";
 import { OffersSlider, shortDate } from "../../lib/event-cards";
-import { useCatalog, useInvitations, useMe } from "../../lib/data";
+import { GuestBanner } from "../../lib/session";
+import { useCatalog, useMe } from "../../lib/data";
 import { F, H } from "../../lib/fonts";
 import { HotelCard } from "../../lib/hotels";
 import { useI18n } from "../../lib/i18n";
@@ -53,7 +54,6 @@ export default function Home() {
   const { t } = useI18n();
   const me = useMe();
   const { catalog, error, reload } = useCatalog();
-  const { items: invitations } = useInvitations();
   // Bandeau vert : la barre d'état passe en clair seulement tant que l'accueil est affiché.
   const [focused, setFocused] = useState(true);
   useFocusEffect(useCallback(() => { setFocused(true); return () => setFocused(false); }, []));
@@ -72,13 +72,12 @@ export default function Home() {
       .catch(() => undefined);
   }, [me]);
 
-  const pending = (invitations ?? []).filter((i) => i.status === "awaiting_payment" || i.status === "draft").length;
   const events = catalog?.events ?? [];
   const kindLabel = (id: string) => catalog?.eventKinds.find((k) => k.id === id)?.label ?? "";
   const offerPhoto = hotels.find((h) => !!h.photo)?.photo ?? null;
 
   const tiles: { icon: IconName; title: string; sub: string; go: () => void }[] = [
-    { icon: "mail-outline", title: t("Invitations"), sub: pending ? `${pending} ${t("en attente")}` : t("Créer et partager"), go: () => router.navigate("/mes-invitations") },
+    { icon: "mail-outline", title: t("Invitations"), sub: t("Modèles à personnaliser"), go: () => router.push({ pathname: "/explorer", params: { section: "invitations" } }) },
     { icon: "calendar-outline", title: t("Événements"), sub: t("Découvrir l'agenda"), go: () => router.push({ pathname: "/explorer", params: { section: "events" } }) },
     { icon: "bed-outline", title: t("Hôtels"), sub: t("Séjours confort"), go: () => router.push({ pathname: "/explorer", params: { section: "hotels" } }) },
     { icon: "boat-outline", title: t("Transport"), sub: t("Bateau & Route"), go: () => router.push({ pathname: "/explorer", params: { section: "travel" } }) },
@@ -103,6 +102,8 @@ export default function Home() {
           <Ionicons name="search" size={22} color={C.muted} />
           <Text style={s.searchT} numberOfLines={1}>{t("Rechercher un événement, un hôtel ou un trajet")}</Text>
         </Tap>
+
+        <GuestBanner />
         </FadeIn>
 
         {next && (
@@ -191,7 +192,7 @@ export default function Home() {
           <FadeIn style={{ gap: 12 }}>
             <View style={s.head}>
               <Text style={s.h2} numberOfLines={1}>{t("Invitations numériques")}</Text>
-              <Tap onPress={() => router.push("/modeles")} hitSlop={8}><Text style={s.more}>{t("Voir les modèles")}</Text></Tap>
+              <Tap onPress={() => router.push({ pathname: "/explorer", params: { section: "invitations" } })} hitSlop={8}><Text style={s.more}>{t("Voir les modèles")}</Text></Tap>
             </View>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingRight: 16 }} style={{ marginHorizontal: -16, paddingLeft: 16 }}>
               {catalog.categories.map((c) => <CategoryCard key={c.id} cat={c} from={t("dès")} />)}
@@ -272,7 +273,7 @@ function CategoryCard({ cat, from }: { cat: { id: string; label: string; photo: 
   const [failed, setFailed] = useState(false);
   const uri = cat.photo.startsWith("http") ? cat.photo : `${API_URL}${cat.photo}`;
   return (
-    <Tap onPress={() => router.push("/modeles")} style={s.cat} accessibilityRole="button" accessibilityLabel={cat.label}>
+    <Tap onPress={() => router.push({ pathname: "/explorer", params: { section: "invitations", cat: cat.id } })} style={s.cat} accessibilityRole="button" accessibilityLabel={cat.label}>
       {!failed && !!cat.photo && <Image source={{ uri }} style={StyleSheet.absoluteFill} resizeMode="cover" onError={() => setFailed(true)} />}
       <View style={s.catShade} />
       <Text style={s.catT} numberOfLines={1}>{cat.label}</Text>

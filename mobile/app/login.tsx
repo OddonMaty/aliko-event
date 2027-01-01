@@ -4,12 +4,13 @@ import { useEffect, useState } from "react";
 import { Animated, KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { api, API_URL, ApiError, setToken } from "../lib/api";
+import { api, API_URL, ApiError, setGuestChosen, setToken } from "../lib/api";
 import { clearMeCache, getConfig } from "../lib/data";
 import { F, H } from "../lib/fonts";
 import { LANGS, useI18n } from "../lib/i18n";
 import { LogoFull } from "../lib/logo";
 import { D, FadeIn, haptic, Tap, useShake } from "../lib/motion";
+import { enterApp } from "../lib/session";
 import { C, R, themed, useTheme } from "../lib/theme";
 
 type Auth = { token: string; user: { lang: string } };
@@ -54,6 +55,13 @@ export default function Login() {
     haptic.success();
     clearMeCache();
     if (!keepLang) adoptAccountLang(r.user.lang);
+    enterApp();
+  }
+
+  // Mode invité : si la connexion a été ouverte depuis l'app, on y retourne ; sinon on entre sans compte.
+  async function continueAsGuest() {
+    if (router.canGoBack()) { router.back(); return; }
+    await setGuestChosen();
     router.replace("/(tabs)");
   }
 
@@ -169,6 +177,10 @@ export default function Login() {
           </Pressable>
         )}
         {mode === "login" && !email && <Text style={s.hint}>{t("Saisissez votre e-mail pour recevoir un code à 6 chiffres.")}</Text>}
+        <Pressable onPress={continueAsGuest} disabled={busy} accessibilityRole="button" style={s.guest}>
+          <Text style={s.guestT}>{t("Continuer sans compte")}</Text>
+        </Pressable>
+        <Text style={s.hint}>{t("Vous pourrez tout découvrir. Un compte sera demandé pour acheter, réserver ou créer.")}</Text>
         </FadeIn>
       </ScrollView>
 
@@ -208,6 +220,8 @@ const s = themed(() => StyleSheet.create({
   primaryT: { color: C.onPrimary, fontFamily: F.bold, fontSize: 16 },
   secondary: { height: 50, borderRadius: R.btn, backgroundColor: C.card2, alignItems: "center", justifyContent: "center" },
   secondaryT: { color: C.primary, fontFamily: F.bold, fontSize: 15 },
+  guest: { height: 48, alignItems: "center", justifyContent: "center", marginTop: 6 },
+  guestT: { color: C.text, fontFamily: F.semibold, fontSize: 15, textDecorationLine: "underline" },
   hint: { color: C.muted, fontFamily: F.regular, fontSize: 12, textAlign: "center" },
   foot: { borderTopWidth: 1, borderTopColor: C.border, paddingTop: 14, paddingHorizontal: 20, gap: 12, alignItems: "center", backgroundColor: C.bg },
   terms: { color: C.muted, fontFamily: F.regular, fontSize: 13, lineHeight: 19, textAlign: "center" },

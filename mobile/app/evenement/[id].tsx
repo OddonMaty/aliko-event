@@ -17,6 +17,7 @@ import { C, R, themed, useTheme } from "../../lib/theme";
 import { CITIES } from "../../lib/transport";
 import { toIso } from "../../lib/editor/types";
 import { dateLocale } from "../../lib/locale";
+import { requireAccount } from "../../lib/session";
 
 interface EventData {
   event: { id: string; slug: string; title: string; description: string; kind: string; venue: string; city: string; startsAt: string; coverUrl: string | null; nominative: boolean; status: string; ended: boolean; details?: Details };
@@ -114,6 +115,7 @@ export default function Evenement() {
 
   async function buy() {
     if (!d || count === 0 || busy) return;
+    if (!(await requireAccount("Connectez-vous pour acheter vos billets.", `/evenement/${ev.slug ?? ev.id}`))) return;
     if (ev.nominative && (holders.length < count || holders.some((h) => h.trim().length < 2))) {
       Alert.alert(tr("Noms manquants", "Missing names"), tr("Indiquez le nom de chaque personne : les billets sont nominatifs.", "Enter each person's name: tickets are named."));
       return;

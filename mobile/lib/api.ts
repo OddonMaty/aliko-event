@@ -5,9 +5,14 @@ import { clearOffline } from "./offline-store";
 
 export const API_URL: string = (Constants.expoConfig?.extra?.apiUrl as string) ?? "";
 const KEY = "aliko_token";
+const GUEST = "aliko_guest";
+
+/** Mode invité : l'utilisateur a choisi de parcourir l'app sans compte (effacé dès qu'il se connecte). */
+export const isGuestChosen = async () => (await SecureStore.getItemAsync(GUEST).catch(() => null)) === "1";
+export const setGuestChosen = () => SecureStore.setItemAsync(GUEST, "1").catch(() => {});
 
 export const getToken = () => SecureStore.getItemAsync(KEY);
-export const setToken = (t: string) => SecureStore.setItemAsync(KEY, t);
+export const setToken = async (t: string) => { await SecureStore.setItemAsync(KEY, t); await SecureStore.deleteItemAsync(GUEST).catch(() => {}); };
 export const clearToken = async () => { await SecureStore.deleteItemAsync(KEY); await clearOffline(); };
 
 export class ApiError extends Error {
@@ -19,6 +24,7 @@ export class ApiError extends Error {
 // Langue envoyée au serveur pour que les messages d'erreur soient dans la langue de l'app (mise à jour par I18nProvider).
 let apiLang = "fr";
 export const setApiLang = (l: string) => { apiLang = l; };
+export const getApiLang = () => apiLang;
 
 export async function api<T>(path: string, init: { method?: string; body?: unknown; auth?: boolean } = {}): Promise<T> {
   const headers: Record<string, string> = { "Content-Type": "application/json", "Accept-Language": apiLang };
@@ -64,6 +70,8 @@ export const STATUS_LABEL: Record<string, string> = {
 
 /** Ouvre une page du site dans l'app, déjà connecté (jeton à usage court). */
 export async function webUrl(next: string): Promise<string> {
+  // Sans compte : les pages publiques du site (légal, contact) s'ouvrent directement.
+  if (!(await getToken())) return `${API_URL}${next}`;
   const { token } = await api<{ token: string }>("/api/m/handoff", { method: "POST" });
   return `${API_URL}/m/open?t=${encodeURIComponent(token)}&next=${encodeURIComponent(next)}`;
 }

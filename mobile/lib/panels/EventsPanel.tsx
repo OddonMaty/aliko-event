@@ -4,6 +4,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from
 
 import { useCatalog } from "../data";
 import { EventRow } from "../event-cards";
+import { requireAccount } from "../session";
 import { C, R, themed, useTheme } from "../theme";
 import { F, H } from "../fonts";
 import { useI18n } from "../i18n";
@@ -49,7 +50,7 @@ export function EventsPanel() {
             </View>
             {list.length === 0 && <Text style={s.empty}>{t("Aucun événement pour le moment.")}</Text>}
             {list.map((e) => <EventRow key={e.id} event={e} kindLabel={kindLabel(e.kind)} />)}
-            <Pressable onPress={() => router.push("/organisateur/nouveau")} style={s.sell} accessibilityRole="button">
+            <Pressable onPress={async () => { if (await requireAccount("Connectez-vous pour créer un événement.", "/organisateur/nouveau")) router.push("/organisateur/nouveau"); }} style={s.sell} accessibilityRole="button">
               <Text style={s.sellT}>{t("Vous organisez un événement ?", "Organising an event?")}</Text>
               <Text style={s.sellS}>{t(`Vendez vos billets avec QR code d'entrée — commission : ${catalog.commission ?? "modique"}.`, `Sell your tickets with an entry QR code — commission: ${catalog.commission ?? "low"}.`)}</Text>
             </Pressable>

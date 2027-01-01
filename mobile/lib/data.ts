@@ -2,7 +2,7 @@ import { router } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { useFocusEffect } from "expo-router";
 
-import { api, clearToken, Invitation, MyTicket, webUrl } from "./api";
+import { api, clearToken, getToken, Invitation, MyTicket, webUrl } from "./api";
 import { cacheGet, cachePut } from "./offline-store";
 
 /** Charge les invitations de l'organisateur ; revient à la connexion si la session a expiré. */
@@ -12,6 +12,8 @@ export function useInvitations() {
   const [refreshing, setRefreshing] = useState(false);
 
   const load = useCallback(async () => {
+    // Sans compte (mode invité) : aucune invitation, et pas de renvoi vers la connexion.
+    if (!(await getToken())) { setItems([]); setError(""); return; }
     try {
       const r = await api<{ invitations: Invitation[] }>("/api/v1/invitations");
       setItems(r.invitations);
@@ -94,8 +96,11 @@ export function useMe() {
   const [me, setMe] = useState<Me | null>(meCache);
   useEffect(() => { meListeners.add(setMe); return () => { meListeners.delete(setMe); }; }, []);
   useFocusEffect(useCallback(() => {
-    api<{ user: Me }>("/api/v1/me")
-      .then((r) => { meCache = r.user; setMe(r.user); })
+    getToken().then((tok) => {
+      if (!tok) { meCache = null; setMe(null); return null; }
+      return api<{ user: Me }>("/api/v1/me");
+    })
+      .then((r) => { if (r) { meCache = r.user; setMe(r.user); } })
       .catch(async (e) => {
         if ((e as { status?: number }).status === 401) { await clearToken(); meCache = null; router.replace("/login"); }
       });

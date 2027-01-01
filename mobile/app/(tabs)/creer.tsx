@@ -10,11 +10,12 @@ import { F, H } from "../../lib/fonts";
 import { useI18n } from "../../lib/i18n";
 import { OrgEvent } from "../../lib/organizer";
 import { C, R, themed, useTheme } from "../../lib/theme";
+import { AuthGate } from "../../lib/session";
 
 type IconName = ComponentProps<typeof Ionicons>["name"];
 
 // Créer (maquette) : « Que souhaitez-vous créer ? », deux grandes cartes, puis mes brouillons et éléments actifs.
-export default function Creer() {
+function CreerInner() {
   useTheme();
   const { t } = useI18n();
   const { catalog } = useCatalog();
@@ -171,3 +172,12 @@ const s = themed(() => StyleSheet.create({
   manage: { paddingHorizontal: 16, height: 44, borderRadius: 12, backgroundColor: C.card2, alignItems: "center", justifyContent: "center" },
   manageT: { color: C.primary, fontFamily: F.semibold, fontSize: 14 },
 }));
+
+export default function Creer() {
+  const { t } = useI18n();
+  return (
+    <AuthGate icon="add-circle-outline" title={t("Créez avec un compte")} text={t("Invitations, billets d'événement, hôtel ou transport : connectez-vous pour créer et gérer.")}>
+      <CreerInner />
+    </AuthGate>
+  );
+}

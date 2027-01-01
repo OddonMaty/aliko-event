@@ -13,6 +13,7 @@ import { F, H } from "../../lib/fonts";
 import { useI18n } from "../../lib/i18n";
 import { C, R, themed, useTheme } from "../../lib/theme";
 import { fmtDate } from "../../lib/ui";
+import { AuthGate } from "../../lib/session";
 
 const W = 160;
 
@@ -25,7 +26,7 @@ async function shareWhatsApp(inv: Invitation) {
   Share.share({ message: text }).catch(() => {});
 }
 
-export default function MesInvitations() {
+function MesInvitationsInner() {
   useTheme();
   const { t: tr } = useI18n();
   const { items, error, refreshing, refresh, loading } = useInvitations();
@@ -222,3 +223,12 @@ const s = themed(() => StyleSheet.create({
   perso: { marginTop: 6, backgroundColor: C.card2, borderRadius: R.btn, minHeight: 44, alignItems: "center", justifyContent: "center" },
   persoT: { color: C.text, fontFamily: F.medium, fontSize: 14 },
 }));
+
+export default function MesInvitations() {
+  const { t } = useI18n();
+  return (
+    <AuthGate icon="mail-outline" title={t("Vos invitations vous attendent")} text={t("Connectez-vous pour créer vos invitations et suivre les réponses de vos invités.")}>
+      <MesInvitationsInner />
+    </AuthGate>
+  );
+}

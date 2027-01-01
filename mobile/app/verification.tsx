@@ -10,6 +10,7 @@ import { F, H } from "../lib/fonts";
 import { useI18n } from "../lib/i18n";
 import { LogoCompact } from "../lib/logo";
 import { FadeIn, haptic, Tap, useShake } from "../lib/motion";
+import { enterApp } from "../lib/session";
 import { C, R, themed, useTheme } from "../lib/theme";
 
 const WAIT = 45;
@@ -48,7 +49,7 @@ export default function Verification() {
       haptic.success();
       clearMeCache();
       adoptAccountLang(r.user.lang);
-      router.replace("/(tabs)");
+      enterApp();
     } catch (e) {
       setError(e instanceof Error ? e.message : t("Erreur"));
       setCode("");

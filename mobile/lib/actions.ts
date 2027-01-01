@@ -2,11 +2,13 @@ import { router } from "expo-router";
 import { Alert } from "react-native";
 
 import { api, CatalogCategory, CatalogEvent } from "./api";
+import { requireAccount } from "./session";
 
 export const minPrice = (c?: CatalogCategory) => (c ? c.prices.essentiel : 0);
 
 /** Choisir un modèle : un brouillon est créé, puis l'éditeur s'ouvre (la formule et le paiement viennent à la fin). */
 export async function chooseTemplate(templateId: string, category: string, _name?: string) {
+  if (!(await requireAccount("Connectez-vous pour créer une invitation.", "/modeles"))) return;
   try {
     const r = await api<{ id: string }>("/api/v1/invitations", { method: "POST", body: { templateId, category } });
     router.push(`/editeur/${r.id}`);

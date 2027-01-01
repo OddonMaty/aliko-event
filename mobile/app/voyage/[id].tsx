@@ -12,6 +12,7 @@ import { useI18n } from "../../lib/i18n";
 import { Button, Field } from "../../lib/kit";
 import { C, R, themed, useTheme } from "../../lib/theme";
 import { cdf, dayLong, duration, emptyPassenger, fc, hhmm, ID_TYPES, price, withCountry, type PassengerForm, type TripData } from "../../lib/transport";
+import { requireAccount } from "../../lib/session";
 
 export default function Voyage() {
   useTheme();
@@ -69,6 +70,7 @@ export default function Voyage() {
   }
 
   async function pay() {
+    if (!(await requireAccount("Connectez-vous pour réserver ce voyage.", `/voyage/${trip.id}`))) return;
     const bad = check();
     if (bad) { Alert.alert(tr("À compléter avant de payer"), bad); return; }
     if (busy || !cls) return;

@@ -2,7 +2,7 @@ import { Redirect } from "expo-router";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, View } from "react-native";
 
-import { api, clearToken, getToken } from "../lib/api";
+import { api, clearToken, getToken, isGuestChosen } from "../lib/api";
 import { isOnboarded } from "../lib/onboarding";
 import { C, useTheme } from "../lib/theme";
 
@@ -11,7 +11,10 @@ export default function Index() {
   const [dest, setDest] = useState<"/login" | "/bienvenue" | "/(tabs)" | null>(null);
   useEffect(() => {
     (async () => {
-      if (!(await getToken())) return setDest((await isOnboarded()) ? "/login" : "/bienvenue");
+      if (!(await getToken())) {
+        if (await isGuestChosen()) return setDest("/(tabs)");
+        return setDest((await isOnboarded()) ? "/login" : "/bienvenue");
+      }
       try {
         await api("/api/v1/me");
         setDest("/(tabs)");
